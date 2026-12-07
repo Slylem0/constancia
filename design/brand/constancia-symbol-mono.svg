@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-labelledby="t">
-  <title id="t">Constancia (una tinta)</title>
-  <!-- Versión a una tinta: la copia se dibuja como trama diagonal, como el calco del carbón. -->
+  <title id="t">Constancia (one color)</title>
+  <!-- One-color version: the copy is drawn as a diagonal hatch, like a carbon tracing. -->
   <defs>
     <pattern id="calco" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="7" height="18" fill="#1B2140"/>

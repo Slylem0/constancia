@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Constancia</title>
+<link rel="icon" href="../brand/constancia-favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Zilla+Slab:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<script src="i18n.js"></script>
+<style>
+  .app { max-width: 720px; margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-8); }
+
+  .appbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+  .appbar a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center;
+    min-height: var(--tap-min); gap: var(--space-2); font-weight: 700; }
+  .appbar svg { width: 22px; height: 22px; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-6); }
+  .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: var(--tap-min); padding: 0 var(--space-5); border-radius: var(--radius-control);
+    font: 700 var(--text-m)/1.2 var(--font-text); text-decoration: none; cursor: pointer; border: 2px solid var(--carbon); }
+  .button svg { width: 22px; height: 22px; flex: none; }
+  .button.primary { background: var(--carbon); color: #fff; }
+  .button.primary:hover { background: var(--carbon-hover); border-color: var(--carbon-hover); }
+  .button.secondary { background: var(--sheet); color: var(--carbon); }
+  .button.secondary:hover { background: var(--carbon-tint); }
+
+  /* The document: a sheet with its carbon copy behind it */
+  .doc-frame { position: relative; padding: 0 10px 10px 0; }
+  .doc-frame::before { content: ""; position: absolute; inset: 10px 0 0 10px; background: var(--carbon-copy);
+    border-radius: var(--radius-paper); }
+  .doc { position: relative; background: var(--sheet); border: 1px solid var(--rule-strong); border-radius: var(--radius-paper);
+    padding: var(--space-5); }
+
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4);
+    padding-bottom: var(--space-4); border-bottom: 1px solid var(--rule); }
+  .doc-head .id { margin: 0; text-align: right; font-size: var(--text-xs); color: var(--ink-2); line-height: 1.4; }
+  .doc-head .id strong { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .doc-title { font-family: var(--font-display); font-weight: 600; font-size: var(--text-l); color: var(--carbon);
+    margin: var(--space-5) 0 var(--space-1); }
+  .owner { font-family: var(--font-display); font-weight: 600; font-size: var(--text-2xl); line-height: 1.05; margin: 0; }
+  .summary { margin: var(--space-4) 0 0; font-size: var(--text-m); max-width: 46ch; }
+
+  .ledger { width: 100%; border-collapse: collapse; margin-top: var(--space-6); font-variant-numeric: tabular-nums; font-size: var(--text-s); }
+  .ledger caption { text-align: left; font-weight: 700; padding-bottom: var(--space-2); font-size: var(--text-m); }
+  .ledger th, .ledger td { padding: var(--space-2); border-bottom: 1px solid var(--rule); text-align: right; }
+  .ledger th:first-child, .ledger td:first-child { text-align: left; padding-left: 0; }
+  .ledger th:last-child, .ledger td:last-child { padding-right: 0; }
+  .ledger thead th { font-weight: 400; color: var(--ink-2); vertical-align: bottom; }
+  .ledger tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
+  .pip { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+  .pip.c { background: var(--confirmed); box-shadow: 2px 2px 0 var(--carbon-copy); }
+  .pip.d { border: 2px dashed var(--declared); }
+
+  .verify { display: grid; grid-template-columns: 132px 1fr; gap: var(--space-5); align-items: center;
+    margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--rule); }
+  .qr { width: 132px; height: 132px; display: block; }
+  .verify p { margin: 0 0 var(--space-2); font-size: var(--text-s); }
+  .verify .url { font-weight: 700; word-break: break-all; }
+  .verify code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: var(--text-xs); }
+
+  .disclaimer { margin-top: var(--space-5); font-size: var(--text-xs); color: var(--ink-2); line-height: 1.5; }
+  .app-note { margin-top: var(--space-6); font-size: var(--text-s); color: var(--ink-2); }
+
+  @media (max-width: 400px) { .actions { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) {
+    .doc { padding: var(--space-4); }
+    .owner { font-size: var(--text-xl); }
+    .verify { grid-template-columns: 1fr; justify-items: start; }
+    .ledger .col-declared { display: none; }
+    .ledger { font-size: var(--text-xs); }
+    .ledger td { white-space: nowrap; }
+    .ledger th, .ledger td { padding-left: var(--space-1); padding-right: var(--space-1); }
+    .ledger .pip { display: none; }
+    .doc-head { flex-direction: column; gap: var(--space-2); }
+    .doc-head .id { text-align: left; }
+  }
+  @media print {
+    body { background: #fff; }
+    .appbar, .actions, .app-note { display: none; }
+    .app { padding: 0; max-width: none; }
+    .doc-frame { padding: 0; } .doc-frame::before { display: none; }
+    .doc { border: 0; padding: 12mm; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <nav class="appbar" aria-label="Navigation">
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="back"></span></a>
+    <button class="lang" type="button" id="lang" data-t="switchLang"></button>
+  </nav>
+
+  <div class="actions">
+    <a class="button primary" href="#">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 9l5-5 5 5M5 14v5h14v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-t="share"></span>
+    </a>
+    <a class="button secondary" href="#">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-t="download"></span>
+    </a>
+  </div>
+
+  <div class="doc-frame">
+    <article class="doc" aria-labelledby="doc-title">
+      <header class="doc-head">
+        <span class="wordmark" aria-label="Constancia"><img src="../brand/constancia-symbol.svg" alt="">constancia</span>
+        <p class="id" data-t="docId"></p>
+      </header>
+
+      <p class="doc-title" id="doc-title" data-t="docTitle"></p>
+      <h1 class="owner">Marisol Ríos Cárdenas</h1>
+      <p class="summary" data-t="summary"></p>
+
+      <table class="ledger">
+        <caption data-t="ledgerCaption"></caption>
+        <thead>
+          <tr>
+            <th scope="col" data-t="colMonth"></th>
+            <th scope="col"><span class="pip c" aria-hidden="true"></span><span data-t="colConfirmed"></span></th>
+            <th scope="col" class="col-declared"><span class="pip d" aria-hidden="true"></span><span data-t="colDeclared"></span></th>
+            <th scope="col" data-t="colTotal"></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+        <tfoot><tr id="totals"></tr></tfoot>
+      </table>
+
+      <section class="verify" data-t-label="verifyLabel">
+        <svg class="qr" id="qr" viewBox="0 0 29 29" role="img" data-t-label="qrLabel"></svg>
+        <div>
+          <p data-t="verify1"></p>
+          <p class="url">constancia.example/v/7K4Q2M9X</p>
+          <p data-t="verify2"></p>
+          <p><span data-t="fingerprintLabel"></span> <code>9f3a 41c0 7be2 … 0d5e c21e</code></p>
+        </div>
+      </section>
+
+      <p class="disclaimer" data-t="disclaimer"></p>
+    </article>
+  </div>
+
+  <p class="app-note" data-t="appNote"></p>
+</main>
+
+<script>
+  const { getLocale, setLocale, money, date, apply } = window.I18n;
+
+  // Sample record (fictional). Amounts in COP: [month, confirmed, declared, confirmed total]
+  const ISSUED = "2027-01-02";
+  const MONTHS = [
+    ["2026-06-01", 12, 1, 1820000], ["2026-07-01", 12, 1, 1880000], ["2026-08-01", 12, 0, 1900000],
+    ["2026-09-01", 11, 2, 1750000], ["2026-10-01", 12, 1, 1900000], ["2026-11-01", 13, 0, 2150000],
+    ["2026-12-01", 12, 1, 1960000],
+  ];
+  const sum = (i) => MONTHS.reduce((a, r) => a + r[i], 0);
+
+  function messages(L) {
+    const es = L === "es-CO";
+    const m = (n) => money(L, n);
+    const conf = sum(1), decl = sum(2);
+    return es ? {
+      _title: "Mi constancia",
+      back: "Mis pagos",
+      switchLang: "English",
+      share: "Compartir",
+      download: "Descargar PDF",
+      docId: `Documento <strong>7K4Q-2M9X</strong><br>Versión 3, ${date(L, ISSUED)}`,
+      docTitle: "Constancia de pagos recibidos",
+      summary: `Trabajó como cuidadora para <strong>3 clientes</strong> en Bogotá de junio a diciembre de 2026. Recibió <strong>${conf + decl} pagos</strong>; <strong>${conf}</strong> los confirmaron las dos partes.`,
+      ledgerCaption: "Pagos por mes",
+      colMonth: "Mes", colConfirmed: "Confirmados", colDeclared: "Solo declarados", colTotal: "Total confirmado",
+      monthsTotal: `${MONTHS.length} meses`,
+      verifyLabel: "Cómo comprobar este documento",
+      qrLabel: "Código QR de ejemplo para comprobar el documento",
+      verify1: "Escanea el código o entra a",
+      verify2: "para ver que este documento no cambió desde que se emitió.",
+      fingerprintLabel: "Huella:",
+      disclaimer: "Un pago confirmado lo anotó Marisol y lo aprobó quien pagó, desde su propia cuenta. Constancia no comprueba la identidad legal de las personas. Este documento no lo emite el Estado, un banco ni la DIAN, y no es un certificado laboral: es un registro de pagos entre personas, y su dueña es Marisol.",
+      appNote: "Quien reciba este documento verá el resumen y los meses. No verá los nombres de tus clientes ni cada pago por separado.",
+      m,
+    } : {
+      _title: "My Constancia",
+      back: "My payments",
+      switchLang: "Español",
+      share: "Share",
+      download: "Download PDF",
+      docId: `Document <strong>7K4Q-2M9X</strong><br>Version 3, ${date(L, ISSUED)}`,
+      docTitle: "Record of payments received",
+      summary: `Worked as a caregiver for <strong>3 clients</strong> in Bogotá from June to December 2026. Received <strong>${conf + decl} payments</strong>; <strong>${conf}</strong> were confirmed by both parties.`,
+      ledgerCaption: "Payments per month",
+      colMonth: "Month", colConfirmed: "Confirmed", colDeclared: "Declared only", colTotal: "Confirmed total",
+      monthsTotal: `${MONTHS.length} months`,
+      verifyLabel: "How to check this document",
+      qrLabel: "Sample QR code for checking the document",
+      verify1: "Scan the code or go to",
+      verify2: "to see that this document hasn't changed since it was issued.",
+      fingerprintLabel: "Fingerprint:",
+      disclaimer: "A confirmed payment was recorded by Marisol and approved by the person who paid, from their own account. Constancia does not check anyone's legal identity. This document is not issued by a government, a bank or a tax authority, and it is not an employment certificate: it is a record of payments between people, and Marisol owns it.",
+      appNote: "Whoever receives this document sees the summary and the months. They don't see your clients' names or individual payments.",
+      m,
+    };
+  }
+
+  let locale = getLocale();
+  function render() {
+    const t = messages(locale);
+    apply(t, locale);
+    const monthName = (iso) => date(locale, iso, { month: "long" });
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    document.getElementById("rows").innerHTML = MONTHS.map(([iso, c, d, total]) =>
+      `<tr><td>${cap(monthName(iso))}</td><td>${c}</td><td class="col-declared">${d}</td><td>${t.m(total)}</td></tr>`).join("");
+    document.getElementById("totals").innerHTML =
+      `<td>${t.monthsTotal}</td><td>${sum(1)}</td><td class="col-declared">${sum(2)}</td><td>${t.m(sum(3))}</td>`;
+  }
+  document.getElementById("lang").addEventListener("click", () => {
+    locale = locale === "en" ? "es-CO" : "en";
+    setLocale(locale);
+    render();
+  });
+  render();
+
+  // Sample QR (encodes nothing): fixed pattern with the three corner markers.
+  (function () {
+    const n = 29, svg = document.getElementById("qr");
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const corners = [[0, 0], [n - 7, 0], [0, n - 7]];
+    const inFinder = (x, y) => corners.some(([a, b]) => x >= a - 1 && x <= a + 7 && y >= b - 1 && y <= b + 7);
+    let d = "";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+      if (!inFinder(x, y) && rnd() > 0.52) d += `M${x} ${y}h1v1h-1z`;
+    corners.forEach(([a, b]) => d += `M${a} ${b}h7v7h-7zM${a + 1} ${b + 1}v5h5v-5zM${a + 2} ${b + 2}h3v3h-3z`);
+    svg.innerHTML = `<rect width="29" height="29" fill="#fff"/><path d="${d}" fill="#1B2140" fill-rule="evenodd"/>`;
+  })();
+</script>
+</body>
+</html>

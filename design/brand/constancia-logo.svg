@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 400" role="img" aria-labelledby="t">
   <title id="t">Constancia</title>
-  <!-- Firma horizontal. Palabra en Zilla Slab 600, minúsculas, interletrado -0.01em.
-       Antes de producción: convertir el texto a trazos (no depender de la fuente). -->
+  <!-- Horizontal lockup. Wordmark in Zilla Slab 600, lowercase, letter-spacing -0.01em.
+       Before production: convert the text to outlines (don't depend on the font being installed). -->
   <g transform="translate(20 20) scale(0.45)">
     <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8" transform="translate(30 30)"
           fill="none" stroke="#3634A8" stroke-width="120" stroke-linecap="round"/>

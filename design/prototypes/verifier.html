@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a document</title>
+<link rel="icon" href="../brand/constancia-favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Zilla+Slab:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<script src="i18n.js"></script>
+<style>
+  .page { max-width: 560px; margin: 0 auto; padding: var(--space-4) var(--space-4) 140px; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    padding-bottom: var(--space-3); border-bottom: 1px solid var(--rule); }
+  .topbar .context { color: var(--ink-2); font-size: var(--text-xs); margin-left: auto; }
+  @media (max-width: 479px) { .topbar .context { display: none; } }
+
+  /* Verification seal: a full-width band, the first thing read (under 5 seconds) */
+  .seal { margin-top: var(--space-5); padding: var(--space-5); border-radius: var(--radius-paper);
+    border-left: 8px solid var(--c); background: var(--bg); }
+  .seal-row { display: flex; gap: var(--space-4); align-items: flex-start; }
+  .seal svg { flex: none; width: 48px; height: 48px; color: var(--c); }
+  .seal h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--text-xl);
+    line-height: 1.15; color: var(--c); }
+  .seal p { margin: var(--space-2) 0 0; color: var(--ink); }
+  [data-state="match"]    .seal { --c: var(--confirmed); --bg: var(--confirmed-bg); }
+  [data-state="weak"]     .seal { --c: var(--declared);  --bg: var(--declared-bg); }
+  [data-state="mismatch"] .seal { --c: var(--mismatch);  --bg: var(--mismatch-bg); }
+
+  .diff { margin-top: var(--space-5); background: var(--sheet); border: 2px solid var(--mismatch);
+    border-radius: var(--radius-paper); padding: var(--space-4); }
+  .diff h2 { margin: 0 0 var(--space-3); font-size: var(--text-m); }
+  .diff table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .diff th, .diff td { text-align: left; padding: var(--space-2) 0; border-top: 1px solid var(--rule); vertical-align: top; }
+  .diff th { width: 38%; padding-right: var(--space-3); font-weight: 400; color: var(--ink-2); }
+  .diff del { color: var(--mismatch); }
+  .diff .next { margin: var(--space-4) 0 0; }
+
+  .record-today { margin: var(--space-7) 0 0; padding-top: var(--space-4); border-top: 3px double var(--rule-strong);
+    color: var(--ink-2); font-size: var(--text-s); }
+
+  .person { margin-top: var(--space-6); }
+  .person .name { font-family: var(--font-display); font-weight: 600; font-size: var(--text-2xl); line-height: 1.1; margin: 0; }
+  .person .note { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: var(--text-s); }
+
+  /* Headline number: the confirmed share, drawn as sheets */
+  .figure { margin-top: var(--space-6); }
+  .figure .big { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--text-3xl);
+    line-height: 1; font-variant-numeric: tabular-nums; }
+  .figure .big small { font-size: var(--text-xl); color: var(--ink-2); }
+  .figure .explain { margin: var(--space-2) 0 var(--space-4); max-width: 38ch; }
+
+  .bar { display: flex; height: 28px; gap: 3px; }
+  .bar .conf { background: var(--confirmed); border-radius: 2px; box-shadow: 3px 3px 0 var(--carbon-copy); }
+  .bar .decl { border: 2px dashed var(--declared); border-radius: 2px;
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--declared-bg) 6px 12px); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-3) 0 0;
+    font-size: var(--text-s); color: var(--ink-2); }
+  .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 2px; }
+  .legend .conf i { background: var(--confirmed); box-shadow: 2px 2px 0 var(--carbon-copy); }
+  .legend .decl i { border: 2px dashed var(--declared); }
+
+  .facts { margin: var(--space-6) 0 0; border-top: 1px solid var(--rule); }
+  .facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4);
+    padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .facts dt { flex: 1 1 14ch; }
+  .facts dt { color: var(--ink-2); }
+  .facts dd { margin: 0 0 0 auto; font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .facts dd small { display: block; font-weight: 400; color: var(--ink-2); font-size: var(--text-s); }
+
+  .section-title { font-family: var(--font-display); font-weight: 600; font-size: var(--text-l); margin: 0 0 var(--space-4); }
+
+  /* One column per month: confirmed at the bottom, declared on top */
+  .months { margin-top: var(--space-6); }
+  .months ol { list-style: none; margin: 0; padding: 0; display: grid;
+    grid-template-columns: repeat(7, 1fr); gap: var(--space-2); align-items: end; height: 140px; }
+  .months li { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 2px; }
+  .months .d { border: 2px dashed var(--declared); border-radius: 2px; }
+  .months .c { background: var(--confirmed); border-radius: 2px; box-shadow: 3px 3px 0 var(--carbon-copy); }
+  .months .m { font-size: var(--text-xs); color: var(--ink-2); text-align: center; padding-top: var(--space-2); }
+
+  .checks { margin-top: var(--space-7); }
+  .checks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+  .checks li { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); }
+  .checks li svg { width: 24px; height: 24px; margin-top: 2px; }
+  .checks .yes svg { color: var(--confirmed); }
+  .checks .no svg { color: var(--ink-2); }
+  .checks strong { display: block; }
+
+  .witnesses { margin-top: var(--space-7); }
+  .witnesses ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .witnesses li { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .witnesses .w1 { display: flex; justify-content: space-between; gap: var(--space-3); font-weight: 700; }
+  .witnesses .w2 { color: var(--ink-2); font-size: var(--text-s); }
+  .level { display: inline-block; margin-top: var(--space-2); font-size: var(--text-xs); padding: 2px 10px;
+    border-radius: var(--radius-pill); background: var(--carbon-tint); color: var(--carbon); }
+  .footnote { margin-top: var(--space-4); font-size: var(--text-s); color: var(--ink-2); }
+
+  .fingerprint { margin-top: var(--space-7); padding: var(--space-4); background: var(--sheet); border: 1px solid var(--rule);
+    border-radius: var(--radius-paper); font-size: var(--text-s); color: var(--ink-2); }
+  .fingerprint p { margin: 0 0 var(--space-2); }
+  .fingerprint p:last-child { margin: 0; }
+  .fingerprint code { font-family: ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); word-break: break-all; }
+
+  /* Prototype only: state picker */
+  .proto { position: fixed; left: 0; right: 0; bottom: 0; background: var(--ink); color: #fff;
+    padding: var(--space-3) var(--space-4); display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap;
+    font-size: var(--text-s); }
+  .proto span { align-self: center; opacity: .8; margin-right: var(--space-2); }
+  .proto button { font: inherit; min-height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-pill);
+    border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+  .proto button:focus-visible { outline-color: #fff; }
+
+  [data-state="match"]    [data-only]:not([data-only~="match"]),
+  [data-state="weak"]     [data-only]:not([data-only~="weak"]),
+  [data-state="mismatch"] [data-only]:not([data-only~="mismatch"]) { display: none; }
+
+  .reveal { animation: reveal .45s ease-out both; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(6px); } }
+
+  @media (max-width: 380px) {
+    .seal { padding: var(--space-4); }
+    .seal-row { flex-direction: column; gap: var(--space-3); }
+    .seal svg { width: 40px; height: 40px; }
+    .topbar .context { display: none; }
+  }
+  @media (min-width: 720px) {
+    .page { padding-top: var(--space-7); }
+    .seal h1 { font-size: var(--text-2xl); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Truth icons: two sheets = confirmed; dashed sheet = declared; torn sheet = mismatch -->
+  <symbol id="icon-confirmed" viewBox="0 0 48 48">
+    <rect x="13" y="11" width="26" height="32" rx="2" fill="var(--carbon-copy)"/>
+    <rect x="8" y="5" width="26" height="32" rx="2" fill="var(--sheet)" stroke="currentColor" stroke-width="3"/>
+    <path d="M14 21l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="icon-declared" viewBox="0 0 48 48">
+    <rect x="10" y="7" width="28" height="34" rx="2" fill="var(--sheet)" stroke="currentColor" stroke-width="3" stroke-dasharray="5 4"/>
+    <path d="M24 16v10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="24" cy="32" r="2.4" fill="currentColor"/>
+  </symbol>
+  <symbol id="icon-mismatch" viewBox="0 0 48 48">
+    <path d="M9 5h28v16l-5 4 5 4-5 4 5 4v4H9z" fill="var(--sheet)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M17 17l10 10M27 17L17 27" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="icon-yes" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<main class="page" id="page" data-state="match">
+  <header class="topbar">
+    <span class="wordmark" aria-label="Constancia"><img src="../brand/constancia-symbol.svg" alt="">constancia</span>
+    <span class="context" data-t="context"></span>
+    <button class="lang" type="button" id="lang" data-t="switchLang"></button>
+  </header>
+
+  <section class="seal reveal" aria-live="polite" data-only="match">
+    <div class="seal-row">
+      <svg aria-hidden="true"><use href="#icon-confirmed"/></svg>
+      <div><h1 data-t="matchTitle"></h1><p data-t="matchBody"></p></div>
+    </div>
+  </section>
+  <section class="seal reveal" aria-live="polite" data-only="weak">
+    <div class="seal-row">
+      <svg aria-hidden="true"><use href="#icon-declared"/></svg>
+      <div><h1 data-t="weakTitle"></h1><p data-t="weakBody"></p></div>
+    </div>
+  </section>
+  <section class="seal reveal" aria-live="assertive" data-only="mismatch">
+    <div class="seal-row">
+      <svg aria-hidden="true"><use href="#icon-mismatch"/></svg>
+      <div><h1 data-t="mismatchTitle"></h1><p data-t="mismatchBody"></p></div>
+    </div>
+  </section>
+
+  <section class="diff" data-only="mismatch" aria-labelledby="diff-title">
+    <h2 id="diff-title" data-t="diffTitle"></h2>
+    <table>
+      <tr><th scope="row" data-t="diffPayment"></th><td data-t="diffPaymentValue"></td></tr>
+      <tr><th scope="row" data-t="diffOnDocument"></th><td data-t="diffOnDocumentValue"></td></tr>
+      <tr><th scope="row" data-t="diffInRecord"></th><td data-t="diffInRecordValue"></td></tr>
+    </table>
+    <p class="next" data-t="diffNext"></p>
+  </section>
+
+  <p class="record-today" data-only="mismatch" data-t="recordToday"></p>
+
+  <section class="person">
+    <p class="name">Marisol Ríos Cárdenas</p>
+    <p class="note" data-t="personNote"></p>
+  </section>
+
+  <section class="figure" aria-labelledby="figure-big">
+    <p class="big" id="figure-big" data-t="figureBig"></p>
+    <p class="explain" data-t="figureExplain"></p>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+    <p class="legend"><span class="conf"><i></i><span data-t="legendConfirmed"></span></span><span class="decl"><i></i><span data-t="legendDeclared"></span></span></p>
+  </section>
+
+  <dl class="facts">
+    <div><dt data-t="factPeriod"></dt><dd data-t="factPeriodValue"></dd></div>
+    <div><dt data-t="factWitnesses"></dt><dd data-t="factWitnessesValue"></dd></div>
+    <div><dt data-t="factIncome"></dt><dd data-t="factIncomeValue"></dd></div>
+  </dl>
+
+  <section class="months" aria-labelledby="months-title" data-only="match mismatch">
+    <h2 class="section-title" id="months-title" data-t="monthsTitle"></h2>
+    <ol id="months"></ol>
+  </section>
+
+  <section class="checks" aria-labelledby="checks-title">
+    <h2 class="section-title" id="checks-title" data-t="checksTitle"></h2>
+    <ul>
+      <li class="yes"><svg aria-hidden="true"><use href="#icon-yes"/></svg><span data-t="check1"></span></li>
+      <li class="yes"><svg aria-hidden="true"><use href="#icon-yes"/></svg><span data-t="check2"></span></li>
+      <li class="no"><svg aria-hidden="true"><use href="#icon-no"/></svg><span data-t="check3"></span></li>
+      <li class="no"><svg aria-hidden="true"><use href="#icon-no"/></svg><span data-t="check4"></span></li>
+    </ul>
+  </section>
+
+  <section class="witnesses" aria-labelledby="witnesses-title">
+    <h2 class="section-title" id="witnesses-title" data-t="witnessesTitle"></h2>
+    <ul id="witnesses"></ul>
+    <p class="footnote" data-t="witnessesNote"></p>
+  </section>
+
+  <aside class="fingerprint">
+    <p data-t="docLine"></p>
+    <p><span data-t="fingerprintLabel"></span> <code>9f3a 41c0 7be2 … 0d5e c21e</code></p>
+    <p data-t="fingerprintHint"></p>
+  </aside>
+</main>
+
+<nav class="proto" aria-label="Prototype only: change state">
+  <span>Prototype state:</span>
+  <button type="button" data-go="match">Matches</button>
+  <button type="button" data-go="weak">Mostly declared</button>
+  <button type="button" data-go="mismatch">Doesn't match</button>
+</nav>
+
+<script>
+  const { getLocale, setLocale, money, date, monthShort, apply } = window.I18n;
+
+  // Sample record (fictional). Amounts in COP.
+  const ISSUED = "2027-01-02";
+  const MONTHS = [ // [month, confirmed, declared]
+    ["2026-06-01", 12, 1], ["2026-07-01", 12, 1], ["2026-08-01", 12, 0], ["2026-09-01", 11, 2],
+    ["2026-10-01", 12, 1], ["2026-11-01", 13, 0], ["2026-12-01", 12, 1],
+  ];
+  const STATES = {
+    match:    { confirmed: 84, total: 90, witnesses: 3, low: 1750000, high: 2150000, median: 1900000 },
+    weak:     { confirmed: 9,  total: 38, witnesses: 1, low: 300000,  high: 450000,  median: null },
+  };
+  STATES.mismatch = STATES.match;
+  const WITNESSES = [ // label, since, area, payments, level
+    ["A", "2026-06-01", "Chapinero", 36, "phone"],
+    ["B", "2026-06-01", "Usaquén", 26, "phone"],
+    ["C", "2026-07-01", "Teusaquillo", 22, "email"],
+  ];
+
+  function messages(L, s) {
+    const d = STATES[s];
+    const m = (n) => money(L, n);
+    const dt = (iso) => date(L, iso);
+    const es = L === "es-CO";
+    const monthYear = (iso) => date(L, iso, { month: "long", year: "numeric" });
+    return es ? {
+      _title: "Verificar un documento",
+      switchLang: "English",
+      context: "Verificación de un documento",
+      matchTitle: "Este documento coincide con el registro",
+      matchBody: `Nadie ha cambiado estos pagos desde que se emitió el documento, el ${dt(ISSUED)}.`,
+      weakTitle: "Coincide, pero casi todo lo declaró ella sola",
+      weakBody: `Solo ${d.confirmed} de ${d.total} pagos están confirmados por quien pagó. El resto lo anotó Marisol y nadie más lo ha confirmado.`,
+      mismatchTitle: "Este documento no coincide con el registro",
+      mismatchBody: "Un pago de este documento es distinto del que confirmaron las dos partes. No lo uses como prueba.",
+      diffTitle: "Qué no coincide",
+      diffPayment: "Pago",
+      diffPaymentValue: `${dt("2026-10-14")}, cliente B`,
+      diffOnDocument: "En el documento",
+      diffOnDocumentValue: `<del>${m(650000)}</del>`,
+      diffInRecord: "En el registro",
+      diffInRecordValue: `<strong>${m(450000)}</strong>, confirmado por las dos partes el ${date(L, "2026-10-15", { day: "numeric", month: "long" })}`,
+      diffNext: "Pídele a Marisol el enlace a su documento actual. Si el cambio fue un error, ella y su cliente pueden corregirlo; la corrección queda a la vista como una versión nueva.",
+      recordToday: "Abajo, lo que dice hoy el registro de Marisol, no el documento que recibiste.",
+      personNote: "Cuidadora en Bogotá. El nombre lo escribió ella; no comprobamos su cédula.",
+      figureBig: `${d.confirmed} <small>de ${d.total} pagos</small>`,
+      figureExplain: "confirmados por las dos partes: los anotó Marisol y los aprobó quien pagó, desde su propia cuenta.",
+      legendConfirmed: "Confirmado por las dos partes",
+      legendDeclared: "Declarado solo por ella",
+      factPeriod: "Periodo con pagos",
+      factPeriodValue: `${monthShort(L, "2026-06-01")} – ${monthShort(L, "2026-12-01")} 2026<small>7 meses seguidos</small>`,
+      factWitnesses: "Personas que confirmaron pagos",
+      factWitnessesValue: d.witnesses === 1 ? "1 cliente" : `${d.witnesses} clientes`,
+      factIncome: "Ingreso mensual confirmado",
+      factIncomeValue: `${m(d.low)} – ${m(d.high)}<small>${d.median ? "mediana " + m(d.median) : "solo cuenta lo confirmado"}</small>`,
+      monthsTitle: "Pagos por mes",
+      monthAria: (iso, c, dd) => `${date(L, iso, { month: "long" })}: ${c} confirmados, ${dd} declarados`,
+      checksTitle: "Qué comprueba esta página y qué no",
+      check1: "<strong>Cada pago confirmado tiene dos firmas.</strong> Lo anotó Marisol y lo aprobó quien pagó, con su propia cuenta.",
+      check2: "<strong>Un pago confirmado no se puede cambiar a escondidas.</strong> Una corrección crea una versión nueva y necesita otra vez las dos firmas.",
+      check3: "<strong>No comprobamos la identidad legal</strong> de Marisol ni de quienes le pagaron.",
+      check4: "<strong>No es un documento oficial.</strong> No lo emite el Estado, un banco ni la DIAN, y no es un certificado laboral. Es un registro de pagos entre personas.",
+      witnessesTitle: "Quiénes confirmaron",
+      witness: (k) => `Cliente ${k}`,
+      payments: (n) => `${n} pagos`,
+      since: (iso) => `Desde ${monthYear(iso)}`,
+      level: { phone: "Celular comprobado", email: "Correo comprobado" },
+      witnessesNote: "Marisol decide qué se muestra. Los nombres de quienes le pagaron no se publican.",
+      docLine: `Documento <code>7K4Q-2M9X</code>, versión 3, emitido el ${dt(ISSUED)}.`,
+      fingerprintLabel: "Huella del documento:",
+      fingerprintHint: "Debe ser igual a la que aparece impresa al pie del certificado.",
+    } : {
+      _title: "Verify a document",
+      switchLang: "Español",
+      context: "Document verification",
+      matchTitle: "This document matches the record",
+      matchBody: `No one has changed these payments since the document was issued on ${dt(ISSUED)}.`,
+      weakTitle: "It matches, but she declared most of it herself",
+      weakBody: `Only ${d.confirmed} of ${d.total} payments were confirmed by the person who paid. Marisol recorded the rest, and no one else has confirmed them.`,
+      mismatchTitle: "This document doesn't match the record",
+      mismatchBody: "One payment on this document differs from the one both parties confirmed. Don't rely on it as proof.",
+      diffTitle: "What doesn't match",
+      diffPayment: "Payment",
+      diffPaymentValue: `${dt("2026-10-14")}, client B`,
+      diffOnDocument: "On the document",
+      diffOnDocumentValue: `<del>${m(650000)}</del>`,
+      diffInRecord: "In the record",
+      diffInRecordValue: `<strong>${m(450000)}</strong>, confirmed by both parties on ${date(L, "2026-10-15", { day: "numeric", month: "long" })}`,
+      diffNext: "Ask Marisol for the link to her current document. If the change was a mistake, she and her client can correct it; the correction stays visible as a new version.",
+      recordToday: "Below is what Marisol's record says today, not the document you received.",
+      personNote: "Caregiver in Bogotá. She typed her own name; we did not check her ID.",
+      figureBig: `${d.confirmed} <small>of ${d.total} payments</small>`,
+      figureExplain: "confirmed by both parties: Marisol recorded them and the person who paid approved them from their own account.",
+      legendConfirmed: "Confirmed by both parties",
+      legendDeclared: "Declared by her only",
+      factPeriod: "Period with payments",
+      factPeriodValue: `${monthShort(L, "2026-06-01")} – ${monthShort(L, "2026-12-01")} 2026<small>7 months in a row</small>`,
+      factWitnesses: "People who confirmed payments",
+      factWitnessesValue: d.witnesses === 1 ? "1 client" : `${d.witnesses} clients`,
+      factIncome: "Confirmed monthly income",
+      factIncomeValue: `${m(d.low)} – ${m(d.high)}<small>${d.median ? "median " + m(d.median) : "confirmed payments only"}</small>`,
+      monthsTitle: "Payments per month",
+      monthAria: (iso, c, dd) => `${date(L, iso, { month: "long" })}: ${c} confirmed, ${dd} declared`,
+      checksTitle: "What this page checks, and what it doesn't",
+      check1: "<strong>Every confirmed payment has two signatures.</strong> Marisol recorded it and the person who paid approved it, from their own account.",
+      check2: "<strong>A confirmed payment can't be changed quietly.</strong> A correction creates a new version and needs both signatures again.",
+      check3: "<strong>We don't check legal identity</strong> for Marisol or the people who paid her.",
+      check4: "<strong>This is not an official document.</strong> It isn't issued by a government, a bank or a tax authority, and it isn't an employment certificate. It's a record of payments between people.",
+      witnessesTitle: "Who confirmed",
+      witness: (k) => `Client ${k}`,
+      payments: (n) => `${n} payments`,
+      since: (iso) => `Since ${monthYear(iso)}`,
+      level: { phone: "Phone number verified", email: "Email verified" },
+      witnessesNote: "Marisol decides what is shown. The names of the people who paid her are not published.",
+      docLine: `Document <code>7K4Q-2M9X</code>, version 3, issued ${dt(ISSUED)}.`,
+      fingerprintLabel: "Document fingerprint:",
+      fingerprintHint: "It should match the one printed at the bottom of the certificate.",
+    };
+  }
+
+  const page = document.getElementById("page");
+  let locale = getLocale();
+
+  function render() {
+    const s = page.dataset.state;
+    const t = messages(locale, s);
+    apply(t, locale);
+
+    const d = STATES[s];
+    document.getElementById("bar").innerHTML =
+      `<span class="conf" style="flex:${d.confirmed}"></span><span class="decl" style="flex:${d.total - d.confirmed}"></span>`;
+
+    const months = document.getElementById("months");
+    months.setAttribute("aria-label", MONTHS.map(([iso, c, dd]) => t.monthAria(iso, c, dd)).join(". "));
+    months.innerHTML = MONTHS.map(([iso, c, dd]) =>
+      `<li>${dd ? `<span class="d" style="flex:${dd}"></span>` : ""}<span class="c" style="flex:${c}"></span>` +
+      `<span class="m" aria-hidden="true">${monthShort(locale, iso)}</span></li>`).join("");
+
+    const shown = s === "weak" ? WITNESSES.slice(0, 1).map(w => [w[0], w[1], w[2], 9, w[4]]) : WITNESSES;
+    document.getElementById("witnesses").innerHTML = shown.map(([k, since, area, n, lvl]) =>
+      `<li><div class="w1"><span>${t.witness(k)}</span><span>${t.payments(n)}</span></div>` +
+      `<div class="w2">${t.since(since)}, ${area}</div><span class="level">${t.level[lvl]}</span></li>`).join("");
+  }
+
+  function setState(s) {
+    if (!STATES[s]) s = "match";
+    page.dataset.state = s;
+    document.querySelectorAll("[data-go]").forEach(b => b.setAttribute("aria-pressed", b.dataset.go === s));
+    document.querySelectorAll(".reveal").forEach(el => { el.style.animation = "none"; el.offsetHeight; el.style.animation = ""; });
+    render();
+  }
+
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.go; }));
+  document.getElementById("lang").addEventListener("click", () => {
+    locale = locale === "en" ? "es-CO" : "en";
+    setLocale(locale);
+    render();
+  });
+  addEventListener("hashchange", () => setState(location.hash.slice(1)));
+  setState(location.hash.slice(1));
+</script>
+</body>
+</html>

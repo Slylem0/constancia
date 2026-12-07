@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-labelledby="t">
   <title id="t">Constancia</title>
-  <!-- Sistema: tinta #1B2140 · carbón #3634A8 · trazo 120 · remates redondos · copia desplazada (+26,+26).
-       Concepto: una C y su copia en papel carbón. Dos hojas, dos partes, un mismo pago. -->
+  <!-- System: ink #1B2140, carbon #3634A8, stroke 120, round caps, copy offset (+30,+30),
+       paper gap #FBFBF8 between the two so they read as two sheets, not a drop shadow.
+       Concept: a C and its carbon copy. Two sheets, two parties, one payment. -->
   <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8" transform="translate(30 30)"
         fill="none" stroke="#3634A8" stroke-width="120" stroke-linecap="round"/>
   <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8"

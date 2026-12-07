@@ -1,263 +1,304 @@
-# DESIGN.md — Constancia
+# DESIGN.md: Constancia
 
-Sistema de diseño base. Tokens ejecutables: `design/prototipos/tokens.css`.
-Prototipos de referencia: `design/prototipos/verificador.html` (con `#integro`, `#parcial` y
-`#alterado`) y `design/prototipos/certificado.html`. Flujos: `docs/product/flujos.md`.
+Base design system. Executable tokens: `design/prototypes/tokens.css`.
+Reference prototypes (open them straight from disk):
+- `design/prototypes/verifier.html` with states `#match`, `#weak` and `#mismatch`
+- `design/prototypes/certificate.html`
+- add `?lang=es-CO` to either page, or use the language switch
 
----
-
-## 1. Concepto: el talonario con papel carbón
-
-En el Perú (y en casi toda América Latina) un recibo de verdad se escribe en un talonario con
-papel carbón: el original para quien paga y la copia azul para quien cobra. **Dos hojas, dos
-partes, un mismo pago.** Constancia hace lo mismo con un toque en el móvil.
-
-Esa imagen ordena todo el sistema:
-
-- **Confirmado por ambas partes** = hoja con su copia en carbón detrás (desplazada abajo a la
-  derecha, en `--carbon-copia`).
-- **Declarado por una sola parte** = hoja sola con borde punteado. No es "malo"; es menos
-  prueba, y se ve.
-- **Alterado** = hoja rota (borde en zigzag). Es el único rojo del sistema.
-
-La copia en carbón es el elemento memorable. No se usa como adorno: solo aparece donde de verdad
-hay dos confirmaciones. Si un componente no representa algo confirmado por las dos partes, no
-lleva copia.
-
-### Nombre
-Se mantiene **Constancia**. Tiene tres sentidos y los tres sirven: *constancia* es el documento
-que acredita algo (constancia de trabajo), es la cualidad de quien persevera (seis años
-trabajando) y suena a "constar" (que quede escrito). Se escribe en minúsculas en la firma de
-marca, **constancia**, como una palabra cotidiana y no como una institución.
-
-### Lo que no somos
-- No es un sello del Estado ni de un banco: sin escudos, sin sellos circulares con estrellas,
-  sin guilloches de billete, sin dorados. El documento lo dice explícitamente al pie.
-- No es "fintech": sin degradados, sin tarjetas de crédito flotando, sin verde neón.
-- No es una app "para pobres": sin ilustraciones infantiles ni tono asistencialista. Es un
-  documento serio del que su dueña está orgullosa.
+User flows: `docs/product/flows.md`.
 
 ---
 
-## 2. Voz y tono
+## 1. Concept: the carbon-copy receipt book
 
-Escribimos como habla una persona de confianza que sabe de papeles: clara, respetuosa, sin
-jerga.
+Across Latin America, a real receipt is written in a *talonario* with carbon paper: the original
+goes to the person who pays, the blue carbon copy stays with the person who gets paid. **Two
+sheets, two parties, one payment.** Constancia does the same thing with one tap on a phone.
 
-| Regla | Sí | No |
+That image organizes the whole system:
+
+- **Confirmed by both parties** = a sheet with its carbon copy behind it (offset down and to
+  the right, in `--carbon-copy`).
+- **Declared by one party** = a single sheet with a dashed edge. It isn't "bad"; it is weaker
+  evidence, and it looks weaker.
+- **Mismatch** = a torn sheet (zigzag edge). The only red in the system.
+
+The carbon copy is the memorable element. It is never decoration: it appears only where there
+really are two confirmations. If a component doesn't represent something both parties
+confirmed, it has no copy.
+
+### Who it is for
+The first real user is **a caregiver in Colombia** (*cuidadora de personas*) who works for
+several clients, usually families who hire her to look after a relative. She is paid in cash,
+Nequi or Daviplata, and has no payslips. Constancia is **proof of her income**: a record of
+payments she owns, co-signed by the people who paid her.
+
+**Out of scope, by design:** Constancia does not manage care. No shifts, tasks, medication,
+notes about the person cared for, or health data. The only facts are: who paid, how much, when,
+and how. This keeps the product focused and keeps sensitive third-party data out of the record.
+
+### Name
+We keep **Constancia**. In Spanish, a *constancia* is a document that attests to something
+(*constancia de trabajo*), it also means perseverance, and it echoes *constar*: "to be on
+record". All three fit. It works as a proper name in English, so it is not translated. The
+wordmark is lowercase, **constancia**: an everyday word, not an institution.
+
+### What we are not
+- Not a government or bank seal: no coats of arms, no round stamps with stars, no banknote
+  guilloches, no gold. The document says so in its footer.
+- Not "fintech": no gradients, no floating credit cards, no neon green.
+- Not an app "for poor people": no childish illustrations, no charity tone. It is a serious
+  document its owner is proud of.
+
+---
+
+## 2. Languages
+
+The app is bilingual from day one:
+
+| Locale | Role |
+|---|---|
+| `en` | **Default locale.** What judges, the video and the README see. |
+| `es-CO` | **Full translation** for the real pilot users in Colombia. Not a partial or machine translation: every screen, email, SMS, PDF and error. |
+
+Rules:
+- Every string lives in a message catalog keyed by id. No user-facing text in code.
+- The language switch is real UI on every screen: a text link showing the *other* language in
+  its own name ("Español" / "English"). The choice is remembered per browser.
+- The **verifier page follows the viewer's language**, not the worker's: a landlord in Bogotá
+  reads Spanish even if the worker's app is in English.
+- The **certificate is issued in one language**, chosen when it is created (default: the
+  worker's current language). Its verification page can still be read in either language.
+- Money, dates and numbers always come from `Intl` with the active locale. **The currency
+  belongs to the record (COP), not to the language:**
+  - `en`: `COP 1,850,000`, `January 2, 2027`
+  - `es-CO`: `$ 1.850.000`, `2 de enero de 2027`
+  - No decimals for COP.
+- Design with 30 % length headroom. Spanish runs longer than English. No fixed-width buttons.
+- See `design/prototypes/i18n.js` for the prototype helper. The real app should use a proper
+  catalog library; that choice belongs to the architect.
+
+---
+
+## 3. Voice and tone
+
+We write like a trusted person who knows paperwork: clear, respectful, no jargon.
+
+| Rule | Do | Don't |
 |---|---|---|
-| Tú, no usted, con la trabajadora y la empleadora (Perú urbano; revisar en piloto) | "Anota un pago" | "Registre su transacción" |
-| Verbos concretos, frase corta | "Confirma que pagaste S/ 450 el 14 de octubre" | "Valide la operación pendiente" |
-| Decir lo que se verifica y lo que no | "Confirmado por las dos partes" | "Ingreso verificado", "certificado oficial" |
-| Nombrar por lo que la gente entiende | "huella del documento" | "hash", "digest", "cadena" |
-| Los errores dicen qué pasó y qué hacer | "No hay conexión. Tu pago se guardó en el teléfono y se enviará solo." | "Error de red" |
-| Sin culpas en una discrepancia | "Este documento no coincide con el registro" | "Documento falsificado" |
-| La acción se llama igual en todo el flujo | botón "Confirmar pago" → aviso "Pago confirmado" | "Enviar" → "Listo" |
+| Concrete verbs, short sentences | "Confirm you paid COP 450,000 on October 14" | "Validate the pending transaction" |
+| Say what is verified and what isn't | "Confirmed by both parties" | "Verified income", "official certificate" |
+| Name things the way people do | "document fingerprint" | "hash", "digest", "chain" |
+| Errors say what happened and what to do | "No connection. Your payment is saved on this phone and will be sent automatically." | "Network error" |
+| No blame in a mismatch | "This document doesn't match the record" | "Forged document", "fraud" |
+| An action keeps its name through the flow | button "Confirm payment" → message "Payment confirmed" | "Submit" → "Done" |
 
-Palabras reservadas, que tienen un solo significado en toda la app:
-- **Confirmado**: lo anotó una parte y lo aprobó la otra, cada una desde su propia cuenta.
-- **Declarado**: lo anotó una parte y la otra todavía no lo ha confirmado.
-- **Discutido**: la otra parte dijo que no está de acuerdo (con su motivo).
-- **Corregido**: existe una versión nueva, confirmada otra vez por las dos partes. La versión
-  anterior sigue visible.
-- **No coincide**: un documento compartido es distinto del registro. Nunca decimos "falso" ni
-  "fraude".
+**Spanish (es-CO) register:** *tú*, consistent with Nequi and Daviplata, which our users already
+use. To validate with the pilot user: some older clients may expect *usted*. If so, switch the
+whole es-CO catalog, never mix.
 
-Nunca prometemos "ingreso verificado". Decimos "pagos confirmados por ambas partes" (ver la
-crítica de la ronda 3, `docs/product/ideation/r3-codex.md`).
+### Reserved words
+Each has one meaning across the product and is translated once, never paraphrased:
 
-### i18n
-- Todo texto vive en archivos de mensajes (`es`, luego `pt-BR` y `en`). Ningún texto en código.
-- Diseñar con un 30 % de holgura de longitud (el portugués y el inglés de interfaz crecen).
-  Ningún botón con ancho fijo.
-- Fechas, monedas y números con `Intl` según el idioma y el país: `S/ 1 850` (es-PE),
-  `R$ 1.850,00` (pt-BR). La moneda es la del registro, no la del idioma.
-- Las palabras reservadas de arriba se traducen una vez en un glosario y no se parafrasean:
-  pt-BR *confirmado por ambas as partes / declarado / contestado / corrigido / não confere*;
-  en *confirmed by both / declared / disputed / corrected / doesn't match*.
+| Concept | en | es-CO |
+|---|---|---|
+| Recorded by one party and approved by the other, each from their own account | **confirmed** (by both parties) | **confirmado** (por las dos partes) |
+| Recorded by one party; the other hasn't confirmed yet | **declared** | **declarado** |
+| The other party said it isn't right, with a reason | **disputed** | **en desacuerdo** |
+| A new version exists, confirmed again by both; the old one stays visible | **corrected** | **corregido** |
+| A shared document differs from the record | **doesn't match** | **no coincide** |
+| The person who paid the worker | **client** | **cliente** |
+| The verification code printed on the certificate | **document fingerprint** | **huella del documento** |
+
+We never promise "verified income". We say "payments confirmed by both parties" (see the round 3
+critique, `docs/product/ideation/r3-codex.md`). We never say "false" or "fraud".
 
 ---
 
-## 3. Tokens
+## 4. Tokens
 
 ### Color
 
-| Token | Hex | Uso | Contraste |
+| Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `--papel` | `#FBFBF8` | fondo de página | — |
-| `--hoja` | `#FFFFFF` | superficies: recibo, documento | — |
-| `--tinta` | `#1B2140` | texto principal, isotipo | 15.1:1 sobre papel |
-| `--tinta-2` | `#4A5070` | texto secundario | 7.6:1 |
-| `--tinta-3` | `#6B7090` | solo texto ≥ 16 px que no sea esencial | 4.7:1 |
-| `--linea` / `--linea-fuerte` | `#D9DBE5` / `#B4B8CC` | renglones, bordes | — |
-| `--carbon` | `#3634A8` | marca y acción principal (azul del papel carbón y del lápiz tinta) | 9.5:1 sobre blanco |
-| `--carbon-copia` | `#C9CBF2` | la copia detrás de lo confirmado. **Solo** ahí | decorativo |
-| `--carbon-tenue` | `#EEEEFB` | fondo de pastillas y hover del botón secundario | — |
-| `--confirmado` / `-fondo` | `#1E7047` / `#E4F3EA` | ambas partes confirmaron | 6.1:1 · 5.3:1 sobre su fondo |
-| `--declarado` / `-fondo` | `#8A5300` / `#FDF1DC` | una sola parte | 6.3:1 · 5.7:1 |
-| `--discutido` / `-fondo` | `#8F3B12` / `#FBE8DC` | la otra parte no está de acuerdo | 6.3:1 sobre su fondo |
-| `--alterado` / `-fondo` | `#B3261E` / `#FBE4E2` | el documento no coincide con el registro | 6.5:1 · 5.4:1 |
+| `--paper` | `#FBFBF8` | page background | — |
+| `--sheet` | `#FFFFFF` | surfaces: receipt, document | — |
+| `--ink` | `#1B2140` | primary text, symbol | 15.1:1 on paper |
+| `--ink-2` | `#4A5070` | secondary text | 7.6:1 |
+| `--ink-3` | `#6B7090` | non-essential text, 16px and up only | 4.7:1 |
+| `--rule` / `--rule-strong` | `#D9DBE5` / `#B4B8CC` | ruled lines, borders | — |
+| `--carbon` | `#3634A8` | brand and primary action (the blue of carbon paper) | 9.5:1 on white |
+| `--carbon-copy` | `#C9CBF2` | the copy behind confirmed things. **Only** there | decorative |
+| `--carbon-tint` | `#EEEEFB` | pill backgrounds, secondary button hover | — |
+| `--confirmed` / `-bg` | `#1E7047` / `#E4F3EA` | both parties confirmed | 6.1:1, 5.3:1 on its bg |
+| `--declared` / `-bg` | `#8A5300` / `#FDF1DC` | one party only | 6.3:1, 5.7:1 |
+| `--disputed` / `-bg` | `#8F3B12` / `#FBE8DC` | the other party disagrees | 6.3:1 on its bg |
+| `--mismatch` / `-bg` | `#B3261E` / `#FBE4E2` | document doesn't match the record | 6.5:1, 5.4:1 |
 
-Reglas:
-1. **El color nunca va solo.** Cada estado de verdad lleva su icono (dos hojas, hoja punteada,
-   hoja rota) y su palabra. Debe entenderse en escala de grises y con daltonismo.
-2. El rojo `--alterado` se usa solo para integridad rota. Los errores de formulario usan
-   `--alterado` en texto pequeño junto al campo, nunca un banner rojo grande.
-3. El verde no es la marca. La marca es el azul carbón; el verde significa una sola cosa.
-4. Modo oscuro: no en el MVP (el certificado es un papel; el verificador se ve una vez). Los
-   tokens están nombrados por función para añadirlo después.
+Contrast ratios were computed (WCAG 2.x formula), not estimated.
 
-### Tipografía
+Rules:
+1. **Color never works alone.** Every truth state has its icon (two sheets, dashed sheet, torn
+   sheet) and its word. It must read in grayscale and with color blindness.
+2. `--mismatch` red is for broken integrity only. Form errors use it as small text next to the
+   field, never as a big red banner.
+3. Green is not the brand. The brand is carbon blue; green means one thing only.
+4. Dark mode: not in the MVP (the certificate is paper; the verifier is seen once). Tokens are
+   named by role so it can be added later.
 
-| Rol | Familia | Por qué |
+### Type
+
+| Role | Family | Why |
 |---|---|---|
-| Títulos, nombre de la persona, cifras grandes | **Zilla Slab** 600 | Losa sobria, de formulario y de máquina de escribir: da peso de documento sin parecer banco ni Estado. |
-| Interfaz y texto | **Atkinson Hyperlegible Next** 400/700 | Diseñada para baja visión: distingue 0/O, 1/l/I. Marisol lee montos en una pantalla pequeña a pleno sol. |
-| Huella y código del documento | monoespaciada del sistema | Solo para la huella, que se compara carácter por carácter. |
+| Headings, the owner's name, large figures | **Zilla Slab** 600 | A sober slab, like forms and typewriters: documentary weight without looking like a bank or a ministry. |
+| Interface and body | **Atkinson Hyperlegible Next** 400/700 | Designed for low vision: it tells 0/O and 1/l/I apart. She reads amounts on a small screen in the sun. |
+| Fingerprint and document code | system monospace | Only for the fingerprint, which is compared character by character. |
 
-Escala (rem, base 16): `--t-xs` 14 · `--t-s` 16 · `--t-m` 18 (cuerpo en móvil) · `--t-l` 22 ·
-`--t-xl` 28 · `--t-2xl` 36 · `--t-3xl` 48.
-- El cuerpo mínimo es 18 px en móvil. 14 px solo para metadatos, nunca para acciones ni montos.
-- Montos y conteos con `font-variant-numeric: tabular-nums`.
-- Sentence case siempre. Sin mayúsculas sostenidas en etiquetas.
-- Rendimiento en 3G: autoalojar las dos familias en WOFF2 con subconjunto latino (~45 KB en
-  total, 3 archivos), `font-display: swap`, y precargar solo Atkinson 400. La interfaz debe
-  verse bien con las fuentes de respaldo (`system-ui`, `Georgia`).
+Scale (rem, base 16): `--text-xs` 14, `--text-s` 16, `--text-m` 18 (mobile body), `--text-l` 22,
+`--text-xl` 28, `--text-2xl` 36, `--text-3xl` 48.
+- Body is at least 18px on mobile. 14px is for metadata only, never actions or amounts.
+- Amounts and counts use `font-variant-numeric: tabular-nums`.
+- Sentence case everywhere. No all-caps labels.
+- 3G performance: self-host both families as WOFF2 with a Latin subset (about 45 KB, 3 files),
+  `font-display: swap`, preload only Atkinson 400. The UI must look right with the fallbacks
+  (`system-ui`, `Georgia`).
 
-### Espaciado, radios y sombras
-- Espaciado en base 4: `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64` (`--e-1` … `--e-8`). Margen lateral
-  móvil: 16.
-- Radios: los papeles casi no se redondean (`--r-papel` 3 px); los controles un poco
-  (`--r-control` 10 px); solo las pastillas son redondas. La jerarquía de radios distingue
-  "documento" de "botón".
-- Una sola sombra, `--sombra-papel` (papel apoyado en la mesa). La copia en carbón **no es una
-  sombra**: es una segunda hoja sólida desplazada 5 px (`--copia-desfase`), sin desenfoque.
-- Área táctil mínima: 48 × 48 px (`--toque-min`).
+### Spacing, radii, shadows
+- Spacing on a 4px base: `4, 8, 12, 16, 24, 32, 48, 64` (`--space-1` to `--space-8`). Mobile
+  side margin: 16.
+- Radii: paper is barely rounded (`--radius-paper` 3px), controls a little (`--radius-control`
+  10px), only pills are round. The radius hierarchy separates "document" from "button".
+- One shadow, `--shadow-paper` (paper resting on a table). The carbon copy **is not a shadow**:
+  it is a second solid sheet offset 5px (`--copy-offset`), with no blur.
+- Minimum tap target: 48 × 48px (`--tap-min`).
 
-### Movimiento
-Un solo momento con movimiento: al confirmar un pago, la copia en carbón se desliza desde detrás
-de la hoja (200 ms, ease-out). Es el "clic" del producto. El sello del verificador aparece con
-un fundido de 450 ms. Nada más se anima. Se respeta `prefers-reduced-motion`.
+### Motion
+One moment of motion: when a client confirms a payment, the carbon copy slides out from behind
+the sheet (200 ms, ease-out). That is the product's "click". The verifier seal fades in over
+450 ms. Nothing else animates. `prefers-reduced-motion` is respected.
 
 ---
 
-## 4. Marca
+## 5. Brand
 
-Archivos en `design/brand/`:
+Files in `design/brand/`:
 
-| Archivo | Uso |
+| File | Use |
 |---|---|
-| `constancia-isotipo.svg` | isotipo a color: la C en tinta y su copia en carbón |
-| `constancia-isotipo-mono.svg` | una tinta: la copia se dibuja como trama diagonal (calco) |
-| `constancia-logo.svg` | firma horizontal isotipo + palabra |
-| `constancia-favicon.svg` | 16–64 px, trazo más grueso y copia más desplazada |
+| `constancia-symbol.svg` | color symbol: the C in ink and its carbon copy |
+| `constancia-symbol-mono.svg` | one color: the copy is a diagonal hatch (a carbon tracing) |
+| `constancia-logo.svg` | horizontal lockup: symbol and wordmark |
+| `constancia-favicon.svg` | 16–64px: heavier stroke, larger copy offset |
 
-- **Idea en una frase:** una C y su copia en papel carbón. El arco abierto es el tiempo (los
-  meses de trabajo) y las dos C son las dos partes.
-- Entre la C y su copia hay un filete de papel (`--papel`) para que se lean dos hojas y no una
-  sombra paralela.
-- Palabra: Zilla Slab 600, minúsculas, interletrado −0.01 em. **Pendiente para producción:**
-  convertir el texto del SVG a trazos (dentro de `<img>` el SVG no carga fuentes web). Mientras
-  tanto, en HTML la firma se compone con `.marca` (isotipo + texto), ver `tokens.css`.
-- Espacio libre alrededor: la altura de la "c" minúscula. Tamaño mínimo del isotipo: 16 px.
-- No: rotar, cambiar el color de la copia, poner la copia arriba a la izquierda, encerrarla
-  en un círculo o escudo.
+- **Idea in one sentence:** a C and its carbon copy. The open arc is time (months of work) and
+  the two Cs are the two parties.
+- A paper-colored gap separates the C from its copy, so they read as two sheets and not as a
+  drop shadow.
+- Wordmark: Zilla Slab 600, lowercase, letter-spacing −0.01em. **Before production:** convert
+  the SVG text to outlines (inside `<img>`, an SVG cannot load web fonts). Until then, HTML
+  composes the signature with `.wordmark` (symbol plus live text), see `tokens.css`.
+- Clear space: the height of the lowercase "c". Minimum symbol size: 16px.
+- Don't rotate it, recolor the copy, move the copy to the top left, or put it inside a circle
+  or shield.
 
 ---
 
-## 5. Componentes base
+## 6. Base components
 
-### Botón
-| Variante | Aspecto | Uso |
+### Button
+| Variant | Look | Use |
 |---|---|---|
-| Principal | fondo `--carbon`, texto blanco 18/700, alto 48–56, radio 10 | una por pantalla: "Anotar pago", "Confirmar pago", "Compartir" |
-| Secundario | borde 2 px `--carbon`, fondo hoja | "Descargar PDF", "No estoy de acuerdo" |
-| Texto | solo texto `--carbon` subrayado al pasar | "Ver versión anterior" |
+| Primary | `--carbon` fill, white 18/700 text, 48–56 tall, radius 10 | one per screen: "Record payment", "Yes, I paid this", "Share" |
+| Secondary | 2px `--carbon` border, sheet fill | "Download PDF", "That's not right" |
+| Text | `--carbon` text, underlined | "See previous version", language switch |
 
-Estados: hover (más oscuro), foco (anillo 3 px `--foco` + 2 px de separación), pulsado,
-deshabilitado (40 % de opacidad y la razón escrita debajo; nunca un botón muerto sin
-explicación), cargando (spinner a la izquierda, el texto cambia a gerundio: "Confirmando…",
-y el ancho no salta). Ancho completo en móvil. Sin flechas `→` en los botones.
+States: hover (darker), focus (3px `--focus` ring with 2px offset), pressed, disabled (40 %
+opacity and the reason written below; never a dead button without an explanation), loading
+(spinner on the left, label turns into a progressive verb, "Confirming…", width doesn't jump).
+Full width on mobile. No `→` arrows in buttons.
 
-### Campo
-- Etiqueta siempre visible arriba (no placeholder como etiqueta), 16/700.
-- Caja de 56 px de alto, borde 2 px `--linea-fuerte`, radio 10, texto 20 px.
-- **Monto:** teclado numérico (`inputmode="decimal"`), prefijo de moneda fijo dentro de la
-  caja (`S/`), cifra en Zilla Slab 28.
-- **Fecha:** por defecto "Hoy" con chips "Ayer" y "Otra fecha". Nadie debería abrir un
-  calendario para el caso común.
-- **Quién pagó:** lista de las personas ya conectadas, como botones grandes con su nombre.
-- Error: borde y mensaje en `--alterado`, debajo del campo, con icono y qué hacer: "Escribe el
-  monto. Por ejemplo, 450".
-- Ayuda: debajo, `--tinta-2`, 16 px.
+### Field
+- Label always visible above (never a placeholder as label), 16/700.
+- 56px tall box, 2px `--rule-strong` border, radius 10, 20px text.
+- **Amount:** numeric keypad (`inputmode="numeric"`, COP has no decimals), currency fixed inside
+  the box (`$` in es-CO, `COP` in en), live thousands separators, figure in Zilla Slab 28.
+- **Date:** "Today" preselected, with chips "Yesterday" and "Another date". Nobody should open a
+  calendar for the common case.
+- **Who paid:** the clients she already invited, as large buttons with their names.
+- **How:** Cash, Nequi, Daviplata, Bank transfer. Optional.
+- Error: border and message in `--mismatch`, below the field, with an icon and what to do:
+  "Enter the amount. For example, 450,000".
+- Help text below, `--ink-2`, 16px.
 
-### Tarjeta de pago (el recibo)
-Hoja blanca con radio 3. Arriba: monto (Zilla Slab 28) y fecha. Abajo: quién pagó y el estado.
+### Payment card (the receipt)
+A white sheet, radius 3. Top: amount (Zilla Slab 28) and date. Bottom: who paid and the state.
 
-| Estado | Hoja | Etiqueta | Acción visible |
+| State | Sheet | Label (en) | Visible action |
 |---|---|---|---|
-| **Borrador sin conexión** | borde punteado `--linea-fuerte` | "Guardado en tu teléfono, se enviará al tener señal" | — |
-| **Declarado, esperando** | borde punteado `--declarado` | icono hoja punteada + "Esperando que Sra. Rosa confirme" | "Recordarle" (comparte el enlace otra vez) |
-| **Confirmado** | hoja con copia en carbón detrás | icono dos hojas + "Confirmado por ti y por Sra. Rosa" + fecha de confirmación | — |
-| **Discutido** | borde sólido `--discutido`, sin copia | "Sra. Rosa no está de acuerdo: «Fueron S/ 400»" | "Corregir" / "Mantener mi versión" |
-| **Corregido** | hoja con copia + marca "v2" | "Corregido el 16 oct. Antes: S/ 650" (tachado, enlace a la versión anterior) | "Ver versiones" |
+| **Offline draft** | dashed `--rule-strong` edge | "Saved on this phone. It will be sent when you're online." | — |
+| **Declared, waiting** | dashed `--declared` edge | dashed-sheet icon + "Waiting for Doña Luz to confirm" | "Remind her" (shares the link again) |
+| **Confirmed** | sheet with the carbon copy behind | two-sheets icon + "Confirmed by you and Doña Luz" + confirmation date | — |
+| **Disputed** | solid `--disputed` edge, no copy | "Doña Luz says it isn't right: «It was 400,000»" | "Accept her amount" / "Keep mine" |
+| **Corrected** | sheet with copy + "v2" mark | "Corrected Oct 16. Before: COP 650,000" (struck through, links to the old version) | "See versions" |
 
-En las listas se agrupa por mes con un subtotal confirmado por mes. Los pagos declarados no
-suman al total confirmado y se muestran con su propio subtotal punteado.
+Lists group payments by month with a confirmed subtotal per month. Declared payments never add
+to the confirmed total; they get their own dashed subtotal.
 
-### Sello de verificación
-No es un sello circular oficial. Es una **banda** a lo ancho, con borde izquierdo de 8 px del
-color del estado, icono de 48 px, titular en Zilla Slab 28–36 y una frase. Siempre es lo
-primero de la página del verificador.
+### Verification seal
+Not a round official stamp. It is a **full-width band** with an 8px left border in the state
+color, a 48px icon, a Zilla Slab 28–36 headline and one sentence. Always the first thing on the
+verifier page.
 
-| Estado | Icono | Titular |
+| State | Icon | Headline (en) |
 |---|---|---|
-| Coincide | dos hojas + ✓ | "El documento coincide con el registro" |
-| Coincide, poco confirmado (< 50 % confirmado) | hoja punteada + ! | "Coincide, pero casi todo lo declaró ella sola" |
-| No coincide | hoja rota + ✕ | "Este documento no coincide con el registro" |
-| Retirado por su dueña | hoja con esquina doblada | "Marisol retiró este documento" |
-| Enlace no encontrado | — | "No encontramos este documento. Revisa el código: son 8 letras y números." |
+| Matches | two sheets + ✓ | "This document matches the record" |
+| Matches, mostly declared (< 50 % confirmed) | dashed sheet + ! | "It matches, but she declared most of it herself" |
+| Doesn't match | torn sheet + ✕ | "This document doesn't match the record" |
+| Withdrawn by its owner | sheet with folded corner | "Marisol withdrew this document" |
+| Not found | — | "We couldn't find this document. Check the code: 8 letters and numbers." |
 
-Debajo del sello va siempre la sección **"Qué comprueba esta página y qué no"**, con dos ✓ y
-dos ⊖. Es el núcleo de la honestidad visual y no se puede quitar.
+Below the seal, always: **"What this page checks, and what it doesn't"** with two ✓ and two ⊖.
+It is the core of visual honesty and cannot be removed.
 
-### Certificado
-- Hoja con copia en carbón detrás (en pantalla). Al imprimir o exportar a PDF, la copia
-  desaparece y queda un papel limpio.
-- Orden de lectura: firma de marca + número y versión → "Constancia de pagos recibidos" →
-  **nombre de la persona** (lo más grande) → frase-resumen → tabla por mes (confirmados, solo
-  declarados, total confirmado) → QR + URL corta + huella → aviso de lo que no es.
-- La versión se imprime siempre ("Versión 3"): los documentos son inmutables y una corrección
-  emite una versión nueva.
-- Divulgación selectiva: no muestra nombres de empleadoras ni pagos individuales; la dueña
-  decide qué se comparte.
+### Certificate
+- A sheet with its carbon copy behind it on screen. In print and PDF the copy disappears and a
+  clean page remains.
+- Reading order: wordmark + document number and version → "Record of payments received" →
+  **the owner's name** (largest) → one-sentence summary → ledger by month (confirmed, declared
+  only, confirmed total) → QR + short URL + fingerprint → disclaimer.
+- The version is always printed ("Version 3"): documents are immutable and a correction issues
+  a new version.
+- Selective disclosure: no client names, no individual payments, nothing about the people she
+  cares for. The owner chooses what is shared.
+- Colombian disclaimer (es-CO): not issued by the State, a bank or the DIAN, and not a
+  *certificado laboral*.
 
 ---
 
-## 6. Estados transversales
+## 7. Cross-cutting states
 
-| Estado | Diseño | Texto de ejemplo |
+| State | Design | Example copy (en) |
 |---|---|---|
-| **Vacío (primer uso)** | una hoja punteada vacía y un botón principal | "Aquí van tus pagos. Anota el primero: solo necesitas el monto y quién te pagó." |
-| **Vacío (sin empleadoras)** | ilustración no; texto + botón | "Invita a quien te paga para que confirme tus pagos. Le llega un enlace; no necesita instalar nada." |
-| **Carga** | esqueletos con la forma real de las hojas (gris `--linea`), sin spinners a pantalla completa; si pasa de 3 s, un texto | "Cargando tus pagos…" |
-| **Error** | en línea, junto a lo que falló, con acción | "No pudimos enviar la confirmación. Inténtalo otra vez." [Reintentar] |
-| **Sin conexión** | franja fija arriba en `--tinta` con texto blanco; los pagos nuevos quedan como borrador punteado | "Sin conexión. Puedes seguir anotando; se enviará cuando vuelva la señal." |
-| **Enlace vencido (empleadora)** | página simple | "Este enlace ya se usó o venció. Pídele a Marisol uno nuevo." |
+| **Empty (first use)** | one empty dashed sheet and a primary button | "Your payments go here. Record the first one: you only need the amount and who paid you." |
+| **Empty (no clients yet)** | text + button, no illustration | "Invite the people who pay you so they can confirm your payments. They get a link and don't need to install anything." |
+| **Loading** | skeletons shaped like the real sheets (gray `--rule`), no full-screen spinners; after 3 s, add text | "Loading your payments…" |
+| **Error** | inline, next to what failed, with an action | "We couldn't send the confirmation. Try again." [Try again] |
+| **Offline** | fixed strip at the top in `--ink` with white text; new payments become dashed drafts | "You're offline. You can keep recording; we'll send it when you're back online." |
+| **Expired link (client)** | simple page | "This link was already used or has expired. Ask Marisol for a new one." |
 
-Reglas: ninguna pantalla en blanco, ningún error sin acción y ninguna acción sin respuesta
-visible en menos de 100 ms.
+Rules: no blank screens, no error without an action, no action without a visible response in
+under 100 ms.
 
 ---
 
-## 7. Accesibilidad y rendimiento (mínimos)
+## 8. Accessibility and performance (minimums)
 
-- WCAG 2.2 AA: contrastes de la tabla de color, foco visible siempre, objetivos de 48 px, zoom
-  al 200 % sin scroll horizontal, `lang="es"` en el documento.
-- Los estados se anuncian: el sello del verificador es `aria-live` ("polite"; "assertive" si no
-  coincide). Las barras y gráficos tienen su equivalente en texto (`aria-label` con los números
-  o una tabla).
-- Lenguaje claro: frases de menos de 20 palabras, una idea por frase, sin siglas.
-- Página del verificador: < 100 KB en total sin fuentes y usable antes de cargarlas. Sin
-  librerías de gráficos: las barras son `div` con `flex`.
-- Móvil primero: diseñar a 360 px de ancho y comprobar a 320 px.
+- WCAG 2.2 AA: the contrasts in the color table, visible focus always, 48px targets, 200 % zoom
+  without horizontal scroll, correct `lang` on the document (switches with the locale).
+- States are announced: the verifier seal is `aria-live` ("polite"; "assertive" on mismatch).
+  Bars and charts have a text equivalent (`aria-label` with the numbers, or a table).
+- Plain language in both locales: sentences under 20 words, one idea each, no acronyms.
+- Verifier page: under 100 KB without fonts, usable before they load. No chart libraries: bars
+  are `div`s with `flex`.
+- Mobile first: design at 360px and check at 320px.
