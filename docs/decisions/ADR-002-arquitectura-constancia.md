@@ -1,6 +1,6 @@
 # ADR-002: Arquitectura de Constancia sobre el nuevo Amplify (Gen 3), plan Basic
 
-- Estado: propuesta
+- Estado: aceptada (Pablo, 2026-12-07)
 - Fecha: 2026-12-07
 
 > Depende de ADR-001 (plataforma), que tampoco está aceptado todavía. El diseño detallado está en

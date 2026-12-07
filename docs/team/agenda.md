@@ -21,3 +21,5 @@ Temas por decidir, en orden. Se marca la decisión y se enlaza el ADR o la spec.
 - 2026-12-07 — Plataforma: ADR-001 propone el nuevo Amplify (Gen 3) en plan Basic. ✅ Aprobado por Pablo.
 - 2026-12-07 — Piloto: la mamá de Pablo (oficio informal, Colombia). País de referencia: Colombia.
 - 2026-12-07 — Merge autónomo a `main` con gates en verde: autorizado.
+- 2026-12-07 — ADR-002 aceptado. IA: carta de referencia + lectura de captura (007 después del núcleo). Spike en la cuenta AWS autorizado.
+- 2026-12-07 — Usuaria piloto: cuidadora de personas en Colombia. Ojo: el cuidado de mayores está saturado en Builder Center; Constancia trata del **ingreso** de la cuidadora, no de gestionar cuidados.
