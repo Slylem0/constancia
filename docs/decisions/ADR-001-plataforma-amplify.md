@@ -1,6 +1,6 @@
 # ADR-001: Plataforma: el nuevo AWS Amplify ("Gen 3") con el plan Basic, no Amplify Gen 2
 
-- Estado: propuesta
+- Estado: aceptada (Pablo, 2026-12-07)
 - Fecha: 2026-12-07
 
 > Verificado el 2026-12-07 contra fuentes primarias. Cada afirmación lleva su URL. Lo marcado

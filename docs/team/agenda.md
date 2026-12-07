@@ -18,4 +18,6 @@ Temas por decidir, en orden. Se marca la decisión y se enlaza el ADR o la spec.
   Ver `docs/superpowers/specs/2026-12-07-equipo-y-arnes-design.md`.
 - 2026-12-07 — **Idea: Constancia** (historial de ingresos co-confirmado para trabajo informal).
   Debate en 3 rondas (32 ideas, chequeo de originalidad, crítica cruzada): `docs/product/ideation/`.
-- 2026-12-07 — Plataforma: ADR-001 propone el nuevo Amplify (Gen 3) en plan Basic. Pendiente aprobación.
+- 2026-12-07 — Plataforma: ADR-001 propone el nuevo Amplify (Gen 3) en plan Basic. ✅ Aprobado por Pablo.
+- 2026-12-07 — Piloto: la mamá de Pablo (oficio informal, Colombia). País de referencia: Colombia.
+- 2026-12-07 — Merge autónomo a `main` con gates en verde: autorizado.

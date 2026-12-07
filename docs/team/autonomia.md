@@ -12,7 +12,7 @@ son suyas. Esta tabla es la regla; ante la duda, se escala.
 | Detalles de UI dentro de `DESIGN.md` | Cambios de alcance: añadir, quitar o cambiar una feature |
 | Tests, refactors, arreglos de bugs, dependencias de desarrollo | Cualquier gasto de dinero, o servicio AWS fuera del plan gratis |
 | Repartir trabajo entre agentes, reintentar, reasignar | Crear, borrar o cambiar recursos en la cuenta de AWS de forma irreversible |
-| Mergear a `main` cuando todos los gates están en verde | Publicar algo fuera del repo: Builder Center, video, artículo, redes, repo público |
+| Mergear a `main` cuando todos los gates están en verde (autorizado por Pablo el 2026-12-07) | Publicar algo fuera del repo: Builder Center, video, artículo, redes, repo público |
 | Investigación, borradores, prototipos desechables | Todo lo que involucre a personas reales del piloto (su mamá, empleadores, arrendadores) y sus datos |
 | Corregir textos y documentación | Cambiar la idea, la categoría o la historia del video |
 | | Cuando dos roles discrepan y no hay criterio en specs/ADRs para resolverlo |
