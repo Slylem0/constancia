@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-labelledby="t">
+  <title id="t">Constancia</title>
+  <!-- Sistema: tinta #1B2140 · carbón #3634A8 · trazo 120 · remates redondos · copia desplazada (+26,+26).
+       Concepto: una C y su copia en papel carbón. Dos hojas, dos partes, un mismo pago. -->
+  <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8" transform="translate(30 30)"
+        fill="none" stroke="#3634A8" stroke-width="120" stroke-linecap="round"/>
+  <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8"
+        fill="none" stroke="#FBFBF8" stroke-width="144" stroke-linecap="round"/>
+  <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8"
+        fill="none" stroke="#1B2140" stroke-width="120" stroke-linecap="round"/>
+</svg>

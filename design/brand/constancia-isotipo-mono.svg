@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-labelledby="t">
+  <title id="t">Constancia (una tinta)</title>
+  <!-- Versión a una tinta: la copia se dibuja como trama diagonal, como el calco del carbón. -->
+  <defs>
+    <pattern id="calco" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="18" fill="#1B2140"/>
+    </pattern>
+  </defs>
+  <g color="#1B2140">
+    <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8" transform="translate(30 30)"
+          fill="none" stroke="url(#calco)" stroke-width="120" stroke-linecap="round"/>
+    <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8"
+          fill="none" stroke="#FBFBF8" stroke-width="144" stroke-linecap="round"/>
+    <path d="M576.2 252.2 A230 230 0 1 0 576.2 547.8"
+          fill="none" stroke="currentColor" stroke-width="120" stroke-linecap="round"/>
+  </g>
+</svg>

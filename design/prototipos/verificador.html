@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificar constancia</title>
+<link rel="icon" href="../brand/constancia-favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Zilla+Slab:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .pagina { max-width: 560px; margin: 0 auto; padding: var(--e-4) var(--e-4) 120px; }
+
+  .cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3);
+    padding-bottom: var(--e-4); border-bottom: 1px solid var(--linea); }
+  
+  .cabecera span { color: var(--tinta-2); font-size: var(--t-xs); text-align: right; }
+
+  /* Sello: la banda de estado. Lo primero que se lee, en < 5 s. */
+  .sello { margin-top: var(--e-5); padding: var(--e-5); border-radius: var(--r-papel);
+    border-left: 8px solid var(--c); background: var(--f); }
+  .sello-fila { display: flex; gap: var(--e-4); align-items: flex-start; }
+  .sello svg { flex: none; width: 48px; height: 48px; color: var(--c); }
+  .sello h1 { margin: 0; font-family: var(--f-titulo); font-weight: 600; font-size: var(--t-xl);
+    line-height: 1.15; color: var(--c); }
+  .sello p { margin: var(--e-2) 0 0; color: var(--tinta); }
+  [data-estado="integro"]  .sello { --c: var(--confirmado); --f: var(--confirmado-fondo); }
+  [data-estado="parcial"]  .sello { --c: var(--declarado);  --f: var(--declarado-fondo); }
+  [data-estado="alterado"] .sello { --c: var(--alterado);   --f: var(--alterado-fondo); }
+
+  .persona { margin-top: var(--e-6); }
+  .registro-hoy { margin: var(--e-7) 0 0; padding-top: var(--e-4); border-top: 3px double var(--linea-fuerte);
+    color: var(--tinta-2); font-size: var(--t-s); }
+  .persona .nombre { font-family: var(--f-titulo); font-weight: 600; font-size: var(--t-2xl); line-height: 1.1; margin: 0; }
+  .persona .nota { margin: var(--e-2) 0 0; color: var(--tinta-2); font-size: var(--t-s); }
+
+  /* La cifra principal: proporción confirmada, dibujada como hojas */
+  .cifra { margin-top: var(--e-6); }
+  .cifra .grande { margin: 0; font-family: var(--f-titulo); font-weight: 600; font-size: var(--t-3xl);
+    line-height: 1; font-variant-numeric: tabular-nums; }
+  .cifra .grande small { font-size: var(--t-xl); color: var(--tinta-2); }
+  .cifra .explica { margin: var(--e-2) 0 var(--e-4); max-width: 36ch; }
+
+  .barra { display: flex; height: 28px; gap: 3px; }
+  .barra .conf { background: var(--confirmado); border-radius: 2px;
+    box-shadow: 3px 3px 0 var(--carbon-copia); }
+  .barra .decl { border: 2px dashed var(--declarado); border-radius: 2px;
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--declarado-fondo) 6px 12px); }
+  .leyenda { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-5); margin-top: var(--e-3);
+    font-size: var(--t-s); color: var(--tinta-2); }
+  .leyenda i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 2px; }
+  .leyenda .conf i { background: var(--confirmado); box-shadow: 2px 2px 0 var(--carbon-copia); }
+  .leyenda .decl i { border: 2px dashed var(--declarado); }
+
+  .datos { margin: var(--e-6) 0 0; display: grid; gap: 0; border-top: 1px solid var(--linea); }
+  .datos div { display: grid; grid-template-columns: 1fr auto; gap: var(--e-4); padding: var(--e-4) 0;
+    border-bottom: 1px solid var(--linea); align-items: baseline; }
+  .datos dt { color: var(--tinta-2); }
+  .datos dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .datos dd small { display: block; font-weight: 400; color: var(--tinta-2); font-size: var(--t-s); }
+
+  /* Meses: una columna por mes, confirmado abajo, declarado arriba */
+  .meses { margin-top: var(--e-6); }
+  .meses h2, .comprueba h2, .testigos h2 { font-family: var(--f-titulo); font-weight: 600;
+    font-size: var(--t-l); margin: 0 0 var(--e-4); }
+  .meses ol { list-style: none; margin: 0; padding: 0; display: grid;
+    grid-template-columns: repeat(7, 1fr); gap: var(--e-2); align-items: end; height: 140px; }
+  .meses li { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 2px; }
+  .meses .d { border: 2px dashed var(--declarado); border-radius: 2px; }
+  .meses .c { background: var(--confirmado); border-radius: 2px; box-shadow: 3px 3px 0 var(--carbon-copia); }
+  .meses .m { font-size: var(--t-xs); color: var(--tinta-2); text-align: center; padding-top: var(--e-2); }
+
+  .comprueba { margin-top: var(--e-7); }
+  .comprueba ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4); }
+  .comprueba li { display: grid; grid-template-columns: 28px 1fr; gap: var(--e-3); }
+  .comprueba li svg { width: 24px; height: 24px; margin-top: 2px; }
+  .comprueba .si svg { color: var(--confirmado); }
+  .comprueba .no svg { color: var(--tinta-2); }
+  .comprueba strong { display: block; }
+
+  .testigos { margin-top: var(--e-7); }
+  .testigos ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linea); }
+  .testigos li { padding: var(--e-4) 0; border-bottom: 1px solid var(--linea); }
+  .testigos .t1 { display: flex; justify-content: space-between; gap: var(--e-3); font-weight: 700; }
+  .testigos .t2 { color: var(--tinta-2); font-size: var(--t-s); }
+  .nivel { display: inline-block; margin-top: var(--e-2); font-size: var(--t-xs); padding: 2px 10px;
+    border-radius: var(--r-pastilla); background: var(--carbon-tenue); color: var(--carbon); }
+
+  .huella { margin-top: var(--e-7); padding: var(--e-4); background: var(--hoja); border: 1px solid var(--linea);
+    border-radius: var(--r-papel); font-size: var(--t-s); color: var(--tinta-2); }
+  .huella code { font-family: ui-monospace, "SF Mono", Menlo, monospace; color: var(--tinta); word-break: break-all; }
+  .huella p { margin: 0 0 var(--e-2); }
+  .huella p:last-child { margin: 0; }
+
+  .discrepancia { margin-top: var(--e-5); background: var(--hoja); border: 2px solid var(--alterado);
+    border-radius: var(--r-papel); padding: var(--e-4); }
+  .discrepancia h2 { margin: 0 0 var(--e-3); font-size: var(--t-m); }
+  .discrepancia table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .discrepancia th, .discrepancia td { text-align: left; padding: var(--e-2) 0; border-top: 1px solid var(--linea); }
+  .discrepancia th { width: 38%; padding-right: var(--e-3); font-weight: 400; color: var(--tinta-2); }
+  .discrepancia del { color: var(--alterado); }
+  .siguiente { margin-top: var(--e-4); }
+
+  .pie { margin-top: var(--e-7); font-size: var(--t-s); color: var(--tinta-2); }
+
+  /* Solo prototipo: selector de estado */
+  .proto { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tinta); color: #fff;
+    padding: var(--e-3) var(--e-4); display: flex; gap: var(--e-2); justify-content: center; flex-wrap: wrap;
+    font-size: var(--t-s); }
+  .proto span { align-self: center; opacity: .8; margin-right: var(--e-2); }
+  .proto button { font: inherit; min-height: 40px; padding: 0 var(--e-4); border-radius: var(--r-pastilla);
+    border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: #fff; color: var(--tinta); }
+  .proto button:focus-visible { outline-color: #fff; }
+
+  [data-estado="integro"]  [data-solo]:not([data-solo~="integro"]),
+  [data-estado="parcial"]  [data-solo]:not([data-solo~="parcial"]),
+  [data-estado="alterado"] [data-solo]:not([data-solo~="alterado"]) { display: none; }
+
+  .aparece { animation: aparece .45s ease-out both; }
+  @keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
+
+  @media (max-width: 380px) {
+    .sello { padding: var(--e-4); }
+    .sello-fila { flex-direction: column; gap: var(--e-3); }
+    .sello svg { width: 40px; height: 40px; }
+    .cabecera span { display: none; }
+  }
+  @media (min-width: 720px) {
+    .pagina { padding-top: var(--e-7); }
+    .sello h1 { font-size: var(--t-2xl); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Iconos de verdad: dos hojas = confirmado; hoja punteada = declarado; hoja rota = alterado -->
+  <symbol id="i-confirmado" viewBox="0 0 48 48">
+    <rect x="13" y="11" width="26" height="32" rx="2" fill="var(--carbon-copia)"/>
+    <rect x="8" y="5" width="26" height="32" rx="2" fill="var(--hoja)" stroke="currentColor" stroke-width="3"/>
+    <path d="M14 21l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-declarado" viewBox="0 0 48 48">
+    <rect x="10" y="7" width="28" height="34" rx="2" fill="var(--hoja)" stroke="currentColor" stroke-width="3" stroke-dasharray="5 4"/>
+    <path d="M24 16v10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="24" cy="32" r="2.4" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-alterado" viewBox="0 0 48 48">
+    <path d="M9 5h28v16l-5 4 5 4-5 4 5 4v4H9z" fill="var(--hoja)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M17 17l10 10M27 17L17 27" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-si" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<main class="pagina" id="pagina" data-estado="integro">
+  <header class="cabecera">
+    <span class="marca" aria-label="Constancia"><img src="../brand/constancia-isotipo.svg" alt="">constancia</span>
+    <span>Verificación de un documento</span>
+  </header>
+
+  <!-- SELLO -->
+  <section class="sello aparece" aria-live="polite" data-solo="integro">
+    <div class="sello-fila">
+      <svg aria-hidden="true"><use href="#i-confirmado"/></svg>
+      <div>
+        <h1>El documento coincide con el registro</h1>
+        <p>Nadie ha cambiado estos pagos desde que se emitió el documento, el 2 de enero de 2027.</p>
+      </div>
+    </div>
+  </section>
+  <section class="sello aparece" aria-live="polite" data-solo="parcial">
+    <div class="sello-fila">
+      <svg aria-hidden="true"><use href="#i-declarado"/></svg>
+      <div>
+        <h1>Coincide, pero casi todo lo declaró ella sola</h1>
+        <p>Solo 9 de 38 pagos están confirmados por quien pagó. El resto lo anotó Marisol y nadie más lo ha confirmado.</p>
+      </div>
+    </div>
+  </section>
+  <section class="sello aparece" aria-live="assertive" data-solo="alterado">
+    <div class="sello-fila">
+      <svg aria-hidden="true"><use href="#i-alterado"/></svg>
+      <div>
+        <h1>Este documento no coincide con el registro</h1>
+        <p>Un pago del papel es distinto del que confirmaron las dos partes. No lo uses como prueba.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="discrepancia" data-solo="alterado" aria-labelledby="disc-t">
+    <h2 id="disc-t">Qué no coincide</h2>
+    <table>
+      <tr><th scope="row">Pago</th><td>14 de octubre de 2026 · Empleadora B</td></tr>
+      <tr><th scope="row">En el documento</th><td><del>S/ 650</del></td></tr>
+      <tr><th scope="row">En el registro</th><td><strong>S/ 450</strong>, confirmado por ambas partes el 15 oct</td></tr>
+    </table>
+    <p class="siguiente">Pide a Marisol el enlace a su documento actual. Si el cambio fue un error, ella y su empleadora pueden corregirlo; la corrección queda a la vista como una versión nueva.</p>
+  </section>
+
+  <p class="registro-hoy" data-solo="alterado">Abajo, lo que dice hoy el registro de Marisol, no el papel que recibiste.</p>
+
+  <section class="persona">
+    <p class="nombre">Marisol Quispe Huamán</p>
+    <p class="nota">Trabajo del hogar en Lima. El nombre lo escribió ella; no comprobamos su documento de identidad.</p>
+  </section>
+
+  <section class="cifra" aria-labelledby="cifra-t">
+    <p class="grande" id="cifra-t">
+      <span data-solo="integro alterado">84 <small>de 90 pagos</small></span>
+      <span data-solo="parcial">9 <small>de 38 pagos</small></span>
+    </p>
+    <p class="explica">confirmados por las dos partes: los anotó Marisol y los aprobó quien pagó, desde su propia cuenta.</p>
+    <div class="barra" aria-hidden="true" data-solo="integro alterado">
+      <span class="conf" style="flex:84"></span><span class="decl" style="flex:6"></span>
+    </div>
+    <div class="barra" aria-hidden="true" data-solo="parcial">
+      <span class="conf" style="flex:9"></span><span class="decl" style="flex:29"></span>
+    </div>
+    <p class="leyenda"><span class="conf"><i></i>Confirmado por ambas partes</span><span class="decl"><i></i>Declarado solo por ella</span></p>
+  </section>
+
+  <dl class="datos">
+    <div><dt>Periodo con pagos</dt><dd>jun – dic 2026<small>7 meses seguidos</small></dd></div>
+    <div><dt>Personas que confirmaron pagos</dt>
+      <dd><span data-solo="integro alterado">3 empleadoras</span><span data-solo="parcial">1 empleadora</span></dd></div>
+    <div><dt>Ingreso mensual confirmado</dt>
+      <dd><span data-solo="integro alterado">S/ 1 700 – 2 050<small>mediana S/ 1 850</small></span>
+          <span data-solo="parcial">S/ 300 – 450<small>solo cuenta lo confirmado</small></span></dd></div>
+  </dl>
+
+  <section class="meses" aria-labelledby="meses-t" data-solo="integro alterado">
+    <h2 id="meses-t">Pagos por mes</h2>
+    <ol aria-label="Junio: 12 confirmados, 1 declarado. Julio: 12 y 1. Agosto: 12 y 0. Septiembre: 11 y 2. Octubre: 12 y 1. Noviembre: 13 y 0. Diciembre: 12 y 1.">
+      <li><span class="d" style="flex:1"></span><span class="c" style="flex:12"></span><span class="m">jun</span></li>
+      <li><span class="d" style="flex:1"></span><span class="c" style="flex:12"></span><span class="m">jul</span></li>
+      <li><span class="c" style="flex:12"></span><span class="m">ago</span></li>
+      <li><span class="d" style="flex:2"></span><span class="c" style="flex:11"></span><span class="m">sep</span></li>
+      <li><span class="d" style="flex:1"></span><span class="c" style="flex:12"></span><span class="m">oct</span></li>
+      <li><span class="c" style="flex:13"></span><span class="m">nov</span></li>
+      <li><span class="d" style="flex:1"></span><span class="c" style="flex:12"></span><span class="m">dic</span></li>
+    </ol>
+  </section>
+
+  <section class="comprueba" aria-labelledby="comp-t">
+    <h2 id="comp-t">Qué comprueba esta página y qué no</h2>
+    <ul>
+      <li class="si"><svg aria-hidden="true"><use href="#i-si"/></svg>
+        <span><strong>Cada pago confirmado tiene dos firmas.</strong> Lo anotó Marisol y lo aprobó la persona que pagó, con su propia cuenta.</span></li>
+      <li class="si"><svg aria-hidden="true"><use href="#i-si"/></svg>
+        <span><strong>Un pago confirmado no se puede cambiar a escondidas.</strong> Una corrección crea una versión nueva y necesita otra vez las dos firmas.</span></li>
+      <li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg>
+        <span><strong>No comprobamos la identidad legal</strong> de Marisol ni de quienes le pagaron.</span></li>
+      <li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg>
+        <span><strong>No es un documento oficial.</strong> No lo emite el Estado, un banco ni una empresa de planillas. Es un registro de pagos entre personas.</span></li>
+    </ul>
+  </section>
+
+  <section class="testigos" aria-labelledby="test-t">
+    <h2 id="test-t">Quiénes confirmaron</h2>
+    <ul>
+      <li><div class="t1"><span>Empleadora A</span><span>36 pagos</span></div>
+          <div class="t2">Desde junio de 2026 · Miraflores</div>
+          <span class="nivel">Cuenta con teléfono comprobado</span></li>
+      <li data-solo="integro alterado"><div class="t1"><span>Empleadora B</span><span>26 pagos</span></div>
+          <div class="t2">Desde junio de 2026 · San Isidro</div>
+          <span class="nivel">Cuenta con teléfono comprobado</span></li>
+      <li data-solo="integro alterado"><div class="t1"><span>Empleadora C</span><span>22 pagos</span></div>
+          <div class="t2">Desde julio de 2026 · Surco</div>
+          <span class="nivel">Cuenta con correo comprobado</span></li>
+    </ul>
+    <p class="pie">Marisol decide qué se muestra. Los nombres de quienes confirmaron no se publican.</p>
+  </section>
+
+  <aside class="huella">
+    <p>Documento <code>7K4Q-2M9X</code>, versión 3, emitido el 2 ene 2027.</p>
+    <p>Huella del documento: <code>9f3a 41c0 7be2 … 0d5e c21e</code></p>
+    <p>Debe ser igual a la que aparece impresa al pie del certificado.</p>
+  </aside>
+</main>
+
+<nav class="proto" aria-label="Solo prototipo: cambiar estado">
+  <span>Prototipo, ver estado:</span>
+  <button type="button" data-ir="integro">Coincide</button>
+  <button type="button" data-ir="parcial">Poco confirmado</button>
+  <button type="button" data-ir="alterado">No coincide</button>
+</nav>
+
+<script>
+  const pagina = document.getElementById('pagina');
+  const estados = ['integro', 'parcial', 'alterado'];
+  function poner(e) {
+    if (!estados.includes(e)) e = 'integro';
+    pagina.dataset.estado = e;
+    document.querySelectorAll('[data-ir]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ir === e));
+    document.querySelectorAll('.aparece').forEach(el => { el.style.animation = 'none'; el.offsetHeight; el.style.animation = ''; });
+  }
+  document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.ir; }));
+  addEventListener('hashchange', () => poner(location.hash.slice(1)));
+  poner(location.hash.slice(1));
+</script>
+</body>
+</html>

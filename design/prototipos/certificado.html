@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi constancia</title>
+<link rel="icon" href="../brand/constancia-favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Zilla+Slab:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .app { max-width: 720px; margin: 0 auto; padding: var(--e-4) var(--e-4) var(--e-8); }
+
+  .barra-app { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-5); }
+  .barra-app a { color: var(--tinta); text-decoration: none; display: inline-flex; align-items: center;
+    min-height: var(--toque-min); gap: var(--e-2); font-weight: 700; }
+  .barra-app svg { width: 22px; height: 22px; }
+
+  .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-3); margin-bottom: var(--e-6); }
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2);
+    min-height: var(--toque-min); padding: 0 var(--e-5); border-radius: var(--r-control);
+    font: 700 var(--t-m)/1 var(--f-texto); text-decoration: none; cursor: pointer; border: 2px solid var(--carbon); }
+  .boton svg { width: 22px; height: 22px; flex: none; }
+  .boton.principal { background: var(--carbon); color: #fff; }
+  .boton.principal:hover { background: var(--carbon-hover); border-color: var(--carbon-hover); }
+  .boton.secundario { background: var(--hoja); color: var(--carbon); }
+  .boton.secundario:hover { background: var(--carbon-tenue); }
+
+  /* El documento: una hoja con su copia en carbón detrás */
+  .doc-marco { position: relative; padding: 0 10px 10px 0; }
+  .doc-marco::before { content: ""; position: absolute; inset: 10px 0 0 10px; background: var(--carbon-copia);
+    border-radius: var(--r-papel); }
+  .doc { position: relative; background: var(--hoja); border: 1px solid var(--linea-fuerte); border-radius: var(--r-papel);
+    padding: var(--e-5); }
+
+  .doc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-4);
+    padding-bottom: var(--e-4); border-bottom: 1px solid var(--linea); }
+  
+  .doc-cab .num { text-align: right; font-size: var(--t-xs); color: var(--tinta-2); line-height: 1.4; }
+  .doc-cab .num strong { color: var(--tinta); font-variant-numeric: tabular-nums; }
+
+  .titulo { font-family: var(--f-titulo); font-weight: 600; font-size: var(--t-l); color: var(--carbon);
+    margin: var(--e-5) 0 var(--e-1); }
+  .quien { font-family: var(--f-titulo); font-weight: 600; font-size: var(--t-2xl); line-height: 1.05; margin: 0; }
+  .resumen { margin: var(--e-4) 0 0; font-size: var(--t-m); max-width: 46ch; }
+  .resumen strong { font-variant-numeric: tabular-nums; }
+
+  .tabla { width: 100%; border-collapse: collapse; margin-top: var(--e-6); font-variant-numeric: tabular-nums; font-size: var(--t-s); }
+  .tabla caption { text-align: left; font-weight: 700; padding-bottom: var(--e-2); font-size: var(--t-m); }
+  .tabla th, .tabla td { padding: var(--e-2) var(--e-2); border-bottom: 1px solid var(--linea); text-align: right; }
+  .tabla th:first-child, .tabla td:first-child { text-align: left; padding-left: 0; }
+  .tabla th:last-child, .tabla td:last-child { padding-right: 0; }
+  .tabla thead th { font-weight: 400; color: var(--tinta-2); vertical-align: bottom; }
+  .tabla tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--tinta); }
+  .pip { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+  .pip.c { background: var(--confirmado); box-shadow: 2px 2px 0 var(--carbon-copia); }
+  .pip.d { border: 2px dashed var(--declarado); }
+
+  .verifica { display: grid; grid-template-columns: 132px 1fr; gap: var(--e-5); align-items: center;
+    margin-top: var(--e-6); padding-top: var(--e-5); border-top: 1px solid var(--linea); }
+  .qr { width: 132px; height: 132px; display: block; }
+  .verifica p { margin: 0 0 var(--e-2); font-size: var(--t-s); }
+  .verifica .url { font-weight: 700; word-break: break-all; }
+  .verifica code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: var(--t-xs); }
+
+  .aviso { margin-top: var(--e-5); font-size: var(--t-xs); color: var(--tinta-2); line-height: 1.5; }
+
+  .nota-app { margin-top: var(--e-6); font-size: var(--t-s); color: var(--tinta-2); }
+
+  @media (max-width: 400px) { .acciones { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) {
+    .doc { padding: var(--e-4); }
+    .quien { font-size: var(--t-xl); }
+    .verifica { grid-template-columns: 1fr; justify-items: start; }
+    .tabla .col-decl { display: none; }
+  }
+  @media print {
+    body { background: #fff; }
+    .barra-app, .acciones, .nota-app { display: none; }
+    .app { padding: 0; max-width: none; }
+    .doc-marco { padding: 0; } .doc-marco::before { display: none; }
+    .doc { border: 0; padding: 12mm; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <nav class="barra-app" aria-label="Navegación">
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Mis pagos</a>
+  </nav>
+
+  <div class="acciones">
+    <a class="boton principal" href="#">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 9l5-5 5 5M5 14v5h14v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Compartir
+    </a>
+    <a class="boton secundario" href="#">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Descargar PDF
+    </a>
+  </div>
+
+  <div class="doc-marco">
+    <article class="doc" aria-labelledby="doc-titulo">
+      <header class="doc-cab">
+        <span class="marca" aria-label="Constancia"><img src="../brand/constancia-isotipo.svg" alt="">constancia</span>
+        <p class="num">Documento <strong>7K4Q-2M9X</strong><br>Versión 3 · 2 de enero de 2027</p>
+      </header>
+
+      <p class="titulo" id="doc-titulo">Constancia de pagos recibidos</p>
+      <h1 class="quien">Marisol Quispe Huamán</h1>
+      <p class="resumen">Trabajó en el hogar para <strong>3 empleadoras</strong> en Lima de junio a diciembre de 2026.
+        Recibió <strong>90 pagos</strong>; <strong>84</strong> los confirmaron las dos partes.</p>
+
+      <table class="tabla">
+        <caption>Pagos por mes</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mes</th>
+            <th scope="col"><span class="pip c" aria-hidden="true"></span>Confirmados</th>
+            <th scope="col" class="col-decl"><span class="pip d" aria-hidden="true"></span>Solo declarados</th>
+            <th scope="col">Total confirmado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Junio</td><td>12</td><td class="col-decl">1</td><td>S/ 1 760</td></tr>
+          <tr><td>Julio</td><td>12</td><td class="col-decl">1</td><td>S/ 1 820</td></tr>
+          <tr><td>Agosto</td><td>12</td><td class="col-decl">0</td><td>S/ 1 850</td></tr>
+          <tr><td>Septiembre</td><td>11</td><td class="col-decl">2</td><td>S/ 1 700</td></tr>
+          <tr><td>Octubre</td><td>12</td><td class="col-decl">1</td><td>S/ 1 850</td></tr>
+          <tr><td>Noviembre</td><td>13</td><td class="col-decl">0</td><td>S/ 2 050</td></tr>
+          <tr><td>Diciembre</td><td>12</td><td class="col-decl">1</td><td>S/ 1 900</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>7 meses</td><td>84</td><td class="col-decl">6</td><td>S/ 12 930</td></tr>
+        </tfoot>
+      </table>
+
+      <section class="verifica" aria-label="Cómo comprobar este documento">
+        <svg class="qr" id="qr" viewBox="0 0 29 29" role="img" aria-label="Código QR de ejemplo para comprobar el documento"></svg>
+        <div>
+          <p>Escanea el código o entra a</p>
+          <p class="url">constancia.example/v/7K4Q2M9X</p>
+          <p>para ver que este papel no cambió desde que se emitió.</p>
+          <p>Huella: <code>9f3a 41c0 7be2 … 0d5e c21e</code></p>
+        </div>
+      </section>
+
+      <p class="aviso">Un pago confirmado lo anotó Marisol y lo aprobó quien pagó, desde su propia cuenta.
+        Constancia no comprueba la identidad legal de las personas. Este documento no lo emite el Estado,
+        un banco ni una empresa de planillas: es un registro de pagos entre personas, y su dueña es Marisol.</p>
+    </article>
+  </div>
+
+  <p class="nota-app">Quien reciba este documento verá el resumen y los meses. No verá los nombres de tus empleadoras ni cada pago por separado.</p>
+</main>
+
+<script>
+  // QR de ejemplo (no codifica nada): patrón fijo con los tres marcadores de esquina.
+  (function () {
+    const n = 29, svg = document.getElementById('qr');
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const inFinder = (x, y) => [[0,0],[n-7,0],[0,n-7]].some(([a,b]) => x >= a-1 && x <= a+7 && y >= b-1 && y <= b+7);
+    let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+      if (!inFinder(x, y) && rnd() > 0.52) d += `M${x} ${y}h1v1h-1z`;
+    const finder = ([a, b]) => `M${a} ${b}h7v7h-7zM${a+1} ${b+1}v5h5v-5zM${a+2} ${b+2}h3v3h-3z`;
+    [[0,0],[n-7,0],[0,n-7]].forEach(p => d += finder(p));
+    svg.innerHTML = `<rect width="29" height="29" fill="#fff"/><path d="${d}" fill="#1B2140" fill-rule="evenodd"/>`;
+  })();
+</script>
+</body>
+</html>
