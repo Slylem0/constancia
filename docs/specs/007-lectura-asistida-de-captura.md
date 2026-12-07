@@ -1,73 +1,79 @@
 ---
 id: 007
-titulo: Lectura asistida de la captura de pago (IA, deseable)
+titulo: AI-assisted reading of a payment screenshot (after the core)
 estado: borrador   # borrador | aprobada | implementada | descartada
 autor: product-manager
 fecha: 2026-12-07
 ---
 
-# Lectura asistida de la captura de pago (IA, deseable)
+# AI-assisted reading of a payment screenshot (after the core)
 
-> Prioridad **deseable**: solo se construye si las specs 001–006 están terminadas y en verde el
-> 1 de enero de 2027. Si se recorta, el producto no pierde su promesa.
+> **D4 (ADR-002) resolved by Pablo: both AI uses are built.** The AI reference letter (spec 008,
+> to be written) is core MVP; this spec comes **after the core**. It is built only once specs
+> 001–006 and 008 are done and green. If it is cut, the product keeps its promise.
 
-## Problema
-Cuando el pago llega por Yape o por transferencia, la trabajadora ya tiene una captura. Copiar el
-importe y la fecha a mano en un teléfono de gama baja es lento y da errores. La IA puede proponer
-los campos, pero **nunca es la fuente de verdad**: la trabajadora revisa y envía, y el testigo
-confirma.
+## Problem
+When a payment arrives by Nequi, Daviplata or bank transfer, the worker already has a screenshot.
+Typing the amount and date by hand on a low-end phone is slow and error-prone. AI can propose the
+fields, but it is **never the source of truth**: the worker reviews and submits, and the witness
+confirms.
 
-## Usuario y momento de uso
-Marisol recibe un Yape de S/ 450, pulsa "Usar captura", elige la imagen y ve el formulario ya
-relleno para revisarlo.
+## User and moment of use
+Marisol receives a Nequi transfer of $110,000 for a shift, taps "Use screenshot", picks the image
+and sees the form pre-filled for review.
 
-## Alcance
-- Incluye:
-  - subir una imagen en el formulario de pago;
-  - la propuesta de importe, moneda, fecha y método;
-  - campos editables;
-  - un cupo diario;
-  - un modo manual si falla;
-  - un set de evaluación.
-- No incluye:
-  - guardar la imagen;
-  - verificar que la captura sea auténtica;
-  - leer comprobantes en papel o fotos de billetes.
+## Scope
+- Includes:
+  - uploading an image in the payment form;
+  - the proposed amount, currency, date and method;
+  - editable fields;
+  - a daily quota;
+  - manual mode on failure;
+  - an evaluation set.
+- Excludes:
+  - storing the image;
+  - checking that the screenshot is authentic;
+  - reading paper receipts or photos of banknotes.
 
-## Criterios de aceptación
+## Acceptance criteria
 
-- **AC-1:** Dada una trabajadora en el formulario de pago, cuando sube una imagen JPG o PNG de
-  ≤ 5 MB, entonces en ≤ 10 s ve el importe, la moneda, la fecha y el método propuestos, editables,
-  con la marca "Sugerido: revísalo".
-- **AC-2:** Dada una propuesta de la IA, cuando la trabajadora no pulsa "Registrar pago",
-  entonces no se crea ningún pago ni versión. Hay un test que comprueba que no existe ningún
-  camino en el que la respuesta del modelo escriba en la base.
-- **AC-3:** Dada una imagen procesada, cuando termina la petición, entonces la imagen no se
-  guarda en ningún almacenamiento persistente (ni en la base ni en S3).
-- **AC-4:** Dada una trabajadora que ya hizo 10 lecturas hoy (cupo guardado en Postgres), cuando
-  pide la undécima, entonces ve "Llegaste al límite de hoy; completa el formulario a mano", y no
-  se llama al modelo.
-- **AC-5:** Dado que el modelo falla, tarda más de 10 s o devuelve algo que no cumple el esquema,
-  cuando ocurre, entonces el formulario queda vacío y utilizable, con el aviso "No pudimos leer
-  la captura".
-- **AC-6:** Dado un pago registrado a partir de una propuesta, cuando se crea la versión,
-  entonces guarda `origen = sugerido_ia` (o `manual` si no hubo lectura). El campo no se muestra
-  al verificador.
-- **AC-7:** Dado el set de evaluación de ≥ 10 capturas sintéticas, sin datos reales, en
-  `tests/evals/capturas/` con sus valores esperados, cuando se ejecuta la evaluación, entonces el
-  importe es correcto en ≥ 8 de 10 y la fecha en ≥ 8 de 10.
-- **AC-8:** Dada la llamada al modelo, cuando se hace, entonces usa el único modelo fijado en la
-  integración de Bedrock (ADR-001), con un tope de tokens de salida, y el prompt vive en su propio
-  archivo versionado (PDD).
+- **AC-1:** Given a worker on the payment form, when she uploads a JPG or PNG image of ≤ 5 MB,
+  then within ≤ 10 s she sees the proposed amount, currency, date and method, editable, marked
+  "Suggested: please review" (es-CO: "Sugerido: revísalo").
+- **AC-2:** Given an AI proposal, when the worker does not tap "Record payment", then no payment
+  or version is created. A test checks that there is no path where the model's response writes to
+  the database.
+- **AC-3:** Given a processed image, when the request ends, then the image is not stored in any
+  persistent storage (neither the database nor S3).
+- **AC-4:** Given a worker who already did 10 readings today (quota stored in Postgres), when she
+  requests an eleventh, then she sees "You've reached today's limit; fill in the form by hand",
+  and the model is not called.
+- **AC-5:** Given the model fails, takes more than 10 s, or returns something that doesn't match
+  the schema, when that happens, then the form stays empty and usable, with the notice "We
+  couldn't read the screenshot".
+- **AC-6:** Given a payment recorded from a proposal, when the version is created, then it stores
+  `origen = sugerido_ia` (or `manual` if there was no reading). The field is not shown to the
+  verifier.
+- **AC-7:** Given the evaluation set of ≥ 10 synthetic Nequi, Daviplata and Bancolombia
+  screenshots, with no real data, in `tests/evals/capturas/` with expected values, when the
+  evaluation runs, then the amount is right in ≥ 8 of 10 and the date in ≥ 8 of 10. COP amounts
+  with a dot as thousands separator (`$ 110.000`) are read as 110,000 pesos.
+- **AC-8:** Given the model call, when it is made, then it uses the single model pinned in the
+  Bedrock integration (ADR-002), with an output token cap, and the prompt lives in its own
+  versioned file (PDD).
+- **AC-9:** Given the UI is in English or Spanish (es-CO), when a screenshot in Spanish is read,
+  then the proposal and all messages appear in the UI language; the stored values do not depend
+  on the language.
 
-## Notas de diseño y técnicas
-- ADR-001: Bedrock como integración de primera parte del nuevo Amplify, llamado desde una ruta de
-  servidor SSR. Modelo con visión de bajo costo (lo elige el arquitecto) y una AWS Budget con
-  alertas en USD 1 y USD 5. El coste va declarado en el artículo.
-- **Abierto:** confirmar que el modelo elegido acepta imágenes y su coste por imagen antes de
-  aprobar la spec.
+## Design and technical notes
+- ADR-002: Bedrock as a first-party integration of the new Amplify, called from an SSR route
+  handler, with the pinned model (Amazon Nova Lite), the `AI_ENABLED` switch, quotas in Postgres
+  and an AWS Budget with alerts at USD 1 and USD 5. Cost stated in the article.
+- It shares the controls of the reference letter (spec 008); the global daily AI cap covers both.
+- **Open:** confirm Nova Lite's per-image cost before approving this spec (`docs/architecture.md`
+  §6.1 marks it unconfirmed).
 
-## Cómo se demuestra
-Si entra, un plano de 5 s dentro de la escena 0:20–0:50: la captura se convierte en el
-formulario relleno y Marisol corrige un campo antes de enviar. El mensaje para el jurado: "la IA
-propone, dos personas confirman".
+## How it is demonstrated
+If built, a 5-second shot inside scene 0:20–0:50: the Nequi screenshot becomes the pre-filled form
+and Marisol fixes a field before submitting. Message for judges: "AI proposes, two people
+confirm."

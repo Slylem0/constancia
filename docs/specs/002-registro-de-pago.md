@@ -1,92 +1,96 @@
 ---
 id: 002
-titulo: Registro de pago como versión inmutable
+titulo: Payment recorded as an immutable version
 estado: borrador   # borrador | aprobada | implementada | descartada
 autor: product-manager
 fecha: 2026-12-07
 ---
 
-# Registro de pago como versión inmutable
+# Payment recorded as an immutable version
 
-> Rev. 2 (2026-12-07): Colombia como país de referencia (COP por defecto, medios de pago locales);
-> zona horaria guardada en el perfil (ADR-002); topes de importe por moneda.
+> Rev. 3 (2026-12-07): Colombia as reference country (COP default, local payment methods); time
+> zone stored in the profile (ADR-002); per-currency amount caps; locale-aware formatting.
 
-## Problema
-La trabajadora no tiene ningún registro de lo que cobra. Para que un pago pueda confirmarse,
-tiene que existir antes como un dato concreto (importe, fecha, testigo) que no cambie después de
-forma silenciosa. Si cambia, tiene que ser una versión nueva (crítica de Codex: "vincular dos
-confirmaciones a una versión inmutable de importe y fecha").
+## Problem
+The worker has no record of what she is paid. For a payment to be confirmed, it must first exist
+as a concrete fact (amount, date, witness) that does not change silently later. If it changes, it
+must be a new version (Codex's critique: "bind two confirmations to an immutable version of
+amount and date").
 
-## Usuario y momento de uso
-Marisol, el martes a las 17:00, recién cobrada en casa de la señora Patricia: abre la app,
-registra "$ 95.000, hoy, efectivo, Sra. Patricia" y comparte el enlace de confirmación por
-WhatsApp. Tiene que caber en menos de 30 segundos con una mano.
+## User and moment of use
+Marisol, Tuesday at 19:00, just paid at the end of her shift at Mrs. Patricia's: she opens the
+app, records "$110,000, today, cash, Mrs. Patricia" and shares the confirmation link on WhatsApp.
+It must take under 30 seconds, one-handed.
 
-## Alcance
-- Incluye:
-  - formulario de pago;
-  - creación del pago con su versión 1;
-  - enlace de confirmación para compartir;
-  - historial de pagos de la trabajadora con su estado;
-  - zona horaria de la trabajadora en su perfil.
-- No incluye:
-  - lectura de capturas con IA (spec 007, pendiente de D4);
-  - pagos recurrentes automáticos;
-  - adjuntar archivos o fotos;
-  - integración con Nequi, Daviplata o bancos.
+## Scope
+- Includes:
+  - payment form;
+  - creating the payment with its version 1;
+  - confirmation link to share;
+  - the worker's payment history with status;
+  - the worker's time zone in her profile.
+- Excludes:
+  - AI screenshot reading (spec 007);
+  - automatic recurring payments;
+  - attaching files or photos;
+  - integration with Nequi, Daviplata or banks;
+  - any care-related data (patient, hours, tasks).
 
-## Criterios de aceptación
+## Acceptance criteria
 
-- **AC-1:** Dada una trabajadora con un vínculo activo, cuando registra un pago con testigo,
-  importe, moneda, fecha, método y nota opcional válidos, entonces se crean un pago y su
-  versión 1. La autora de la versión es la trabajadora, y esa autoría cuenta como su
-  confirmación. El estado del pago es `declarado`.
-- **AC-2:** Dado el formulario, cuando el importe es ≤ 0, no es numérico o supera el tope de su
-  moneda (20 000 000 en COP, CLP y ARS; 100 000 en PEN, MXN y USD, en unidades enteras de la
-  moneda), entonces se rechaza con un mensaje en el campo y no se crea nada. En COP el importe se
-  escribe y se muestra en pesos enteros, sin centavos (`$ 95.000`); un valor con decimales se
-  rechaza. Los importes se guardan como enteros en la unidad mínima de ISO 4217.
-- **AC-3:** Dada una trabajadora cuyo perfil tiene la zona horaria `America/Bogota`, cuando
-  registra un pago con una fecha posterior a "hoy" calculado con la hora del servidor en esa zona
-  horaria, entonces se rechaza. Un pago con fecha de hoy en Bogotá se acepta aunque en UTC ya sea
-  el día siguiente.
-- **AC-4:** Dado el formulario, cuando la moneda no está en la lista permitida (COP, PEN, MXN,
-  CLP, ARS, USD), entonces se rechaza. La moneda por defecto es COP.
-- **AC-5:** Dado el formulario, cuando el método no es uno de `efectivo`, `billetera`,
-  `transferencia` u `otro`, entonces se rechaza. La interfaz los muestra como "Efectivo",
-  "Nequi o Daviplata", "Transferencia (Bancolombia u otro banco)" y "Otro".
-- **AC-6:** Dada una nota de más de 140 caracteres, cuando se envía, entonces se rechaza.
-- **AC-7:** Dado un vínculo inactivo o ajeno, cuando la trabajadora intenta registrar un pago con
-  ese testigo, entonces se rechaza y no se crea nada.
-- **AC-8:** Dado un pago creado, cuando la trabajadora pulsa "Pedir confirmación", entonces
-  obtiene una URL que lleva a ese pago y que solo puede usar el testigo del vínculo (spec 003).
-  La URL no contiene el importe ni la fecha.
-- **AC-9:** Dado que ya existe un pago con el mismo testigo, la misma fecha y el mismo importe,
-  cuando la trabajadora registra otro igual, entonces ve el aviso "Ya registraste un pago igual.
-  ¿Es otro pago?" y puede continuar. No se bloquea.
-- **AC-10:** Dada una trabajadora con pagos, cuando abre "Mis pagos", entonces ve cada pago con
-  el testigo, el importe y la fecha de la versión vigente, y su estado (`declarado`,
-  `confirmado`, `en desacuerdo`), ordenados por fecha descendente.
-- **AC-11:** Dado un pago registrado, cuando se guarda, entonces la marca de tiempo
-  `declarado_en` la pone el servidor, no el cliente.
-- **AC-12:** Dada una cuenta nueva, cuando crea su perfil, entonces su zona horaria queda
-  guardada en el perfil, con `America/Bogota` por defecto, y solo acepta identificadores IANA
-  válidos. La trabajadora puede cambiarla desde su perfil.
-- **AC-13:** Dada una trabajadora que ya creó 60 versiones de pago hoy, cuando intenta registrar
-  otro pago, entonces se rechaza con "Llegaste al límite de registros de hoy".
+- **AC-1:** Given a worker with an active link, when she records a payment with a valid witness,
+  amount, currency, date, method and optional note, then a payment and its version 1 are created.
+  The worker is the version's author, and that authorship counts as her confirmation. The payment
+  status is `declarado` (shown as "Declared" / "Declarado").
+- **AC-2:** Given the form, when the amount is ≤ 0, not numeric, or above its currency's cap
+  (20,000,000 for COP, CLP and ARS; 100,000 for PEN, MXN and USD, in whole currency units), then
+  it is rejected with a field message and nothing is created. For COP the amount is entered and
+  shown in whole pesos, with no cents; a value with decimals is rejected. Amounts are stored as
+  integers in the ISO 4217 minor unit.
+- **AC-3:** Given a worker whose profile time zone is `America/Bogota`, when she records a payment
+  dated after "today" computed from server time in that zone, then it is rejected. A payment
+  dated today in Bogotá is accepted even if it is already the next day in UTC.
+- **AC-4:** Given the form, when the currency is not in the allowed list (COP, PEN, MXN, CLP, ARS,
+  USD), then it is rejected. The default currency is COP.
+- **AC-5:** Given the form, when the method is not one of `efectivo`, `billetera`, `transferencia`
+  or `otro`, then it is rejected. The UI labels them "Cash", "Nequi or Daviplata", "Bank transfer
+  (Bancolombia or other)" and "Other" (es-CO: "Efectivo", "Nequi o Daviplata", "Transferencia
+  (Bancolombia u otro banco)", "Otro").
+- **AC-6:** Given a note longer than 140 characters, when submitted, then it is rejected.
+- **AC-7:** Given an inactive or foreign link, when the worker tries to record a payment with that
+  witness, then it is rejected and nothing is created.
+- **AC-8:** Given a created payment, when the worker taps "Ask for confirmation", then she gets a
+  URL that leads to that payment and can only be used by the link's witness (spec 003). The URL
+  contains neither the amount nor the date.
+- **AC-9:** Given an existing payment with the same witness, date and amount, when the worker
+  records an identical one, then she sees "You already recorded an identical payment. Is this
+  another one?" and can continue. It is not blocked.
+- **AC-10:** Given a worker with payments, when she opens "My payments", then she sees each
+  payment with the witness, the amount and date of the current version, and its status
+  (`declarado`, `confirmado`, `en desacuerdo`), sorted by date descending.
+- **AC-11:** Given a recorded payment, when it is saved, then the `declarado_en` timestamp is set
+  by the server, not the client.
+- **AC-12:** Given a new account, when it creates its profile, then its time zone is saved in the
+  profile, defaulting to `America/Bogota`, and only valid IANA identifiers are accepted. The worker
+  can change it from her profile.
+- **AC-13:** Given a worker who already created 60 payment versions today, when she tries to
+  record another payment, then it is rejected with "You've reached today's recording limit".
+- **AC-14:** Given an amount of 110000 COP and a date of 2026-12-16, when shown in Spanish (es-CO),
+  then they read "$ 110.000" and "mar 16 dic 2026"; when shown in English, "COP 110,000" and
+  "Tue, Dec 16, 2026". The stored values are identical in both languages.
 
-## Notas de diseño y técnicas
-- Modelo conceptual: `pago` (identidad estable) → `version_pago` (importe, moneda, fecha,
-  método, nota, autor, número de versión, hash; nunca se modifica) → `confirmacion` (spec 003).
-  La inmutabilidad y el hash están en la spec 004.
-- El estado del pago se deriva de la versión vigente y de sus confirmaciones; no se guarda como
-  un campo editable.
-- ADR-002 (propuesta): la escritura pasa por la función `registrar_pago` (RPC `security definer`),
-  que valida el vínculo, la fecha con la zona horaria del perfil (`perfil.zona_horaria`), la cuota
-  diaria e inserta la versión 1 y la confirmación de la autora.
-- `metodo = billetera` cubre Nequi y Daviplata; no guardamos cuál de las dos para no ampliar el
-  modelo. Si el piloto muestra que hace falta, se decide después.
+## Design and technical notes
+- Conceptual model: `pago` (stable identity) → `version_pago` (amount, currency, date, method,
+  note, author, version number, hash; never modified) → `confirmacion` (spec 003). Immutability
+  and the hash are in spec 004.
+- Payment status is derived from the current version and its confirmations; it is never stored
+  as an editable field.
+- ADR-002: the write goes through the `registrar_pago` function (`security definer` RPC), which
+  validates the link, the date against the profile time zone (`perfil.zona_horaria`) and the daily
+  quota, and inserts version 1 plus the author's confirmation.
+- `metodo = billetera` covers Nequi and Daviplata; we don't store which one, to keep the model
+  small. If the pilot shows it matters, we decide later.
 
-## Cómo se demuestra
-Escena 0:20–0:50 del video. En la URL pública, una cuenta de demostración registra un pago y ve
-"declarado: falta la confirmación de tu testigo".
+## How it is demonstrated
+Video scene 0:20–0:50. At the public URL, a demo account records a payment and sees "Declared:
+waiting for your witness's confirmation".

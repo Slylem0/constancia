@@ -1,89 +1,87 @@
 ---
 id: 004
-titulo: Integridad del historial (solo de añadido y cadena verificable)
+titulo: History integrity (append-only and verifiable chain)
 estado: borrador   # borrador | aprobada | implementada | descartada
 autor: product-manager
 fecha: 2026-12-07
 ---
 
-# Integridad del historial (solo de añadido y cadena verificable)
+# History integrity (append-only and verifiable chain)
 
-> Rev. 2 (2026-12-07): sin `pgcrypto` (`sha256()` y `gen_random_uuid()` son nativas de Postgres);
-> serialización canónica JSON RFC 8785 (JCS) con todos los valores como strings (ADR-002 §4).
+> Rev. 3 (2026-12-07): no `pgcrypto` (`sha256()` and `gen_random_uuid()` are native in Postgres);
+> canonical serialization is RFC 8785 JSON (JCS) with every value as a string (ADR-002 §4);
+> translated to English.
 
-## Problema
-Un historial que cualquiera pueda editar en silencio no sirve como evidencia. La crítica de Codex
-y la propia: una cadena de hashes sin un punto de verificación externo se puede recalcular
-después de reescribirla. Esta spec cubre la parte interna (nadie edita ni borra por la app, y
-cualquier alteración se detecta). La parte externa (el digest impreso en la constancia en poder
-de un tercero) está en las specs 005 y 006.
+## Problem
+A history anyone can silently edit is useless as evidence. Codex's critique, and ours: a hash
+chain with no external checkpoint can be recomputed after being rewritten. This spec covers the
+internal part (nobody edits or deletes through the app, and any tampering is detected). The
+external part (the digest printed on a certificate held by a third party) is in specs 005 and 006.
 
-## Usuario y momento de uso
-No tiene pantalla propia para el usuario final. La usan el verificador (indirectamente, en la
-spec 006), el jurado técnico que lee el repo y el artículo, y los tests.
+## User and moment of use
+No end-user screen of its own. It is used indirectly by the verifier (spec 006), by the technical
+judges reading the repo and the article, and by the tests.
 
-## Alcance
-- Incluye:
-  - prohibir UPDATE y DELETE sobre versiones, confirmaciones y constancias emitidas;
-  - un hash por versión, encadenado por vínculo;
-  - la verificación de la cadena;
-  - una serialización canónica documentada, con vectores de prueba.
-- No incluye:
-  - firma criptográfica con claves gestionadas;
-  - un ancla pública externa diaria;
-  - protección frente a un superusuario de la base (se declara como límite).
+## Scope
+- Includes:
+  - forbidding UPDATE and DELETE on versions, confirmations and issued certificates;
+  - one hash per version, chained per link;
+  - chain verification;
+  - a documented canonical serialization, with test vectors.
+- Excludes:
+  - cryptographic signing with managed keys;
+  - a daily external public anchor;
+  - protection against a database superuser (declared as a limit).
 
-## Criterios de aceptación
+## Acceptance criteria
 
-- **AC-1:** Dada cualquier cuenta (trabajadora, testigo o anónima), cuando intenta un UPDATE o
-  un DELETE sobre `version_pago`, `confirmacion` o `constancia` por la Data API, entonces la
-  operación falla y las filas quedan intactas.
-- **AC-2:** Dado el rol de base de datos que usa la aplicación (no superusuario), cuando ejecuta
-  directamente en SQL un UPDATE o un DELETE sobre esas tablas, entonces la base de datos lo
-  rechaza (por permisos o por trigger).
-- **AC-3:** Dada una versión nueva, cuando se guarda, entonces su `hash` es el SHA-256 (en hex
-  minúsculas) de los bytes UTF-8 de la serialización canónica JSON RFC 8785 (JCS) de: una
-  etiqueta de formato (`v`), id del pago, número de versión, importe en la unidad mínima, moneda,
-  fecha del pago, método, nota, id del autor, `creado_en` y `hash_anterior`.
-  - **Todos los valores se serializan como strings** (también el importe y el número de versión),
-    para que SQL y TypeScript produzcan exactamente el mismo texto.
-  - Una nota vacía es `""`, nunca `null`.
-  - `creado_en` va en UTC con microsegundos (`YYYY-MM-DDTHH:MM:SS.ffffffZ`).
-  - `hash_anterior` es el hash de la versión guardada justo antes dentro del mismo vínculo.
-  - En la primera versión de un vínculo, `hash_anterior` es la constante `GENESIS`.
-- **AC-4:** Dados los vectores de prueba publicados en `docs/specs/004-vectores.json` (al menos
-  3: una versión inicial, una corrección y una nota con caracteres no ASCII, por ejemplo
-  "Pagó doña Patricia — 2 días"), cuando se calcula el hash con la implementación en SQL y con la
-  de TypeScript, entonces ambas coinciden byte a byte con el esperado.
-- **AC-5:** Dado un vínculo sin alteraciones, cuando se ejecuta la verificación de la cadena,
-  entonces devuelve `íntegra` y el número de versiones comprobadas.
-- **AC-6:** Dado un vínculo en el que un test, con superusuario y en una base de prueba, cambió
-  el importe de la versión N, cuando se ejecuta la verificación, entonces devuelve
-  `rota en la versión N`.
-- **AC-7:** Dada una confirmación, cuando se guarda, entonces almacena el hash de la versión que
-  confirma. Si ese hash no coincide con el recalculado de la versión, la verificación marca la
-  confirmación como inválida.
-- **AC-8:** Dadas dos versiones creadas a la vez en el mismo vínculo, cuando se guardan, entonces
-  la cadena sigue siendo lineal, sin dos versiones con el mismo `hash_anterior`. Se prueba con
-  escrituras concurrentes.
-- **AC-9:** Dada cualquier fila de estas tablas, cuando se crea, entonces `creado_en` lo asigna
-  el servidor; un valor enviado por el cliente se ignora.
-- **AC-10:** Dada la migración de la base, cuando se aplica, entonces no requiere la extensión
-  `pgcrypto`: el hash usa la función nativa `sha256()` de Postgres.
+- **AC-1:** Given any account (worker, witness or anonymous), when it attempts an UPDATE or DELETE
+  on `version_pago`, `confirmacion` or `constancia` through the Data API, then the operation fails
+  and the rows stay intact.
+- **AC-2:** Given the database role the application uses (not a superuser), when it runs an UPDATE
+  or DELETE directly in SQL on those tables, then the database rejects it (by permissions or by
+  trigger).
+- **AC-3:** Given a new version, when it is saved, then its `hash` is the SHA-256 (lowercase hex)
+  of the UTF-8 bytes of the RFC 8785 (JCS) canonical JSON of: a format tag (`v`), payment id,
+  version number, amount in minor units, currency, payment date, method, note, author id,
+  `creado_en` and `hash_anterior`.
+  - **Every value is serialized as a string** (including amount and version number), so SQL and
+    TypeScript produce exactly the same text.
+  - An empty note is `""`, never `null`.
+  - `creado_en` is UTC with microseconds (`YYYY-MM-DDTHH:MM:SS.ffffffZ`).
+  - `hash_anterior` is the hash of the version saved immediately before within the same link.
+  - For a link's first version, `hash_anterior` is the constant `GENESIS`.
+- **AC-4:** Given the test vectors published in `docs/specs/004-vectores.json` (at least 3: an
+  initial version, a correction, and a note with non-ASCII characters, e.g. "Pagó doña Patricia —
+  2 turnos"), when the hash is computed by the SQL implementation and by the TypeScript one, then
+  both match the expected value byte for byte.
+- **AC-5:** Given an untampered link, when chain verification runs, then it returns `intact` and
+  the number of versions checked.
+- **AC-6:** Given a link where a test, as superuser on a test database, changed the amount of
+  version N, when verification runs, then it returns `broken at version N`.
+- **AC-7:** Given a confirmation, when it is saved, then it stores the hash of the version it
+  confirms. If that hash doesn't match the version's recomputed hash, verification marks the
+  confirmation as invalid.
+- **AC-8:** Given two versions created at the same time on the same link, when they are saved,
+  then the chain stays linear, with no two versions sharing the same `hash_anterior`. Tested with
+  concurrent writes.
+- **AC-9:** Given any row in these tables, when it is created, then `creado_en` is set by the
+  server; a client-sent value is ignored.
+- **AC-10:** Given the database migrations, when they are applied, then they do not require the
+  `pgcrypto` extension: the hash uses Postgres's native `sha256()` function.
 
-## Notas de diseño y técnicas
-- ADR-001 (aceptado) y ADR-002 (propuesta, D2): el hash se calcula en un trigger `BEFORE INSERT`
-  de `version_pago`, con `sha256()` nativo (sin `pgcrypto`) y JCS (RFC 8785) restringido a
-  valores string. La cadena se serializa bloqueando la fila del vínculo y con restricciones
-  `unique` (AC-8). Detalle en `docs/architecture.md` §3.3. Lo que exige esta spec es el resultado
-  y los vectores de prueba.
-- **Límite declarado** (va en el README y el artículo): un superusuario de la base podría
-  reescribir la cadena entera y recalcular los hashes. Por eso el digest de cada constancia
-  emitida queda impreso en manos del verificador (specs 005 y 006). No decimos "inmutable" sin
-  matices.
-- Esta es la sección técnica que diferencia el uso de Amplify Gen 3: integridad expresada en
-  migraciones SQL y RLS, sin servicios extra.
+## Design and technical notes
+- ADR-001 and ADR-002 (accepted, D2): the hash is computed in a `BEFORE INSERT` trigger on
+  `version_pago`, with native `sha256()` (no `pgcrypto`) and JCS (RFC 8785) restricted to string
+  values. The chain is serialized by locking the link's row and by `unique` constraints (AC-8).
+  Details in `docs/architecture.md` §3.3. This spec requires the result and the test vectors.
+- Hashed content is language-independent: no translated text is ever part of a hash.
+- **Declared limit** (in the README and the article): a database superuser could rewrite the whole
+  chain and recompute the hashes. That is why each issued certificate's digest is printed and in
+  the verifier's hands (specs 005 and 006). We never say "immutable" without qualification.
+- This is the technical section that showcases Amplify Gen 3: integrity expressed in SQL
+  migrations and RLS, with no extra services.
 
-## Cómo se demuestra
-No se manipula la base en cámara. En el video se muestra un plano de 3 s de los tests de
-integridad en verde. En el repo, los tests y los vectores de prueba son públicos.
+## How it is demonstrated
+The database is not tampered with on camera. The video shows a 3-second shot of the integrity
+tests passing. In the repo, the tests and the test vectors are public.

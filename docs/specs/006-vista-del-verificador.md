@@ -1,80 +1,105 @@
 ---
 id: 006
-titulo: Vista pública del verificador
+titulo: Public verifier view
 estado: borrador   # borrador | aprobada | implementada | descartada
 autor: product-manager
 fecha: 2026-12-07
 ---
 
-# Vista pública del verificador
+# Public verifier view
 
-## Problema
-El arrendador decide en un minuto, sin instalar nada ni crear una cuenta. Tiene que entender qué
-respalda la constancia y, sobre todo, **qué no respalda**, y poder comprobar que el papel que le
-dieron coincide con lo que dice el sistema.
+> Rev. 3 (2026-12-07): static page at `/v` with the token in the fragment (`/v#t=<token>`),
+> served by the CDN; anonymous reads through a single function (ADR-002 §1 and §5, D1);
+> bilingual page; English.
 
-## Usuario y momento de uso
-El Sr. Ramírez escanea el QR con la cámara de su teléfono mientras Marisol espera en la puerta.
+## Problem
+The landlord decides in a minute, without installing anything or creating an account. He must
+understand what the certificate backs and, above all, **what it doesn't**, and be able to check
+that the paper he was given matches what the system says.
 
-## Alcance
-- Incluye:
-  - página pública por token;
-  - agregados de la constancia;
-  - el recuadro fijo "Qué significa / qué no significa";
-  - la comprobación del digest en el navegador;
-  - la comparación con el código impreso;
-  - los estados de vencida, revocada e inexistente;
-  - un modo degradado si el backend no responde.
-- No incluye:
-  - cuentas para verificadores;
-  - contactar al testigo desde la app;
-  - descargar los datos en bruto.
+## User and moment of use
+Mr. Ramírez scans the QR with his phone camera while Marisol waits at the apartment door.
 
-## Criterios de aceptación
+## Scope
+- Includes:
+  - static public page `/v` that reads the token from the `#t=` fragment;
+  - the certificate aggregates;
+  - the fixed "What this means / what it doesn't" box;
+  - digest check in the browser;
+  - comparison with the printed code;
+  - expired, revoked and not-found states;
+  - a degraded mode if the backend doesn't answer;
+  - English and Spanish (es-CO).
+- Excludes:
+  - accounts for verifiers;
+  - contacting the witness from the app;
+  - raw data download;
+  - rich link preview on WhatsApp (accepted consequence of using `#`).
 
-- **AC-1:** Dado un token válido de una constancia activa, cuando un visitante sin sesión abre la
-  URL, entonces ve:
-  - el nombre de la trabajadora;
-  - el periodo;
-  - los agregados por mes;
-  - el número de testigos distintos, con su nombre visible y la fecha de alta de su cuenta;
-  - los contadores de pagos sin confirmar y en desacuerdo;
-  - la fecha de emisión y la de caducidad.
-- **AC-2:** Dada la vista de AC-1, cuando se renderiza, entonces incluye literalmente este texto:
-  - **Qué significa:** "Cada pago contado aquí lo registró {trabajadora} y lo confirmó, con el
-    mismo importe y la misma fecha, la cuenta de su testigo."
-  - **Qué no significa:** "No verificamos identidades legales ni el origen del dinero, y no
-    podemos impedir que dos personas se pongan de acuerdo para declarar un pago falso. Úsela
-    como evidencia complementaria."
-- **AC-3:** Dada la vista de AC-1, cuando el navegador recalcula el SHA-256 del contenido
-  recibido, entonces muestra "El contenido coincide con el código {código corto}" si es igual al
-  digest guardado, y "El contenido NO coincide" en rojo si no lo es. Hay un test con un contenido
-  alterado en la respuesta.
-- **AC-4:** Dada la vista de AC-1, cuando el visitante escribe el código corto del papel (con o
-  sin guiones, sin distinguir mayúsculas), entonces ve "Coincide con el papel" si es igual al
-  prefijo del digest, y "No coincide con el papel" si no.
-- **AC-5:** Dada una constancia vencida (hora del servidor posterior a la caducidad), cuando se
-  abre la URL, entonces solo se muestra "Esta constancia venció el {fecha}", sin ningún dato.
-- **AC-6:** Dada una constancia revocada, cuando se abre la URL, entonces solo se muestra "Esta
-  constancia fue revocada por su titular el {fecha}", sin ningún dato.
-- **AC-7:** Dado un token inexistente o mal formado, cuando se abre la URL, entonces se muestra
-  la misma página genérica "Constancia no encontrada", sin revelar si existió.
-- **AC-8:** Dado un visitante sin sesión, cuando consulta directamente por la Data API las tablas
-  de pagos, versiones, confirmaciones o cuentas, entonces obtiene 0 filas o un error de permisos.
-- **AC-9:** Dado un viewport de 360 px de ancho, cuando se carga la vista, entonces no hay
-  desplazamiento horizontal y el recuadro de AC-2 se ve sin desplegar nada (test e2e).
-- **AC-10:** Dado que el backend no responde (pausado o caído), cuando se abre la URL, entonces
-  la página carga desde la CDN y muestra "El servicio está en pausa; inténtelo en unos minutos",
-  no un error en blanco.
+## Acceptance criteria
 
-## Notas de diseño y técnicas
-- La página no requiere login. El acceso anónimo se limita, por RLS o por una ruta de servidor,
-  a leer **una** constancia por su token (ADR-001).
-- La comprobación del digest se hace en el navegador con Web Crypto, sobre la misma
-  serialización canónica de la spec 004.
-- AC-10 cumple la mitigación 1 del ADR-001.
+- **AC-1:** Given a valid token of an active certificate, when a visitor without a session opens
+  `/v#t=<token>`, then they see:
+  - the worker's name;
+  - the period;
+  - the monthly aggregates, with amounts formatted for the page language (`$ 770.000` in es-CO,
+    `COP 770,000` in English);
+  - the number of distinct witnesses, with each display name and account sign-up date;
+  - the counters of unconfirmed and disputed payments;
+  - issue and expiry dates.
+- **AC-2:** Given the view in AC-1, when rendered, then it includes this text verbatim in the
+  page language:
+  - English. **What this means:** "Every payment counted here was recorded by {worker} and
+    confirmed, with the same amount and date, by her witness's account." **What it doesn't
+    mean:** "We do not verify legal identities or the origin of the money, and we cannot stop two
+    people from agreeing to declare a fake payment. Use it as supporting evidence."
+  - Spanish (es-CO). **Qué significa:** "Cada pago contado aquí lo registró {trabajadora} y lo
+    confirmó, con el mismo importe y la misma fecha, la cuenta de su testigo." **Qué no
+    significa:** "No verificamos identidades legales ni el origen del dinero, y no podemos impedir
+    que dos personas se pongan de acuerdo para declarar un pago falso. Úsela como evidencia
+    complementaria."
+- **AC-3:** Given the view in AC-1, when the browser recomputes the SHA-256 of the received
+  content, then it shows "The content matches code {short code}" if it equals the stored digest,
+  and "The content does NOT match" in red if not. There is a test with altered content in the
+  response.
+- **AC-4:** Given the view in AC-1, when the visitor types the short code from the paper (with or
+  without dashes, case-insensitive), then they see "Matches the paper" if it equals the digest
+  prefix, and "Does not match the paper" if not.
+- **AC-5:** Given an expired certificate (server time after expiry), when the URL is opened, then
+  only "This certificate expired on {date}" is shown, with no data.
+- **AC-6:** Given a revoked certificate, when the URL is opened, then only "This certificate was
+  revoked by its holder on {date}" is shown, with no data.
+- **AC-7:** Given a non-existent or malformed token, or a `/v` URL with no `#t=` fragment, when
+  opened, then the same generic "Certificate not found" page is shown, without revealing whether
+  it ever existed.
+- **AC-8:** Given a visitor without a session, when they query the payments, versions,
+  confirmations, accounts or certificates tables directly through the Data API, then they get
+  0 rows or a permission error. The only anonymous read possible is the `ver_constancia(token)`
+  function.
+- **AC-9:** Given a 360 px wide viewport, when the view loads, then there is no horizontal scroll
+  and the AC-2 box is visible without expanding anything (e2e test).
+- **AC-10:** Given the backend does not answer (paused, down, 5xx error or more than 8 s), when the
+  URL is opened, then the page loads from the CDN and shows "The service is paused; please try
+  again in a few minutes", not a blank error. While waiting it shows "Checking…".
+- **AC-11:** Given `/v#t=<token>` is opened, when the browser requests the page, then the page's
+  HTTP request does not contain the token (it is in the fragment), and the page is static HTML
+  that does not depend on SSR compute (e2e test inspecting requests).
+- **AC-12:** Given a visitor whose browser language is Spanish, when the page loads, then it is
+  shown in Spanish (es-CO); otherwise in English. A visible switch changes the language without
+  reloading data, and the digest check result is the same in both.
 
-## Cómo se demuestra
-Escena 1:50–2:20 del video: el arrendador escanea, lee los agregados y el recuadro, y el código
-del papel coincide. En la URL pública, el jurado abre la constancia de demostración desde un
-enlace en el README.
+## Design and technical notes
+- No login. The page is static (CDN) and calls, as `anon`, a single function,
+  `ver_constancia(token)`, which returns the frozen content, the digest, the dates and whether
+  the chain of the included links is intact (ADR-002, D1; `docs/architecture.md` §5.2).
+- The digest check runs in the browser with Web Crypto, over the same canonical serialization as
+  spec 004.
+- Being static, it stays up if SSR compute pauses, and fails gracefully if the backend pauses
+  (AC-10).
+- The landlord in the pilot is Colombian, so the QR link opens in Spanish on a Spanish phone;
+  judges get English by default.
+
+## How it is demonstrated
+Video scene 1:50–2:20: the landlord scans, reads the aggregates and the box, and the code on the
+paper matches. At the public URL, judges open the demo certificate from a `/v#t=…` link in the
+README.

@@ -1,78 +1,82 @@
 ---
 id: 003
-titulo: Confirmación, rechazo y corrección por el testigo
+titulo: Confirmation, rejection and correction by the witness
 estado: borrador   # borrador | aprobada | implementada | descartada
 autor: product-manager
 fecha: 2026-12-07
 ---
 
-# Confirmación, rechazo y corrección por el testigo
+# Confirmation, rejection and correction by the witness
 
-## Problema
-Lo que distingue a Constancia es que **dos personas reconocen el mismo pago**. El testigo tiene
-que poder confirmar, decir que no coincide (y proponer el valor correcto) o decir que no lo
-reconoce. Una corrección **no puede heredar** confirmaciones anteriores (crítica de Codex).
+> Rev. 3 (2026-12-07): translated to English; caregiver persona; bilingual UI.
 
-## Usuario y momento de uso
-La Sra. Patricia recibe por WhatsApp el enlace de Marisol, lo abre en su teléfono y, en menos de
-30 segundos, pulsa "Confirmo" o "No coincide".
+## Problem
+What sets Constancia apart is that **two people acknowledge the same payment**. The witness must
+be able to confirm, say it doesn't match (and propose the right value), or say they don't
+recognise it. A correction **must not inherit** earlier confirmations (Codex's critique).
 
-## Alcance
-- Incluye:
-  - vista del pago para el testigo;
-  - confirmar;
-  - "No coincide" con una versión corregida;
-  - "No reconozco este pago";
-  - confirmación por la trabajadora de una versión que propuso el testigo;
-  - historial de versiones visible para las dos partes.
-- No incluye:
-  - notificaciones automáticas;
-  - tiempo real (se actualiza al recargar o con un sondeo de ≤ 10 s);
-  - chat entre las partes.
+## User and moment of use
+Mrs. Patricia gets Marisol's link on WhatsApp after Tuesday's shift, opens it on her phone and,
+in under 30 seconds, taps "Confirm" or "Doesn't match".
 
-## Criterios de aceptación
+## Scope
+- Includes:
+  - the payment view for the witness;
+  - confirm;
+  - "Doesn't match" with a corrected version;
+  - "I don't recognise this payment";
+  - the worker confirming a version proposed by the witness;
+  - version history visible to both parties.
+- Excludes:
+  - automatic notifications;
+  - real time (refresh on reload or polling every ≤ 10 s);
+  - chat between the parties.
 
-- **AC-1:** Dado el testigo W del pago P, con sesión, cuando abre el enlace de P, entonces ve
-  el importe, la moneda, la fecha, el método, la nota, el número de versión y quién la creó.
-- **AC-2:** Dado W en la versión vigente de P, cuando pulsa "Confirmo", entonces se guarda una
-  confirmación con la cuenta de W, el id y el hash de esa versión y la hora del servidor, y P
-  pasa a `confirmado`.
-- **AC-3:** Dada una cuenta que no es el testigo de P (incluida la trabajadora de P), cuando
-  intenta confirmar como testigo, entonces se rechaza y no se crea ninguna confirmación.
-- **AC-4:** Dado W, que ya confirmó la versión vigente, cuando vuelve a confirmar, entonces no se
-  crea una segunda confirmación (es idempotente).
-- **AC-5:** Dado W en la versión vigente v1 de P, cuando pulsa "No coincide" e indica otro
-  importe o fecha, entonces se crea la versión v2, con autor W y que cuenta como confirmación de
-  W. La v1 pasa a `reemplazada` y P vuelve a `declarado`, pendiente de la trabajadora.
-- **AC-6:** Después de AC-5, cuando se calcula el estado de P, entonces las confirmaciones de v1
-  **no cuentan** para v2: P no está `confirmado` hasta que la trabajadora confirme v2.
-- **AC-7:** Dada la trabajadora de P con v2 propuesta por W, cuando pulsa "Confirmo", entonces P
-  pasa a `confirmado` con la versión v2.
-- **AC-8:** Dado W en P, cuando pulsa "No reconozco este pago" (con motivo opcional de ≤ 140
-  caracteres), entonces P pasa a `en desacuerdo`. Un pago en ese estado no cuenta en ninguna
-  constancia.
-- **AC-9:** Dada una petición de confirmación que se refiere a una versión que ya no es la
-  vigente, cuando llega al servidor, entonces se rechaza con "El pago cambió; revisa la versión
-  actual" y no se crea ninguna confirmación.
-- **AC-10:** Dado un pago con varias versiones, cuando la trabajadora o el testigo abren su
-  historial, entonces ven todas las versiones en orden, con su autor, la hora del servidor, qué
-  campos cambiaron y las confirmaciones de cada una.
-- **AC-11:** Dado un pago `confirmado`, cuando cualquiera de las dos partes registra una
-  corrección, entonces se crea una versión nueva y el pago vuelve a `declarado`. La versión
-  anterior conserva sus confirmaciones como historial, pero ya no es la vigente.
-- **AC-12:** Dado un vínculo inactivo (spec 001, AC-8), cuando el testigo intenta confirmar o
-  corregir un pago de ese vínculo, entonces se rechaza.
+## Acceptance criteria
 
-## Notas de diseño y técnicas
-- Regla de estado (derivada, nunca guardada como campo editable):
-  - `confirmado` si la versión vigente tiene confirmación de la trabajadora **y** del testigo;
-  - `en desacuerdo` si el testigo marcó "No reconozco" y no hay una versión posterior;
-  - `declarado` en cualquier otro caso.
-- Toda confirmación guarda el hash de la versión (spec 004). Si el hash no coincide con la
-  versión vigente, se aplica AC-9.
-- Pantalla del testigo: dos botones grandes ("Confirmo" y "No coincide") y un enlace secundario
-  ("No reconozco este pago"). Lo detalla el diseñador.
+- **AC-1:** Given witness W of payment P, signed in, when they open P's link, then they see the
+  amount, currency, date, method, note, version number and who created it, in their chosen
+  language.
+- **AC-2:** Given W on the current version of P, when they tap "Confirm", then a confirmation is
+  saved with W's account, the version's id and hash, and server time, and P becomes `confirmado`.
+- **AC-3:** Given an account that is not P's witness (including P's worker), when it tries to
+  confirm as witness, then it is rejected and no confirmation is created.
+- **AC-4:** Given W, who already confirmed the current version, when they confirm again, then no
+  second confirmation is created (idempotent).
+- **AC-5:** Given W on the current version v1 of P, when they tap "Doesn't match" and enter
+  another amount or date, then version v2 is created, authored by W, counting as W's
+  confirmation. v1 becomes `reemplazada` and P returns to `declarado`, pending the worker.
+- **AC-6:** After AC-5, when P's status is computed, then v1's confirmations **do not count** for
+  v2: P is not `confirmado` until the worker confirms v2.
+- **AC-7:** Given P's worker with v2 proposed by W, when she taps "Confirm", then P becomes
+  `confirmado` with version v2.
+- **AC-8:** Given W on P, when they tap "I don't recognise this payment" (optional reason ≤ 140
+  characters), then P becomes `en desacuerdo`. A payment in that state never counts on any
+  certificate.
+- **AC-9:** Given a confirmation request referring to a version that is no longer current, when it
+  reaches the server, then it is rejected with "The payment changed; review the current version"
+  and no confirmation is created.
+- **AC-10:** Given a payment with several versions, when the worker or the witness opens its
+  history, then they see all versions in order, with author, server time, which fields changed and
+  each version's confirmations.
+- **AC-11:** Given a `confirmado` payment, when either party records a correction, then a new
+  version is created and the payment returns to `declarado`. The earlier version keeps its
+  confirmations as history but is no longer current.
+- **AC-12:** Given an inactive link (spec 001, AC-10), when the witness tries to confirm or
+  correct a payment on that link, then it is rejected.
 
-## Cómo se demuestra
-Escena 0:50–1:25 del video: la discrepancia en dos móviles y la v1 visible como reemplazada.
-En la URL pública, con dos cuentas de demostración, el jurado puede repetirlo.
+## Design and technical notes
+- Status rule (derived, never stored as an editable field):
+  - `confirmado` if the current version has confirmations from the worker **and** the witness;
+  - `en desacuerdo` if the witness marked "I don't recognise" and there is no later version;
+  - `declarado` otherwise.
+- Every confirmation stores the version's hash (spec 004). If it doesn't match the current
+  version, AC-9 applies.
+- ADR-002: confirmations and corrections go through the `responder_version` and `corregir_pago`
+  functions (RPC), which check the caller, the current version and `hash_visto`.
+- Witness screen: two large buttons ("Confirm" and "Doesn't match") and a secondary link ("I don't
+  recognise this payment"). Details by the designer.
+
+## How it is demonstrated
+Video scene 0:50–1:25: the disagreement on two phones and v1 visible as replaced. At the public
+URL, with two demo accounts, judges can repeat it.

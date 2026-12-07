@@ -1,214 +1,232 @@
 # PRD: Constancia
 
-- Estado: borrador (lo aprueba Pablo)
-- Autor: subagente `product-manager` · Fecha: 2026-12-07 (rev. 2: Colombia, usuario ampliado, ADR-002)
-- Fuentes: `docs/product/ideation/r1-pm.md` (idea 1), `r2-originalidad-a.md`, `r2-originalidad-c.md`
-  (Unforged), `r3-codex.md` (crítica de Constancia), `r3-pm.md` (crítica A1),
-  `docs/decisions/ADR-001-plataforma-amplify.md` (aceptado), `docs/decisions/ADR-002-arquitectura-constancia.md`
-  (propuesta) y `docs/architecture.md`.
-- Plataforma: el nuevo AWS Amplify (Gen 3), plan Basic (ADR-001, **aceptado**). Postgres con RLS,
-  Better Auth, Data API. Según ADR-002 (propuesta): escrituras por funciones de Postgres, verificador
-  estático, un solo route handler con Bedrock y un latido diario con Lambda + EventBridge Scheduler.
-- País de referencia: **Colombia** (pesos colombianos, COP; Ley 1581 de 2012 de protección de datos
-  personales). Decisión de Pablo, 2026-12-07.
+- Status: draft (Pablo approves)
+- Author: `product-manager` subagent · Date: 2026-12-07 (rev. 3: English, Colombia, caregiver
+  persona, bilingual app, AI decision D4, ADR-002 accepted)
+- Sources: `docs/product/ideation/r1-pm.md` (idea 1), `r2-originalidad-a.md`, `r2-originalidad-c.md`
+  (Unforged), `r3-codex.md` (critique of Constancia), `r3-pm.md` (critique A1),
+  `docs/decisions/ADR-001-plataforma-amplify.md` (accepted), `docs/decisions/ADR-002-arquitectura-constancia.md`
+  (accepted) and `docs/architecture.md`.
+- Platform: the new AWS Amplify (Gen 3), Basic plan (ADR-001). Postgres with RLS, managed Better
+  Auth, Data API. Per ADR-002: all writes through Postgres functions (RPC), a static verifier page,
+  a single SSR route handler for Bedrock, and a daily heartbeat (Lambda + EventBridge Scheduler).
+- Reference country: **Colombia** (Colombian pesos, COP; personal data law: Ley 1581 de 2012).
+- Language: the repo is in English. **The app is bilingual: English by default, with a complete
+  Spanish (es-CO) translation for pilot users.**
 
 ---
 
-## 1. En una frase
+## 1. In one sentence
 
-Constancia es un **historial de pagos confirmados por ambas partes** para quien vive de un oficio
-informal y cobra a varios clientes en efectivo, Nequi o Daviplata, sin desprendible de pago: ella
-registra cada pago, quien le paga lo confirma desde su propia cuenta y, cuando lo necesita, ella
-comparte una constancia que un arrendador puede comprobar en el teléfono.
+Constancia is a **payment history confirmed by both parties** for people who earn a living from an
+informal trade and are paid by several clients in cash, Nequi or Daviplata, with no pay slip: she
+records each payment, the person who paid confirms it from their own account and, when she needs
+it, she shares a certificate that a landlord can check on a phone.
 
-**Qué prometemos y qué no** (de la crítica de Codex):
-- Prometemos: **"pagos confirmados por ambas partes"**. Cada pago tiene un importe y una fecha
-  exactos que la trabajadora y el testigo confirmaron, cada uno desde su cuenta.
-- No prometemos: "ingreso verificado". No verificamos identidades legales ni el origen del dinero,
-  ni impedimos que dos personas se pongan de acuerdo para mentir. La constancia lo dice con todas
-  las letras, en la propia página.
+**What we promise and what we don't** (from Codex's critique):
+- We promise: **"payments confirmed by both parties"**. Each payment has an exact amount and date
+  that the worker and the witness each confirmed from their own account.
+- We do not promise "verified income". We do not verify legal identities or the origin of the
+  money, and we cannot stop two people from agreeing to lie. The certificate says so in plain words
+  on the page itself.
 
-## 2. Problema
+**What Constancia is not:** a care-management app. It never tracks patients, schedules,
+medication or care tasks. It is about **the caregiver's proof of income**, nothing else (elderly-
+care apps are a saturated theme in the Builder Center; see section 9).
 
-Marisol trabaja por días en Bogotá: limpia en tres casas distintas, un día a la semana en cada
-una, desde hace 6 años. Le pagan $ 95.000 (COP) por día, a veces en efectivo y a veces por Nequi.
-Cuando quiere arrendar un apartamento, el arrendador le pide un certificado laboral y los
-desprendibles de pago de los últimos tres meses. No tiene ninguno. **Ese es el momento de
-pérdida**: o consigue un codeudor que no tiene, o paga varios meses por adelantado, o se queda
-sin el apartamento.
+## 2. Problem
 
-- En Colombia, el **54,5 %** de las personas ocupadas eran informales en el trimestre
-  julio–septiembre de 2026 (DANE, GEIH, boletín técnico del 13 nov 2026). En ese mismo año,
-  la prensa económica cifró en más de 13 millones a los ocupados informales (La República, con
-  datos del DANE para marzo–mayo de 2026).
-- En el trabajo doméstico remunerado hay unas **739.181 personas**, el **94,8 % mujeres**, y el
-  **86,8 % trabaja con un acuerdo verbal**, sin contrato escrito (UGPP, con la GEIH de octubre de
-  2024). Sin contrato escrito no hay certificado laboral ni desprendible.
-- En América Latina y el Caribe hay 14,6 M de personas trabajadoras domésticas, y más de 3 de
-  cada 4 son informales (OIT, 2025). El patrón se repite en otros oficios.
-- Hoy la única prueba es la palabra de la trabajadora o capturas sueltas de Nequi, que se editan
-  y se reutilizan (justo el problema del que parte Unforged), y el efectivo no deja ninguna.
-- Lo que **no** sabemos todavía, y el piloto debe medir: si un arrendador acepta este historial
-  como evidencia complementaria, y si quien paga acepta dejar constancia.
+Marisol is a caregiver in Bogotá. For 6 years she has looked after elderly people in three
+different households, one or two 12-hour shifts a week in each, paid by a relative of the person
+she cares for. She earns $110,000 (COP) per shift, sometimes in cash, sometimes by Nequi. When she
+tries to rent an apartment, the landlord asks for an employment letter and the last three months
+of pay slips. She has none. **That is the moment of loss**: she finds a co-signer she doesn't
+have, pays several months in advance, or loses the apartment.
 
-## 3. Usuarios
+- In Colombia, **54.5 %** of employed people were informal in July–September 2026 (DANE, GEIH,
+  technical bulletin of 13 Nov 2026). Business press put the number of informal workers above
+  13 million (La República, DANE data for March–May 2026).
+- Paid domestic work, where caregivers hired directly by households are usually classified
+  [INFERENCE: to verify against GEIH occupational codes], employs about **739,181 people, 94.8 %
+  women**, and **86.8 % work under a verbal agreement**, with no written contract (UGPP, using the
+  GEIH of October 2024). No written contract means no employment letter and no pay slip.
+- In Latin America and the Caribbean there are 14.6 M domestic workers, and more than 3 in 4 are
+  informal (ILO, 2025). The pattern repeats across other trades.
+- Today the only proof is the worker's word or loose Nequi screenshots, which can be edited and
+  reused (exactly the problem Unforged starts from), and cash leaves no trace at all.
+- What we **don't** know yet, and the pilot must measure: whether a landlord accepts this history
+  as supporting evidence, and whether the people who pay agree to confirm.
 
-### 3.1 Usuario objetivo (ampliado)
+## 3. Users
 
-**Personas con oficios informales que cobran a varios clientes o empleadores recurrentes**, sin
-contrato escrito ni desprendible de pago, en efectivo o por billetera digital. Ejemplos: trabajo
-del hogar por días, costura y arreglos, cuidado de niños o de personas mayores, oficios
-(plomería, pintura, jardinería), ventas por encargo a clientes fijos.
+### 3.1 Target user (broadened)
 
-Lo que tienen en común, y lo que define el producto:
-1. **Pagos repetidos de las mismas personas** (sin repetición no hay historial, y sin una persona
-   que paga no hay testigo).
-2. **Ningún documento** que pruebe el ingreso.
-3. **Un momento concreto de pérdida** en el que alguien les pide esa prueba (arriendo, crédito,
-   matrícula de un hijo).
+**People with informal trades who are paid by several recurring clients or employers**, with no
+written contract or pay slip, in cash or by digital wallet. Examples: caregiving, domestic work by
+the day, sewing and alterations, childcare, trades (plumbing, painting, gardening), made-to-order
+sales to regular clients.
 
-Quedan fuera los ingresos de clientes únicos y anónimos (vendedor ambulante): no hay testigo
-recurrente que confirme.
+What they share, and what defines the product:
+1. **Repeated payments from the same people** (no repetition, no history; no payer, no witness).
+2. **No document** that proves the income.
+3. **A concrete moment of loss** when someone asks for that proof (renting, a loan, a child's
+   school enrolment).
+
+Out of scope: income from one-off, anonymous customers (street vendors): there is no recurring
+witness to confirm.
 
 ### 3.2 Personas
 
-La persona principal es **una sola**: Marisol. Las specs y el video se escriben para ella.
+The primary persona is **one person**: Marisol, a caregiver. Specs and the video are written for
+her.
 
-| Persona | Quién es | Qué quiere | Qué teme |
+| Persona | Who | Wants | Fears |
 |---|---|---|---|
-| **Trabajadora (dueña)** | Marisol, 44 años, Bogotá. Trabajo del hogar por días en 3 casas. Android de gama baja; usa WhatsApp y Nequi. No usa correo a diario. | Demostrar meses de ingresos constantes sin depender de que alguien "le haga un certificado" | Que la empleadora se moleste; exponer cuánto gana a cualquiera |
-| **Testigo (quien paga)** | La señora Patricia, una de sus empleadoras. Le paga cada martes. En otros oficios, el cliente fijo. | Ayudar sin firmar un contrato. **Tener prueba de que pagó** | Dejar rastro de una relación laboral sin afiliación a seguridad social (en Colombia, quien contrata trabajo doméstico por días debe cotizar por esos días; Decreto 2616 de 2013) |
-| **Verificador (arrendador)** | El señor Ramírez arrienda un apartamento en Kennedy y pide soporte de ingresos. | Saber en 1 minuto si los ingresos son constantes y quién los respalda | Un documento falso; perder tiempo |
+| **Worker (owner)** | Marisol, 47, Bogotá. Caregiver for elderly people in 3 households, paid per shift. Low-end Android; uses WhatsApp and Nequi. Does not use email daily. Prefers Spanish. | Prove months of steady income without depending on someone "writing her a letter" | Upsetting the families who pay her; exposing how much she earns to anyone |
+| **Witness (payer)** | Mrs. Patricia, daughter of the man Marisol looks after on Tuesdays; she pays each shift. In other trades, the regular client. | Help without signing a contract. **Have proof that she paid** | Leaving a trace of an employment relationship without social security contributions (in Colombia, households that hire by the day must contribute for those days; Decreto 2616 de 2013) |
+| **Verifier (landlord)** | Mr. Ramírez rents out an apartment in Kennedy and asks for proof of income. | Know in 1 minute whether income is steady and who backs it | A forged document; wasting time |
 
-**Usuaria piloto (por confirmar).** La primera usuaria real tiene un oficio informal (oficio
-exacto por confirmar) en Colombia. Si su oficio no es trabajo del hogar, se ajustan los ejemplos
-del video y del artículo, no las specs: el protocolo es el mismo para cualquier oficio con
-clientes recurrentes.
+**Pilot user (to be confirmed).** The first real user is a caregiver in Colombia with several
+client households. Her details are not recorded in this repo. The protocol is the same for any
+trade with recurring clients.
 
-Estado de derechos: la trabajadora es **dueña** del historial. El testigo solo confirma lo que le
-toca. El verificador solo ve lo que ella decide compartir y durante el tiempo que ella decide.
+Rights: the worker **owns** the history. The witness only confirms what concerns them. The
+verifier only sees what she chooses to share, for as long as she chooses.
 
-## 4. Propuesta de valor
+## 4. Value proposition
 
-- **Trabajadora:** convierte pagos invisibles en una constancia que se comparte con un enlace o un
-  QR, sin pedirle a nadie un contrato ni un certificado.
-- **Testigo:** con dos toques por pago, tiene su propia prueba de que pagó (el gancho es "te
-  protege a ti", no "haz un favor").
-- **Verificador:** una página que se entiende en menos de 1 minuto: cuántos meses, cuántos pagos
-  confirmados por ambas partes, por cuántos testigos distintos, y qué **no** garantiza.
+- **Worker:** turns invisible payments into a certificate shared by link or QR, without asking
+  anyone for a contract or a letter.
+- **Witness:** two taps per payment, and they get their own proof that they paid (the hook is
+  "this protects you", not "do me a favour").
+- **Verifier:** a page understood in under 1 minute: how many months, how many payments confirmed
+  by both parties, by how many distinct witnesses, and what it does **not** guarantee.
 
-### Diferenciación frente a Unforged (Builder Center, 02/10/2026)
+### Differentiation from Unforged (Builder Center, 02/10/2026)
 
-Unforged ya mostró al jurado el patrón "evidencia → recibo verificable → libro encadenado", con la
-firma DKIM del banco y recibos firmados con KMS. **No presentamos la cadena de hashes como
-novedad**, y el artículo cita Unforged de forma explícita.
+Unforged already showed judges the "evidence → verifiable receipt → chained ledger" pattern, with
+the bank's DKIM signature and KMS-signed receipts. **We do not present the hash chain as new**, and
+the article cites Unforged explicitly.
 
 | | Unforged | Constancia |
 |---|---|---|
-| Qué prueba | Que **un** abono existió (lo dice el correo del banco) | Que **dos personas** reconocen el mismo pago, mes tras mes |
-| Partes | Unilateral (vendedor) | Bilateral: cada pago lo confirman dos cuentas |
-| Efectivo | No (necesita el correo del banco) | Sí: está pensado para pagos sin rastro bancario |
-| Correcciones y desacuerdo | No tiene | Versiones inmutables: una corrección crea una versión nueva que vuelve a necesitar las dos confirmaciones; el desacuerdo queda visible |
-| Resultado | Un recibo por pago | Un **historial longitudinal** convertido en constancia con **divulgación selectiva** y caducidad |
-| Dueño de los datos | El vendedor | La trabajadora; el testigo solo ve lo suyo |
+| What it proves | That **one** deposit existed (the bank's email says so) | That **two people** acknowledge the same payment, month after month |
+| Parties | Unilateral (seller) | Bilateral: two accounts confirm each payment |
+| Cash | No (needs the bank email) | Yes: designed for payments with no bank trail |
+| Corrections and disagreement | None | Immutable versions: a correction creates a new version that needs both confirmations again; disagreement stays visible |
+| Output | One receipt per payment | A **longitudinal history** turned into a certificate with **selective disclosure** and expiry |
+| Data owner | The seller | The worker; the witness only sees their own payments |
 
-## 5. Métricas de éxito
+## 5. Success metrics
 
-### Del piloto real (14 dic 2026 – 10 ene 2027)
+### Real pilot (14 Dec 2026 – 10 Jan 2027)
 
-Participantes: la usuaria piloto (por confirmar), al menos 2 clientes o empleadores-testigo y
-1 arrendador (o una persona que decide arriendos). Todos reales, con su autorización por escrito
-para el tratamiento de sus datos (Ley 1581 de 2012) y para salir en el video y el artículo.
+Participants: the pilot user (to be confirmed), at least 2 client households as witnesses and
+1 landlord (or someone who decides rentals). All real, with written authorization to process their
+data (Ley 1581 de 2012) and to appear in the video and article.
 
-| Id | Métrica | Meta | Cómo se mide |
+| Id | Metric | Target | How measured |
 |---|---|---|---|
-| M1 | Pagos reales registrados | ≥ 8 | Conteo en la base |
-| M2 | Pagos confirmados por el testigo en ≤ 48 h | ≥ 80 % | Diferencia entre `declarado_en` y la hora de la confirmación del testigo |
-| M3 | Tiempo del testigo para confirmar un pago (desde que abre el enlace) | Mediana ≤ 30 s | Eventos de la interfaz |
-| M4 | La trabajadora registra un pago sola, sin ayuda | Sí, desde el 2.º pago | Observación + entrevista corta |
-| M5 | El arrendador entiende la constancia | Responde bien 3 de 3 preguntas (meses, n.º de pagos confirmados, qué no garantiza) en ≤ 60 s | Prueba guiada, grabada |
-| M6 | **El arrendador la aceptaría como evidencia complementaria** | Respuesta sí/no + motivo, citada textualmente | Entrevista. **Es la prueba del producto**: si dice que no, lo contamos igual |
-| M7 | Correcciones que conservan confirmaciones anteriores | 0 | Tests de integridad (spec 004) |
+| M1 | Real payments recorded | ≥ 8 | Count in the database |
+| M2 | Payments confirmed by the witness within 48 h | ≥ 80 % | `declarado_en` vs. time of the witness's confirmation |
+| M3 | Witness time to confirm a payment (from opening the link) | Median ≤ 30 s | UI events |
+| M4 | The worker records a payment alone, unassisted | Yes, from the 2nd payment | Observation + short interview |
+| M5 | The landlord understands the certificate | Answers 3 of 3 questions right (months, no. of confirmed payments, what it doesn't guarantee) in ≤ 60 s | Guided test, recorded |
+| M6 | **The landlord would accept it as supporting evidence** | Yes/no + reason, quoted verbatim | Interview. **This is the product test**: if the answer is no, we report it anyway |
+| M7 | Corrections that keep earlier confirmations | 0 | Integrity tests (spec 004) |
+| M8 | Pilot participants who complete their flow in Spanish without an untranslated string | 100 % | Observation + i18n completeness test |
 
-### De la entrega al hackathon
-- La app responde en la URL pública durante todo el juicio (latido diario y guardia humana,
+### Hackathon delivery
+- The app answers at the public URL throughout judging (daily heartbeat and human on-call,
   ADR-002 §9).
-- Coste operativo declarado en el artículo: USD 0 en Amplify Basic, más Bedrock acotado
-  (≈ USD 0,07/mes, peor caso < USD 1) si entra un uso de IA (ver D4 abajo).
+- Operating cost stated in the article: USD 0 on Amplify Basic plus capped Bedrock
+  (≈ USD 0.07/month, worst case < USD 1 for the letter; screenshot reading adds a cost still to be
+  confirmed).
 
-## 6. Alcance del MVP
+## 6. MVP scope
 
-| Spec | Feature | Prioridad |
+| Spec | Feature | Priority |
 |---|---|---|
-| 001 | Cuentas sin contraseña (código de 6 dígitos por correo) y vínculo trabajadora–testigo por invitación | Imprescindible |
-| 002 | Registro de pago como versión inmutable (COP por defecto, zona horaria en el perfil) | Imprescindible |
-| 003 | Confirmación, rechazo y corrección por el testigo | Imprescindible |
-| 004 | Integridad: historial solo de añadido y cadena verificable (SHA-256 nativo, JSON canónico RFC 8785) | Imprescindible |
-| 005 | Constancia compartible: periodo, testigos, caducidad, revocación y digest; enlace `/v#t=<token>` | Imprescindible |
-| 006 | Vista del verificador: página estática pública reducida | Imprescindible |
-| 007 | Lectura asistida de la captura de pago con IA (Bedrock) | Deseable, y **pendiente de D4**: se hace solo si 001–006 están en verde el 1 ene y si Pablo elige esta opción frente a la carta de referencia |
+| 001 | Passwordless accounts (6-digit email code) and worker–witness link by invitation | Must |
+| 002 | Payment recorded as an immutable version (COP default, time zone in profile) | Must |
+| 003 | Confirmation, rejection and correction by the witness | Must |
+| 004 | Integrity: append-only history and verifiable chain (native SHA-256, RFC 8785 canonical JSON) | Must |
+| 005 | Shareable certificate: period, witnesses, expiry, revocation and digest; `/v#t=<token>` link | Must |
+| 006 | Verifier view: static, reduced public page | Must |
+| 008 | **AI reference letter** generated from an issued certificate (Bedrock) | Must (core). **Spec still to be written**; design in `docs/architecture.md` §6.1 |
+| 007 | AI-assisted reading of a payment screenshot (Bedrock) | Should: built only after the core (001–006 + 008) is green |
 
-> **Pendiente de Pablo (D4, ADR-002).** Solo habrá un uso de Bedrock: o la **carta de referencia**
-> generada a partir de una constancia emitida (propuesta del arquitecto, `docs/architecture.md` §6),
-> o la **lectura de capturas** (spec 007). Este PRD no lo resuelve. Mientras tanto, la carta
-> figura en el no-alcance (sección 7) y la spec 007 sigue en borrador.
+**Cross-cutting requirement: bilingual app.** Every user-facing string exists in English
+(default) and Spanish (es-CO), with no fallback gaps. The language is chosen per user and can be
+switched at any time. Amounts and dates are formatted for the active locale. Certificate content
+and its digest are language-independent (only labels are translated). The AI letter is generated
+in the language the worker chooses.
 
-## 7. Fuera de alcance (no se construye, aunque lo pidan)
+**AI decision (D4, ADR-002): resolved by Pablo — both.** The reference letter is core MVP; screenshot
+reading (spec 007) comes after the core. Both share the same controls: one pinned model,
+per-user and global daily quotas in Postgres, an `AI_ENABLED` switch, a deterministic fallback and
+an AWS Budget. The letter's guardrail: the model writes text with placeholders and code inserts
+every figure; any digit in model output is rejected, so the letter cannot claim more than the
+certificate says.
 
-- Mover dinero, cobrar o integrarse con Nequi, Daviplata, Bancolombia u otros bancos.
-- Verificación de identidad legal (cédula, biometría) o validez jurídica de la constancia.
-- Puntuación de crédito, "score" o promedios que parezcan un informe financiero.
-- Un modelo de pago para verificadores (se describe en el artículo como hipótesis, no se construye).
-- Carta de referencia generada con IA. **Pendiente de D4**: el PRD original la descartaba porque un
-  texto generado puede afirmar más de lo que el libro respalda; el arquitecto propone una versión
-  acotada (el modelo no escribe cifras, solo marcadores). Lo decide Pablo.
-- Notificaciones push, SMS o WhatsApp automáticos: la trabajadora comparte los enlaces desde su
-  propio WhatsApp.
-- Tiempo real: el plan Basic no tiene suscripciones. La vista se actualiza al recargar o con un
-  sondeo corto.
-- Raíz de confianza externa (correos DKIM del banco, como Unforged), ancla pública diaria de la
-  cadena y firma Ed25519 de la constancia (D3 del ADR-002): buenas ideas para después; no entran
-  en este plazo.
-- Idiomas distintos del español; app nativa.
+## 7. Out of scope (not built, even if asked)
 
-## 8. Historia del video (3 min)
+- Anything about managing care: patients, schedules, medication, care plans, family coordination.
+- Moving money, charging, or integrating with Nequi, Daviplata, Bancolombia or other banks.
+- Legal identity verification (cédula, biometrics) or legal validity of the certificate.
+- Credit scores, "scores" or averages that look like a financial report.
+- A payment model for verifiers (described in the article as a hypothesis, not built).
+- Push, SMS or automatic WhatsApp notifications: the worker shares links from her own WhatsApp.
+- Real time: the Basic plan has no subscriptions. Views refresh on reload or with short polling.
+- External root of trust (bank DKIM emails, like Unforged), a daily public anchor of the chain,
+  and Ed25519 signing of the certificate (D3 of ADR-002): good later ideas, not in this timeline.
+- Languages other than English and Spanish (es-CO); native app.
 
-| Tiempo | Escena | Qué demuestra |
+## 8. Video story (3 min)
+
+The video is narrated in English; Marisol, Mrs. Patricia and the landlord speak Spanish with
+English subtitles, and the app is shown in Spanish (es-CO) with a brief switch to English.
+
+| Time | Scene | What it shows |
 |---|---|---|
-| 0:00–0:20 | Marisol (o la usuaria piloto, o su voz) frente al arrendador: "Seis años trabajando y ni un desprendible". Cifra del DANE en pantalla: 54,5 % de informalidad. | Problema y usuaria nombrable |
-| 0:20–0:50 | Teléfono de Marisol: registra "$ 95.000, martes 16 dic, efectivo". Teléfono de la señora Patricia: abre el enlace de WhatsApp, entra con el código de 6 dígitos, ve el pago y pulsa "Confirmo". El pago pasa a "confirmado por ambas". | El protocolo bilateral |
-| 0:50–1:25 | **Discrepancia en dos móviles:** Marisol registra $ 100.000; la señora Patricia pulsa "No coincide, fueron $ 95.000". Se crea la versión 2; Marisol la confirma. Se ve que la versión 1 sigue existiendo y que perdió validez. | Versiones inmutables (el momento clave según Codex) |
-| 1:25–1:50 | Marisol elige "últimos 3 meses, 2 testigos, válida 30 días" y comparte el QR por WhatsApp. | Divulgación selectiva y caducidad |
-| 1:50–2:20 | El arrendador escanea: "13 semanas, 24 pagos confirmados por ambas partes, 2 testigos distintos". Recuadro "Qué significa / qué no significa". El código del papel coincide con el de la pantalla. | Vista reducida e integridad comprobable |
-| 2:20–2:45 | Diagrama: Amplify (nuevo) → Postgres con RLS, funciones y tablas solo de añadido, Better Auth sin contraseña, Data API; verificador estático en la CDN. Coste: ≈ USD 0. Mención honesta: "Unforged prueba que un pago existió; nosotros, que dos personas lo reconocen". | Ejecución técnica y originalidad |
-| 2:45–3:00 | Resultado del piloto: cita textual del arrendador (M6) y las cifras M1–M2. Cierre. | Impacto medido, no prometido |
+| 0:00–0:20 | Marisol (or the pilot user, or her voice) in front of the landlord: "Six years caring for people and not a single pay slip." DANE figure on screen: 54.5 % informality. | Problem and a nameable user |
+| 0:20–0:50 | Marisol's phone: records "$110,000, Tuesday 16 Dec, cash". Mrs. Patricia's phone: opens the WhatsApp link, signs in with the 6-digit code, sees the payment and taps "Confirm". The payment becomes "confirmed by both". | The bilateral protocol |
+| 0:50–1:25 | **Disagreement on two phones:** Marisol records $120,000; Mrs. Patricia taps "Doesn't match, it was $110,000". Version 2 is created; Marisol confirms it. Version 1 is still visible and no longer counts. | Immutable versions (the key moment per Codex) |
+| 1:25–1:50 | Marisol picks "last 3 months, 2 witnesses, valid 30 days", shares the QR by WhatsApp and generates the reference letter. | Selective disclosure, expiry and the AI letter |
+| 1:50–2:20 | The landlord scans: "13 weeks, 24 payments confirmed by both parties, 2 distinct witnesses". "What this means / what it doesn't" box. The code on paper matches the screen. | Reduced view and checkable integrity |
+| 2:20–2:45 | Diagram: new Amplify → Postgres with RLS, functions and append-only tables, passwordless Better Auth, Data API; static verifier on the CDN; Bedrock writes words, never numbers. Cost ≈ USD 0. Honest mention: "Unforged proves a payment existed; we prove two people acknowledge it." | Technical execution and originality |
+| 2:45–3:00 | Pilot result: the landlord's verbatim quote (M6) and figures M1–M2. Close. | Impact measured, not promised |
 
-Regla: **no manipulamos la base en cámara** (Codex: distrae y abre la pregunta "¿y el operador?").
+Rule: **we do not tamper with the database on camera** (Codex: it distracts and raises "what
+about the operator?").
 
-## 9. Recomendación de categoría: **#social-good**
+## 9. Category recommendation: **#social-good**
 
-Argumento:
-1. **El impacto que podemos medir es social, no comercial.** El piloto mide si una persona con un
-   oficio informal consigue evidencia que un arrendador aceptaría (M6). Para
-   #commercial-potential haría falta evidencia de que alguien paga (un verificador o una
-   financiera), y en 4 semanas no la tendremos. Prometerla sería "impacto inventado".
-2. **El criterio de impacto (25 %) premia una población concreta y grande.** Más de la mitad de
-   los ocupados de Colombia son informales (54,5 %, DANE) y el 86,8 % del trabajo doméstico es de
-   palabra (UGPP/GEIH): es una cifra de inclusión, con un país y una usuaria concretos.
-3. **El riesgo de #social-good es la saturación** (mayores, estafas, cartas, lengua de señas;
-   ver la lista negra). Constancia no cae en ninguno de esos temas. El tema adyacente (pagos
-   verificables: Unforged, PayProof AI, KabadiWala) lo neutralizamos con la tabla de la sección 4.
-4. **Cuándo cambiaría a #commercial-potential:** si antes del 10 ene una fintech, cooperativa o
-   inmobiliaria declara por escrito que pagaría por la verificación. Lo decide Pablo.
+1. **The impact we can measure is social, not commercial.** The pilot measures whether a person
+   with an informal trade gets evidence a landlord would accept (M6). #commercial-potential would
+   need evidence that someone pays (a verifier or lender), which we won't have in 4 weeks.
+2. **The impact criterion (25 %) rewards a concrete, large population.** More than half of
+   Colombia's workers are informal (54.5 %, DANE) and 86.8 % of domestic work is verbal
+   (UGPP/GEIH): an inclusion figure with a real country and user.
+3. **The risk of #social-good is saturation** (elderly people, scams, letters, sign language; see
+   the blacklist). Our user is a caregiver, which sits next to the saturated elderly-care theme:
+   we neutralise it by never touching care management and by framing every scene around her
+   income proof. The adjacent theme (verifiable payments: Unforged, PayProof AI, KabadiWala) is
+   handled by the table in section 4.
+4. **When to switch to #commercial-potential:** if before 10 Jan a fintech, cooperative or
+   real-estate agency states in writing that it would pay for verification. Pablo decides.
 
-## 10. Riesgos de producto
+## 10. Product risks
 
-| Riesgo | Mitigación |
+| Risk | Mitigation |
 |---|---|
-| Quien paga no quiere dejar rastro | Gancho "te protege a ti"; el testigo solo ve sus pagos; acepta expresamente el nombre con el que aparece; puede abandonar el vínculo (sus confirmaciones pasadas se conservan) |
-| Colusión: dos cuentas confirman un pago ficticio | No lo prometemos. La constancia muestra cuántos testigos distintos hay y desde cuándo existe cada cuenta |
-| El operador reescribe el historial | Tablas solo de añadido a nivel de base de datos (spec 004) y digest impreso en la constancia ya exportada (spec 005): el papel en manos del arrendador es una copia que no controlamos |
-| No conseguimos piloto real, o el oficio de la usuaria piloto no encaja | El video lo declara como "simulación con actores" y M6 queda como pregunta abierta. Baja el impacto: es el mayor riesgo de la entrega |
-| El backend se pausa durante el juicio | Latido diario, verificador estático que carga sin backend, guardia humana (ADR-002 §9) |
-| Datos personales y de ingresos (Ley 1581 de 2012) | Autorización previa, expresa e informada de cada titular (trabajadora y testigo) al crear la cuenta y al aceptar el vínculo, con aviso de privacidad y finalidad; RLS por relación; el verificador ve agregados, no pagos individuales; la constancia caduca y se puede revocar |
-| Derecho de supresión (Ley 1581) frente a un historial solo de añadido | **Abierto, pregunta a Pablo.** Las versiones de pago no se borran por diseño; hay que decidir qué pasa si una titular pide suprimir sus datos (p. ej., anonimizar su perfil y revocar sus constancias) |
+| The payer doesn't want to leave a trace | "This protects you" hook; the witness only sees their own payments; explicitly accepts the name shown for them; can leave the link (past confirmations are kept) |
+| Collusion: two accounts confirm a fake payment | Not promised. The certificate shows how many distinct witnesses there are and how old each account is |
+| The operator rewrites history | Append-only tables at database level (spec 004) and the printed digest on an exported certificate (spec 005): the paper in the landlord's hands is a copy we don't control |
+| No real pilot, or it slips | The video says "simulation with actors" and M6 stays an open question. Impact drops: the biggest delivery risk |
+| Reads as "another elderly-care app" | Section 1 and 7 boundaries; video and article lead with income proof and the landlord, never with the patient |
+| The AI letter overstates the evidence | No digits from the model; figures inserted by code from the frozen certificate; fallback template; letter states the same "what it doesn't mean" |
+| Backend pauses during judging | Daily heartbeat, static verifier that loads without the backend, human on-call (ADR-002 §9) |
+| Personal and income data (Ley 1581 de 2012) | Prior, express and informed authorization from each data subject (worker and witness) at sign-up and when accepting a link, with a privacy notice and purpose; RLS per relationship; the verifier sees aggregates, never single payments; certificates expire and can be revoked |
+| Right to deletion (Ley 1581) vs. an append-only history | **Open, question for Pablo.** Payment versions are never deleted by design; we must decide what happens if a data subject asks for deletion (e.g., anonymise the profile and revoke her certificates) |
+| Incomplete Spanish translation in the pilot | i18n completeness test in CI (spec 001 AC-14); pilot runs in es-CO |

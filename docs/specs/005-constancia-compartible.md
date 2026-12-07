@@ -1,79 +1,99 @@
 ---
 id: 005
-titulo: Constancia compartible con divulgación selectiva y caducidad
+titulo: Shareable certificate with selective disclosure and expiry
 estado: borrador   # borrador | aprobada | implementada | descartada
 autor: product-manager
 fecha: 2026-12-07
 ---
 
-# Constancia compartible con divulgación selectiva y caducidad
+# Shareable certificate with selective disclosure and expiry
 
-## Problema
-El historial solo abre puertas si la trabajadora puede enseñárselo a un tercero **sin exponer
-todo**. Además, lo que el tercero recibe tiene que quedar congelado y llevar un código (digest)
-con el que pueda comprobar después que nadie lo cambió: el ancla externa que pide Codex.
+> Rev. 3 (2026-12-07): link format `/v#t=<token>` and token of ≥ 240 bits (ADR-002 §5); the
+> database recomputes aggregates and digest; COP examples; bilingual printable version; English.
 
-## Usuario y momento de uso
-Marisol, frente al arrendador o el día anterior, elige "últimos 3 meses, Sra. Patricia y Sr.
-Luis, válida 30 días", y comparte un QR o un enlace por WhatsApp, o imprime la constancia.
+## Problem
+The history only opens doors if the worker can show it to a third party **without exposing
+everything**. What the third party receives must also be frozen and carry a code (digest) that
+lets them check later that nobody changed it: the external anchor Codex asks for.
 
-## Alcance
-- Incluye:
-  - elegir el periodo, los testigos y la vigencia;
-  - emitir una constancia congelada con su digest;
-  - enlace con token y QR;
-  - versión imprimible;
-  - lista de constancias emitidas;
-  - revocación.
-- No incluye:
-  - pagos individuales en la constancia;
-  - promedios, puntuaciones o proyecciones;
-  - firma digital legal;
-  - envío automático al verificador.
+## User and moment of use
+Marisol, in front of the landlord or the day before, picks "last 3 months, Mrs. Patricia and Mr.
+Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certificate.
 
-## Criterios de aceptación
+## Scope
+- Includes:
+  - choosing the period, witnesses and validity;
+  - issuing a frozen certificate with its digest;
+  - link with token (`/v#t=<token>`) and QR;
+  - printable version, in English or Spanish (es-CO);
+  - list of issued certificates;
+  - revocation.
+- Excludes:
+  - individual payments on the certificate;
+  - averages, scores or projections;
+  - legal digital signature or Ed25519 signing (D3 of ADR-002, outside the MVP);
+  - automatic sending to the verifier;
+  - showing an issued certificate's link again (if lost, she issues a new one).
 
-- **AC-1:** Dada una trabajadora con pagos, cuando elige un periodo (inicio ≤ fin, máximo 12
-  meses), al menos un testigo y una vigencia de 7, 30 o 90 días, y pulsa "Emitir", entonces se
-  crea una constancia con:
-  - por cada mes del periodo, el número de pagos `confirmados` y el total confirmado por moneda;
-  - el número de testigos distintos con al menos un pago confirmado;
-  - el número de pagos `declarados` sin confirmar y `en desacuerdo` en el periodo;
-  - por testigo: el nombre visible y la fecha de alta de su cuenta;
-  - la fecha de emisión y la de caducidad (hora del servidor);
-  - el digest SHA-256 de la serialización canónica de todo lo anterior.
-- **AC-2:** Dada una constancia emitida, cuando después se confirma, corrige o declara cualquier
-  pago del periodo, entonces la constancia emitida **no cambia**: su contenido y su digest siguen
-  siendo los mismos.
-- **AC-3:** Dado el cálculo de AC-1, cuando un pago está `declarado` o `en desacuerdo`, entonces
-  no suma en los totales confirmados y solo aparece en los contadores separados.
-- **AC-4:** Dados pagos en dos monedas, cuando se emite la constancia, entonces los totales se
-  muestran por moneda y nunca se suman entre sí.
-- **AC-5:** Dada una constancia emitida, cuando se genera su enlace, entonces este contiene un
-  token impredecible (≥ 128 bits de entropía) y se muestra también como QR.
-- **AC-6:** Dada una constancia, cuando la trabajadora abre la versión imprimible, entonces el
-  documento muestra el digest completo y un código corto (los primeros 16 caracteres hex en
-  4 grupos, por ejemplo `3F9A-1C07-B2E4-9D10`) junto a la URL y al QR.
-- **AC-7:** Dada una constancia activa, cuando la trabajadora pulsa "Revocar", entonces queda
-  revocada con la fecha (hora del servidor), y la vista pública muestra solo "Revocada el …"
-  (spec 006).
-- **AC-8:** Dada una trabajadora, cuando abre "Mis constancias", entonces ve cada una con el
-  periodo, los testigos, el estado (activa, vencida o revocada) y el código corto.
-- **AC-9:** Dada una constancia, cuando se serializa su contenido, entonces no incluye correos,
-  ids internos de las cuentas ni pagos individuales.
-- **AC-10:** Dada una cuenta que no es la trabajadora dueña, cuando intenta emitir o revocar una
-  constancia de esa trabajadora, entonces se rechaza.
-- **AC-11:** Dado un periodo sin pagos confirmados, cuando la trabajadora intenta emitir,
-  entonces ve el aviso "No hay pagos confirmados por ambas partes en este periodo" y no se emite.
+## Acceptance criteria
 
-## Notas de diseño y técnicas
-- La constancia es una fila inmutable (spec 004, AC-1 y AC-2) con el contenido congelado y su
-  digest. La serialización canónica y sus vectores siguen las reglas de la spec 004.
-- La caducidad se evalúa **al leer**, con la hora del servidor. No necesita un scheduler, que el
-  nuevo Amplify no tiene (ADR-001).
-- El texto "Qué significa / qué no significa" se fija en la spec 006 y es el mismo en la versión
-  imprimible.
+- **AC-1:** Given a worker with payments, when she chooses a period (start ≤ end, at most 12
+  months), at least one witness and a validity of 7, 30 or 90 days, and taps "Issue", then a
+  certificate is created with:
+  - for each month of the period, the number of `confirmado` payments and the confirmed total per
+    currency (e.g. "Dec 2026: 7 payments, COP 770,000");
+  - the number of distinct witnesses with at least one confirmed payment;
+  - the number of `declarado` (unconfirmed) and `en desacuerdo` payments in the period;
+  - per witness: the display name and their account's sign-up date;
+  - the issue date and expiry date (server time);
+  - the SHA-256 digest of the canonical serialization (JCS, RFC 8785, spec 004) of all the above.
+- **AC-2:** Given an issued certificate, when any payment in the period is later confirmed,
+  corrected or declared, then the issued certificate **does not change**: its content and digest
+  stay the same.
+- **AC-3:** Given the computation in AC-1, when a payment is `declarado` or `en desacuerdo`, then
+  it does not add to the confirmed totals and only appears in the separate counters.
+- **AC-4:** Given payments in two currencies (e.g. COP and USD), when the certificate is issued,
+  then totals are shown per currency and never added together.
+- **AC-5:** Given an issued certificate, when its link is generated, then it has the form
+  `https://<domain>/v#t=<token>`, with the token **in the fragment** (after `#`), unpredictable
+  (≥ 240 bits of entropy), and it is also shown as a QR with the same URL. The token is shown only
+  once, on the issue screen, and the database stores only its hash.
+- **AC-6:** Given a certificate, when the worker opens the printable version (from the issue
+  screen), then the document shows the full digest and a short code (the first 16 hex characters
+  in 4 groups, e.g. `3F9A-1C07-B2E4-9D10`) next to the URL and the QR.
+- **AC-7:** Given an active certificate, when the worker taps "Revoke", then it is revoked with
+  the date (server time), and the public view only shows "Revoked on …" (spec 006).
+- **AC-8:** Given a worker, when she opens "My certificates", then she sees each one with its
+  period, witnesses, status (active, expired or revoked) and short code.
+- **AC-9:** Given a certificate, when its content is serialized, then it contains no emails,
+  internal account ids, individual payments, or translated UI text. The same certificate has the
+  same digest whatever language it is displayed in.
+- **AC-10:** Given an account that is not the owning worker, when it tries to issue or revoke that
+  worker's certificate, then it is rejected.
+- **AC-11:** Given a period with no confirmed payments, when the worker tries to issue, then she
+  sees "There are no payments confirmed by both parties in this period" and nothing is issued.
+- **AC-12:** Given content sent by the client with aggregates different from those the database
+  computes (e.g. an inflated total) or with a digest that doesn't match its bytes, when issuing is
+  requested, then the database rejects it and no certificate is created.
+- **AC-13:** Given a worker who already issued 5 certificates today, when she tries to issue a
+  sixth, then it is rejected with "You've reached today's certificate limit".
+- **AC-14:** Given a certificate, when the worker opens the printable version, then she can choose
+  English or Spanish (es-CO); labels and the "What this means / what it doesn't" box are
+  translated, while figures, short code and digest are identical in both.
 
-## Cómo se demuestra
-Escena 1:25–1:50 del video. En la URL pública hay una constancia de demostración (marcada como
-"datos de demostración") que el jurado puede abrir.
+## Design and technical notes
+- The certificate is an immutable row (spec 004, AC-1 and AC-2) with the frozen content and its
+  digest. Canonical serialization and vectors follow spec 004.
+- ADR-002: issuing without SSR via `preparar_constancia` and `emitir_constancia` (RPC); the
+  database recomputes aggregates and digest (AC-12). Details in `docs/architecture.md` §3.5.
+- Expiry is evaluated **on read**, with server time. No scheduled job is needed.
+- Accepted product consequence: since the token is shown only at issue time, if Marisol loses the
+  link she issues a new certificate (and can revoke the old one). Issuing is cheap and fast.
+- The issued certificate is the only input of the AI reference letter (spec 008, to be written):
+  the letter never sees individual payments or notes.
+- The "What this means / what it doesn't" text is fixed in spec 006 and is the same in the
+  printable version.
+
+## How it is demonstrated
+Video scene 1:25–1:50. At the public URL there is a demo certificate (marked "demo data") that
+judges can open from the README.
