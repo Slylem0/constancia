@@ -13,6 +13,15 @@ video < 3 min y artículo de 500+ palabras. Requisitos completos: `docs/hackatho
 El jurado puntúa 25 % cada uno: **impacto, ejecución técnica en Amplify, comunicación, originalidad**.
 Toda decisión se justifica contra esos cuatro.
 
+## Language (non-negotiable)
+
+**Everything in this repo is written in English**: code, comments, docs, specs, ADRs, briefs,
+commit messages, UI copy (source strings), README, article and video. The judges are Amazon
+employees and Gate 1 is an AI reading English text.
+- The app is **bilingual**: English is the default locale; Spanish (es-CO) is a full translation
+  for real pilot users. All UI strings live in i18n files, never hardcoded.
+- Only the conversation between the orchestrator and Pablo is in Spanish.
+
 ## Mapa del repo
 
 | Ruta | Qué hay |

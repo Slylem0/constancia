@@ -8,6 +8,9 @@ fecha: 2026-12-07
 
 # Integridad del historial (solo de añadido y cadena verificable)
 
+> Rev. 2 (2026-12-07): sin `pgcrypto` (`sha256()` y `gen_random_uuid()` son nativas de Postgres);
+> serialización canónica JSON RFC 8785 (JCS) con todos los valores como strings (ADR-002 §4).
+
 ## Problema
 Un historial que cualquiera pueda editar en silencio no sirve como evidencia. La crítica de Codex
 y la propia: una cadena de hashes sin un punto de verificación externo se puede recalcular
@@ -38,14 +41,20 @@ spec 006), el jurado técnico que lee el repo y el artículo, y los tests.
 - **AC-2:** Dado el rol de base de datos que usa la aplicación (no superusuario), cuando ejecuta
   directamente en SQL un UPDATE o un DELETE sobre esas tablas, entonces la base de datos lo
   rechaza (por permisos o por trigger).
-- **AC-3:** Dada una versión nueva, cuando se guarda, entonces su `hash` es el SHA-256 (en hex)
-  de la serialización canónica de: id del pago, número de versión, importe en céntimos, moneda,
+- **AC-3:** Dada una versión nueva, cuando se guarda, entonces su `hash` es el SHA-256 (en hex
+  minúsculas) de los bytes UTF-8 de la serialización canónica JSON RFC 8785 (JCS) de: una
+  etiqueta de formato (`v`), id del pago, número de versión, importe en la unidad mínima, moneda,
   fecha del pago, método, nota, id del autor, `creado_en` y `hash_anterior`.
+  - **Todos los valores se serializan como strings** (también el importe y el número de versión),
+    para que SQL y TypeScript produzcan exactamente el mismo texto.
+  - Una nota vacía es `""`, nunca `null`.
+  - `creado_en` va en UTC con microsegundos (`YYYY-MM-DDTHH:MM:SS.ffffffZ`).
   - `hash_anterior` es el hash de la versión guardada justo antes dentro del mismo vínculo.
   - En la primera versión de un vínculo, `hash_anterior` es la constante `GENESIS`.
 - **AC-4:** Dados los vectores de prueba publicados en `docs/specs/004-vectores.json` (al menos
-  3: una versión inicial, una corrección y una nota con caracteres no ASCII), cuando se calcula
-  el hash con la implementación, entonces coincide byte a byte con el esperado.
+  3: una versión inicial, una corrección y una nota con caracteres no ASCII, por ejemplo
+  "Pagó doña Patricia — 2 días"), cuando se calcula el hash con la implementación en SQL y con la
+  de TypeScript, entonces ambas coinciden byte a byte con el esperado.
 - **AC-5:** Dado un vínculo sin alteraciones, cuando se ejecuta la verificación de la cadena,
   entonces devuelve `íntegra` y el número de versiones comprobadas.
 - **AC-6:** Dado un vínculo en el que un test, con superusuario y en una base de prueba, cambió
@@ -59,11 +68,15 @@ spec 006), el jurado técnico que lee el repo y el artículo, y los tests.
   escrituras concurrentes.
 - **AC-9:** Dada cualquier fila de estas tablas, cuando se crea, entonces `creado_en` lo asigna
   el servidor; un valor enviado por el cliente se ignora.
+- **AC-10:** Dada la migración de la base, cuando se aplica, entonces no requiere la extensión
+  `pgcrypto`: el hash usa la función nativa `sha256()` de Postgres.
 
 ## Notas de diseño y técnicas
-- ADR-001: Postgres con RLS y migraciones SQL. Dónde se calcula el hash (trigger de Postgres con
-  `pgcrypto` o ruta de servidor) y cómo se serializa de forma canónica lo decide el arquitecto en
-  un ADR. Lo que exige esta spec es el resultado y los vectores de prueba.
+- ADR-001 (aceptado) y ADR-002 (propuesta, D2): el hash se calcula en un trigger `BEFORE INSERT`
+  de `version_pago`, con `sha256()` nativo (sin `pgcrypto`) y JCS (RFC 8785) restringido a
+  valores string. La cadena se serializa bloqueando la fila del vínculo y con restricciones
+  `unique` (AC-8). Detalle en `docs/architecture.md` §3.3. Lo que exige esta spec es el resultado
+  y los vectores de prueba.
 - **Límite declarado** (va en el README y el artículo): un superusuario de la base podría
   reescribir la cadena entera y recalcular los hashes. Por eso el digest de cada constancia
   emitida queda impreso en manos del verificador (specs 005 y 006). No decimos "inmutable" sin
