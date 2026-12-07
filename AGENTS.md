@@ -6,7 +6,8 @@ Lo leen Claude, Codex y Hermes. Si una instrucción de tu brief contradice esto,
 ## Qué es este proyecto
 
 Nuestra entrada al hackathon **AWS "Amplify Your Ideas"** (entrega: 15 ene 2027, 23:59 GMT-8).
-Una app web en **AWS Amplify (Gen 2, free tier)**, viva en una URL pública, con repo, README,
+La app es **Constancia** (historial de pagos co-confirmado para trabajo informal; ver
+`docs/product/prd.md`), sobre el **nuevo AWS Amplify (Gen 3) en plan Basic** (ADR-001). Una app web, viva en una URL pública, con repo, README,
 video < 3 min y artículo de 500+ palabras. Requisitos completos: `docs/hackathon/requisitos.md`.
 
 El jurado puntúa 25 % cada uno: **impacto, ejecución técnica en Amplify, comunicación, originalidad**.
@@ -22,7 +23,9 @@ Toda decisión se justifica contra esos cuatro.
 | `docs/product/` | PRD, usuarios, investigación |
 | `docs/team/briefs/` | Briefs de los agentes lanzados (prompts versionados) |
 | `content/` | Artículo, guion del video, material de demo |
-| `.claude/agents/` | Definición de los roles del equipo |
+| `.claude/agents/` | Roles del equipo (Claude) |
+| `docs/team/roles/` | Preámbulos de rol para Codex |
+| `docs/team/autonomia.md` | Qué decide el equipo y qué se pregunta a Pablo |
 
 ## Reglas de trabajo (no negociables)
 

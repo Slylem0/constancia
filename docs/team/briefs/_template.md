@@ -1,5 +1,7 @@
 # Brief: <rama> — <rol>
 
+<Si el agente es Codex: pega aquí el preámbulo de docs/team/roles/<rol>.md>
+
 > Guarda cada brief lanzado como `docs/team/briefs/YYYY-MM-DD-<rama>.md`.
 > Un agente solo sabe lo que está escrito aquí y en AGENTS.md.
 

@@ -7,17 +7,31 @@ revisiones) que hace difícil hacerlo mal y fácil verificarlo.
 
 ## Roles
 
-| Rol | Quién | Cómo se invoca | Entrega |
+Organizado como un equipo de producto real. Claude = agentes en `.claude/agents/`; Codex =
+agentes workmux con el preámbulo de rol de `docs/team/roles/` dentro del brief.
+
+| Área | Rol | Quién | Entrega |
 |---|---|---|---|
-| Dueño del producto | Pablo (humano) | — | Aprueba ideas, specs, merges |
-| Tech lead / orquestador | Claude (sesión principal) | — | Reparto, revisión, merge |
-| Product Manager | Claude | subagente `product-manager` | PRD, specs con criterios de aceptación |
-| Investigador | Hermes (o subagente `researcher`) | `workmux add … -a hm` | Informes en `docs/product/research/` |
-| Diseñador UX/UI | Claude | subagente `ux-designer` o `-a cc` | `DESIGN.md`, flujos, pantallas |
-| Arquitecto AWS | Claude | subagente `aws-architect` | ADRs, `docs/architecture.md`, costos |
-| Ingenieros | Codex | `workmux add … -a gpt` | Ramas con tests + código |
-| QA | Codex (tests e2e) + Claude (`qa-reviewer`) | ambos | Tests, reporte de bugs, veredicto |
-| Contenido / DevRel | Claude | subagente `content-writer` | Artículo, guion, README |
+| Dirección | Dueño del producto | Pablo (humano) | Aprueba specs, ADRs, alcance, publicaciones |
+| Dirección | Tech lead / orquestador | Claude, sesión principal (`docs/team/orquestador.md`) | Reparto, revisión, merge, reportes |
+| Producto | Product Manager | `product-manager` | PRD, specs, prioridades |
+| Producto | Investigador de usuarios | `ux-researcher` | Guiones y hallazgos del piloto |
+| Producto | Investigador de mercado/técnico | `researcher` o Hermes | Informes con fuentes |
+| Producto | Legal y privacidad | `legal-privacy` | Riesgos, términos, privacidad |
+| Diseño | Diseñador UX/UI | `ux-designer` o `-a cc` | `DESIGN.md`, flujos, revisiones |
+| Ingeniería | Arquitecto AWS | `aws-architect` | ADRs, arquitectura, costos |
+| Ingeniería | Frontend | Codex + `roles/frontend-engineer.md` | Pantallas con tests |
+| Ingeniería | Backend y datos | Codex + `roles/backend-engineer.md` | Migraciones, RLS, lógica |
+| Ingeniería | DevOps / SRE | Codex o Hermes + `roles/devops-sre.md` | CI, despliegue, keep-alive, runbook |
+| Calidad | Ingeniero de pruebas | Codex + `roles/test-engineer.md` | e2e, cobertura de AC |
+| Calidad | Revisor de código | `code-reviewer` | Veredicto sobre el diff |
+| Calidad | Revisor de seguridad | `security-reviewer` | Veredicto en auth/RLS/integridad |
+| Calidad | QA | `qa-reviewer` | Veredicto sobre el comportamiento |
+| Lanzamiento | Contenido / DevRel | `content-writer` | Artículo, README, ficha |
+| Lanzamiento | Productor de video | `video-producer` (`-a cc` para montar) | Guion, video |
+| Lanzamiento | Simulador del jurado | `judge-simulator` | Nota semanal y cambios prioritarios |
+
+Autonomía y escalado: `docs/team/autonomia.md`. Calendario: `docs/team/roadmap.md`.
 
 ## Flujo (de idea a producción)
 
@@ -34,7 +48,7 @@ Cada flecha con **gate** necesita algo concreto para pasar:
 | Idea | Matriz de ideas puntuada contra los 4 criterios del jurado | Pablo |
 | Spec | Spec con estado `aprobada`, criterios de aceptación verificables | Pablo |
 | Diseño | Flujo + pantallas + ADR de arquitectura | Pablo |
-| Código | Tests en verde, checks en verde, diff revisado por el tech lead | Tech lead |
+| Código | Tests y checks en verde; `code-reviewer` aprobado; `security-reviewer` si toca auth/RLS/integridad | Tech lead |
 | QA | `qa-reviewer` da "apto" sobre el preview de Amplify de la rama | Tech lead |
 | Release | Merge a `main` → despliegue automático de Amplify; smoke test en la URL pública | Pablo |
 
@@ -57,7 +71,7 @@ evals/tests como cualquier otra función.
 
 - [ ] Todos los AC de la spec tienen test y pasan
 - [ ] `npm run check` en verde (lint + typecheck + tests)
-- [ ] Revisado por el tech lead (diff completo leído)
+- [ ] `code-reviewer` aprobado (y `security-reviewer` si aplica); diff leído por el tech lead
 - [ ] `qa-reviewer` probó el preview y dio "apto"
 - [ ] Desplegado y probado en la URL pública
 - [ ] Si cambió algo visible: captura o clip guardado en `content/demo/` para el video

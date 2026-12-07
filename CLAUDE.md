@@ -1,4 +1,5 @@
 @AGENTS.md
+@docs/team/orquestador.md
 
 ## Solo para Claude
 
