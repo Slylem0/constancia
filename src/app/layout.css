@@ -1,0 +1,39 @@
+.site-header,
+.sheet {
+  width: min(calc(100% - 2 * var(--space-4)), 40rem);
+  margin-inline: auto;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: var(--space-4);
+}
+
+.sheet {
+  padding: clamp(var(--space-5), 7vw, var(--space-8));
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+h1 {
+  margin: 0;
+  font: 600 clamp(var(--text-2xl), 8vw, var(--text-3xl)) / 1.15 var(--font-display);
+}
+
+p {
+  color: var(--ink-2);
+  margin-block: var(--space-4);
+}
+
+.page-link,
+.site-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--carbon);
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,27 @@
+{
+  "name": "constancia",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "database": {
+      "maxBackendCapacityUnits": 1
+    },
+    "auth": {
+      "emailAndPassword": {
+        "enabled": false
+      },
+      "plugins": {
+        "emailOtp": {
+          "enabled": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "constancia",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --project unit",
+    "db:reset": "aws amplifygen3 local reset --yes --seed",
+    "db:lint": "aws amplifygen3 local db lint --schema public,private --fail-on error",
+    "db:types": "aws amplifygen3 local gen-types --output-file src/lib/db.types.ts",
+    "test:db": "vitest run --project db",
+    "test:e2e": "playwright test",
+    "test:evals": "vitest run --project evals --passWithNoTests",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "npm run lint && npm run typecheck && npm run test:unit",
+    "check:full": "npm run check && npm run db:lint && npm run test:db && npm run test:e2e"
+  },
+  "dependencies": {
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12",
+    "npm": ">=10"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}

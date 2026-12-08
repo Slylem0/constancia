@@ -1,0 +1,1 @@
+-- The scaffold has no application rows to seed.

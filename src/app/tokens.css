@@ -1,0 +1,87 @@
+/* Constancia: design tokens (source of truth: DESIGN.md).
+   Concept: the carbon-copy receipt book. Whatever both parties confirmed has a copy behind it;
+   whatever only one party declared does not. */
+
+:root {
+  /* Color: base */
+  --paper: #fbfbf8;          /* page background */
+  --sheet: #ffffff;          /* surfaces: receipt, document */
+  --ink: #1b2140;            /* primary text (15.1:1 on paper) */
+  --ink-2: #4a5070;          /* secondary text (7.6:1) */
+  --ink-3: #6b7090;          /* tertiary text, 16px and up only (4.7:1) */
+  --rule: #d9dbe5;           /* borders and ruled lines */
+  --rule-strong: #b4b8cc;
+
+  /* Color: brand */
+  --carbon: #3634a8;         /* carbon blue: brand and primary action (9.5:1 on white) */
+  --carbon-hover: #2a2888;
+  --carbon-copy: #c9cbf2;    /* the "copy" behind a confirmed receipt; used nowhere else */
+  --carbon-tint: #eeeefb;
+
+  /* Color: truth states (always with an icon and a word, never color alone) */
+  --confirmed: #1e7047;      /* both parties confirmed (6.1:1; 5.3:1 on its background) */
+  --confirmed-bg: #e4f3ea;
+  --declared: #8a5300;       /* one party only (6.3:1; 5.7:1 on its background) */
+  --declared-bg: #fdf1dc;
+  --disputed: #8f3b12;       /* the other party disagrees (6.3:1 on its background) */
+  --disputed-bg: #fbe8dc;
+  --mismatch: #b3261e;       /* integrity broken (6.5:1; 5.4:1 on its background) */
+  --mismatch-bg: #fbe4e2;
+
+  --focus: #3634a8;
+
+  /* Type */
+  --font-display: "Zilla Slab", "Roboto Slab", Georgia, serif;
+  --font-text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --text-xs: 0.875rem;  /* 14: metadata only, never actions or amounts */
+  --text-s: 1rem;       /* 16 */
+  --text-m: 1.125rem;   /* 18: default body on mobile */
+  --text-l: 1.375rem;   /* 22 */
+  --text-xl: 1.75rem;   /* 28 */
+  --text-2xl: 2.25rem;  /* 36 */
+  --text-3xl: 3rem;     /* 48: the verifier's headline number */
+
+  /* Spacing (base 4) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 64px;
+
+  /* Radii: paper is barely rounded; controls a little more */
+  --radius-paper: 3px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+
+  /* Shadows: only one, paper resting on a table. The carbon copy is not a shadow, it is a second sheet. */
+  --shadow-paper: 0 1px 0 rgba(27, 33, 64, 0.06), 0 2px 6px rgba(27, 33, 64, 0.06);
+  --copy-offset: 5px;
+
+  --tap-min: 48px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Brand signature in HTML (an SVG with live text can't load web fonts inside <img>) */
+.wordmark { display: inline-flex; align-items: center; gap: 0.3em; font-family: var(--font-display);
+  font-weight: 600; font-size: 1.375rem; letter-spacing: -0.01em; color: var(--ink); line-height: 1; }
+.wordmark img { width: 1.35em; height: 1.35em; margin: -0.1em 0; }
+
+/* Language switch (real UI, not prototype-only) */
+.lang { font: inherit; font-size: var(--text-s); color: var(--carbon); background: none; border: 0;
+  min-height: var(--tap-min); padding: 0 var(--space-2); cursor: pointer; text-decoration: underline;
+  text-underline-offset: 3px; }
