@@ -10,6 +10,14 @@ fecha: 2026-12-07
 
 > Rev. 3 (2026-12-07): Colombia as reference country (COP default, local payment methods); time
 > zone stored in the profile (ADR-002); per-currency amount caps; locale-aware formatting.
+>
+> Rev. 4 (2026-12-07, legal review `docs/legal/risks.md` R5 and §3): **the free-text note is
+> removed from the MVP.** The facts of a payment are only who paid, how much, when and how
+> (DESIGN.md, "Out of scope, by design"). A note could hold health data of the person cared for or
+> third-party names, which nobody authorized, and would sit inside the hash where it could never
+> be deleted. Removing it is simpler and stronger than the salted-commitment design in risks.md
+> §3.3, and the product works without it. AC-1 changed, AC-6 removed, AC-15 new. Nothing is built
+> yet.
 
 ## Problem
 The worker has no record of what she is paid. For a payment to be confirmed, it must first exist
@@ -34,12 +42,14 @@ It must take under 30 seconds, one-handed.
   - automatic recurring payments;
   - attaching files or photos;
   - integration with Nequi, Daviplata or banks;
-  - any care-related data (patient, hours, tasks).
+  - any care-related data (patient, hours, tasks);
+  - free-text notes of any kind (rev. 4).
 
 ## Acceptance criteria
 
-- **AC-1:** Given a worker with an active link, when she records a payment with a valid witness,
-  amount, currency, date, method and optional note, then a payment and its version 1 are created.
+- **AC-1 (changed in rev. 4: "optional note" removed):** Given a worker with an active link, when
+  she records a payment with a valid witness, amount, currency, date and method, then a payment and
+  its version 1 are created.
   The worker is the version's author, and that authorship counts as her confirmation. The payment
   status is `declarado` (shown as "Declared" / "Declarado").
 - **AC-2:** Given the form, when the amount is ≤ 0, not numeric, or above its currency's cap
@@ -56,7 +66,7 @@ It must take under 30 seconds, one-handed.
   or `otro`, then it is rejected. The UI labels them "Cash", "Nequi or Daviplata", "Bank transfer
   (Bancolombia or other)" and "Other" (es-CO: "Efectivo", "Nequi o Daviplata", "Transferencia
   (Bancolombia u otro banco)", "Otro").
-- **AC-6:** Given a note longer than 140 characters, when submitted, then it is rejected.
+- **AC-6:** Removed in rev. 4 (free-text notes are out of the MVP; see AC-15).
 - **AC-7:** Given an inactive or foreign link, when the worker tries to record a payment with that
   witness, then it is rejected and nothing is created.
 - **AC-8:** Given a created payment, when the worker taps "Ask for confirmation", then she gets a
@@ -78,16 +88,23 @@ It must take under 30 seconds, one-handed.
 - **AC-14:** Given an amount of 110000 COP and a date of 2026-12-16, when shown in Spanish (es-CO),
   then they read "$ 110.000" and "mar 16 dic 2026"; when shown in English, "COP 110,000" and
   "Tue, Dec 16, 2026". The stored values are identical in both languages.
+- **AC-15 (new, rev. 4):** Given the payment form and the `registrar_pago` function, when a
+  payment is recorded, then the form has no free-text field, the function has no note parameter,
+  and a request that includes a field outside the function's signature (e.g. `nota`) is rejected
+  and creates nothing. The
+  `version_pago` table has no note column (schema test).
 
 ## Design and technical notes
 - Conceptual model: `pago` (stable identity) → `version_pago` (amount, currency, date, method,
-  note, author, version number, hash; never modified) → `confirmacion` (spec 003). Immutability
+  author, version number, hash; never modified; no note since rev. 4) → `confirmacion` (spec 003). Immutability
   and the hash are in spec 004.
 - Payment status is derived from the current version and its confirmations; it is never stored
   as an editable field.
 - ADR-002: the write goes through the `registrar_pago` function (`security definer` RPC), which
   validates the link, the date against the profile time zone (`perfil.zona_horaria`) and the daily
   quota, and inserts version 1 plus the author's confirmation.
+- For the architect: `docs/architecture.md` (§3 schema, `registrar_pago` signature, the JCS
+  example) still has `nota`; it must be dropped there too (rev. 4).
 - `metodo = billetera` covers Nequi and Daviplata; we don't store which one, to keep the model
   small. If the pilot shows it matters, we decide later.
 

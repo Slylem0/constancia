@@ -12,6 +12,12 @@ fecha: 2026-12-07
 > after the core). Design base: `docs/architecture.md` §6.1–6.2. This spec tightens §6.1 in four
 > places, listed under "Design and technical notes > Deviations from architecture §6.1"; the
 > architect must confirm them before this spec is approved.
+>
+> Rev. 4 (2026-12-07, legal review `docs/legal/risks.md` R2, R3, R12): AC-3 changed (letters are
+> deleted with account deletion or certificate withdrawal, spec 004 AC-11), AC-4 and AC-6 changed
+> (withdrawn status), AC-7 changed (forbidden-terms list extended). New: AC-22 (template passes the
+> same checks), AC-23 (letters of a withdrawn certificate). The fixed box of AC-11 now carries the
+> extra sentence of spec 006 AC-2 automatically. Nothing is built yet.
 
 ## Problem
 A landlord asking for "an employment letter" expects a letter, not only a link. Marisol has no
@@ -70,13 +76,17 @@ on WhatsApp or prints it together with the certificate link or QR.
   prompt version (or null), input and output tokens, and the final text. The database rejects a
   row whose `constancia_digest` differs from that certificate's digest. Letter rows are
   append-only: update and delete are rejected for every role (same mechanism as spec 004).
-- **AC-4:** Given an expired or revoked certificate, when the worker requests a letter for it,
+  **Changed in rev. 4:** the one exception is deletion through `suprimir_mi_cuenta()` (spec 004
+  AC-11(b), spec 009).
+- **AC-4 (changed in rev. 4: "withdrawn" added):** Given an expired, revoked or withdrawn
+  certificate, when the worker requests a letter for it,
   then she sees "This certificate is no longer active; issue a new one to write a letter", no
   letter is created, no quota is consumed and the model is not called.
 - **AC-5:** Given a certificate owned by another account, or a non-existent id, when a user
   requests a letter for it, then the response is the same 404, no quota is consumed and the model
   is not called.
-- **AC-6:** Given an existing letter whose certificate later expires or is revoked, when the
+- **AC-6 (unchanged; see AC-23 for withdrawn):** Given an existing letter whose certificate later
+  expires or is revoked, when the
   worker opens it, then she sees "The certificate this letter refers to expired on {date}" (or
   "was revoked on {date}") and copy, share and print are disabled.
 
@@ -90,10 +100,16 @@ on WhatsApp or prints it together with the certificate link or QR.
     and Spanish cardinals zero/cero to twenty/veinte, the tens, hundred/cien(to),
     thousand/mil, million/millón, dozen/docena), matched as whole words, case- and
     accent-insensitive;
-  - it contains a term from the versioned list `src/lib/letter/forbidden-terms.json`, which
-    includes at least: verified income, ingreso(s) verificado(s), salary, salario, sueldo,
-    employer, empleador, employment contract, contrato de trabajo, guarantee(s/d), garantiza,
-    certify/certifies, certifico/certifica, bank, banco, legal, ley;
+  - it contains a term from the versioned list `src/lib/letter/forbidden-terms.json`, matched as
+    whole words or word stems, case- and accent-insensitive, which includes at least
+    (**extended in rev. 4**, risks.md R12 and §2):
+    - EN: verified, verify, verified income, certify/certifies/certified/certificate of income,
+      employer, employee, employment, salary, wage(s), official, guarantee(s/d), legal, bank,
+      tamper-proof, immutable;
+    - es-CO: verificado/a(s), ingreso(s) verificado(s), certifico/certifica/certificado por,
+      certificación, empleador(a), patrón/patrona, empleado/a, laboral, salario, sueldo, jornal,
+      oficial, garantiza/garantizado, legal, ley, banco, contrato de trabajo, inmodificable;
+    - plus every "Never say" term of `docs/legal/risks.md` §2 (shared file, spec 006 AC-15);
   - it contains a placeholder outside the allowlist in AC-9, a malformed placeholder (unbalanced
     `{{`/`}}`), or lacks the required placeholders `{{confirmed_payments}}` and `{{worker_name}}`.
 - **AC-8:** Given a rejected first response, when that happens, then the model is called once
@@ -177,6 +193,16 @@ on WhatsApp or prints it together with the certificate link or QR.
   non-superseded letter, when the worker opens "Write a letter" again with that pair, then she
   sees the stored letter, with no model call and no quota consumed, plus the "Write another"
   option.
+
+### Vocabulary and deletion (rev. 4)
+- **AC-22 (new, rev. 4):** Given the deterministic template (AC-15) in `en` and `es-CO`, when the
+  validator of AC-7 runs over the template's prose (everything except the fixed blocks of AC-11),
+  then it passes: no digit, number word or forbidden term. This runs in CI on every change to the
+  template or the lists.
+- **AC-23 (new, rev. 4):** Given letters of a certificate that becomes withdrawn (spec 005 AC-15),
+  when the withdrawal completes, then those letters are deleted (spec 004 AC-11(b)), and "My
+  certificates" shows no letter for it. Given a worker who deletes her account, all her letters
+  are deleted. A test asserts zero `carta` rows for that certificate or worker afterwards.
 
 ## AI evals (PDD)
 The prompt lives in `src/lib/letter/prompt.vN.md`; the model id is pinned (AC-18). **Every change

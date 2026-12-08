@@ -11,6 +11,17 @@ fecha: 2026-12-07
 > Rev. 3 (2026-12-07): no `pgcrypto` (`sha256()` and `gen_random_uuid()` are native in Postgres);
 > canonical serialization is RFC 8785 JSON (JCS) with every value as a string (ADR-002 §4);
 > translated to English.
+>
+> Rev. 4 (2026-12-07, legal review `docs/legal/risks.md` §3, right to deletion under Ley 1581):
+> - **Free text is gone from the hash because free text is gone from the MVP** (specs 002 and 003
+>   rev. 4). risks.md §3.3 proposed a salted commitment plus a redactable `version_texto` table;
+>   we chose the simpler and stronger option of not collecting notes or reasons at all. Every
+>   hashed field is now a structured value. If notes ever come back, they must use the salted
+>   commitment design, never clear text in the hash.
+> - AC-1 and AC-2 changed: two documented exceptions to immutability, reachable only through the
+>   account-deletion function and the maintenance job of spec 009. AC-3 changed (no note). AC-4
+>   changed (vectors). New: AC-11 to AC-13.
+> - Nothing is built yet: no migration or vector file to rewrite.
 
 ## Problem
 A history anyone can silently edit is useless as evidence. Codex's critique, and ours: a hash
@@ -24,7 +35,8 @@ judges reading the repo and the article, and by the tests.
 
 ## Scope
 - Includes:
-  - forbidding UPDATE and DELETE on versions, confirmations and issued certificates;
+  - forbidding UPDATE and DELETE on versions, confirmations and issued certificates, with two
+    documented exceptions for the right to deletion (AC-11, AC-12);
   - one hash per version, chained per link;
   - chain verification;
   - a documented canonical serialization, with test vectors.
@@ -35,26 +47,30 @@ judges reading the repo and the article, and by the tests.
 
 ## Acceptance criteria
 
-- **AC-1:** Given any account (worker, witness or anonymous), when it attempts an UPDATE or DELETE
-  on `version_pago`, `confirmacion` or `constancia` through the Data API, then the operation fails
-  and the rows stay intact.
-- **AC-2:** Given the database role the application uses (not a superuser), when it runs an UPDATE
-  or DELETE directly in SQL on those tables, then the database rejects it (by permissions or by
-  trigger).
-- **AC-3:** Given a new version, when it is saved, then its `hash` is the SHA-256 (lowercase hex)
-  of the UTF-8 bytes of the RFC 8785 (JCS) canonical JSON of: a format tag (`v`), payment id,
-  version number, amount in minor units, currency, payment date, method, note, author id,
-  `creado_en` and `hash_anterior`.
+- **AC-1 (changed in rev. 4: exceptions added):** Given any account (worker, witness or
+  anonymous), when it attempts an UPDATE or DELETE on `pago`, `version_pago`, `confirmacion`,
+  `constancia` or `carta` through the Data API, then the operation fails and the rows stay intact.
+  The only changes ever allowed are the two exceptions in AC-11 and AC-12, and only through the
+  functions named there.
+- **AC-2 (changed in rev. 4: exceptions added):** Given the database role the application uses
+  (not a superuser), when it runs an UPDATE or DELETE directly in SQL on those tables, then the
+  database rejects it (by permissions or by trigger), except when the statement runs inside
+  `suprimir_mi_cuenta()` or the deletion maintenance job (spec 009) and matches AC-11 or AC-12.
+- **AC-3 (changed in rev. 4: note removed):** Given a new version, when it is saved, then its
+  `hash` is the SHA-256 (lowercase hex) of the UTF-8 bytes of the RFC 8785 (JCS) canonical JSON
+  of: a format tag (`v`), payment id, version number, amount in minor units, currency, payment
+  date, method, author id, `creado_en` and `hash_anterior`. No free text is ever part of the hash.
   - **Every value is serialized as a string** (including amount and version number), so SQL and
     TypeScript produce exactly the same text.
-  - An empty note is `""`, never `null`.
   - `creado_en` is UTC with microseconds (`YYYY-MM-DDTHH:MM:SS.ffffffZ`).
   - `hash_anterior` is the hash of the version saved immediately before within the same link.
   - For a link's first version, `hash_anterior` is the constant `GENESIS`.
-- **AC-4:** Given the test vectors published in `docs/specs/004-vectores.json` (at least 3: an
-  initial version, a correction, and a note with non-ASCII characters, e.g. "Pagó doña Patricia —
-  2 turnos"), when the hash is computed by the SQL implementation and by the TypeScript one, then
-  both match the expected value byte for byte.
+- **AC-4 (changed in rev. 4: the non-ASCII note vector is replaced):** Given the test vectors
+  published in `docs/specs/004-vectores.json` (at least 4: an initial version with
+  `hash_anterior = GENESIS`, a later version on the same link, a correction, and a certificate
+  content (spec 005) with non-ASCII display names, e.g. "Doña Patricia Núñez"), when the hash or
+  digest is computed by the SQL implementation and by the TypeScript one, then both match the
+  expected value byte for byte.
 - **AC-5:** Given an untampered link, when chain verification runs, then it returns `intact` and
   the number of versions checked.
 - **AC-6:** Given a link where a test, as superuser on a test database, changed the amount of
@@ -69,6 +85,20 @@ judges reading the repo and the article, and by the tests.
   server; a client-sent value is ignored.
 - **AC-10:** Given the database migrations, when they are applied, then they do not require the
   `pgcrypto` extension: the hash uses Postgres's native `sha256()` function.
+- **AC-11 (new, rev. 4) Exception 1, certificate purge:** Given a certificate that is being
+  withdrawn or revoked as part of an account deletion (spec 009), when `suprimir_mi_cuenta()`
+  runs, then (a) the certificate's `contenido` is set to null while `token_hash`, `digest`, issue,
+  expiry, `revocada_en`/`retirada_en` and status are kept, and (b) every letter (`carta`, spec 008)
+  of that certificate is deleted. No other column of `constancia` changes. The same UPDATE on
+  `contenido`, or a DELETE on `carta`, attempted outside that function fails (test).
+- **AC-12 (new, rev. 4) Exception 2, orphaned link:** Given a link whose worker and witness have
+  both deleted their accounts (spec 009), when the deletion maintenance job runs, then it
+  hard-deletes that link's `pago`, `version_pago` and `confirmacion` rows. The job refuses (and
+  deletes nothing) for any link where at least one party still has an account (test with one
+  party remaining).
+- **AC-13 (new, rev. 4):** Given a link where one party deleted her account (spec 009) and the
+  other did not, when chain verification runs, then it still returns `intact`: account deletion
+  changes no hashed field (author ids stay as pseudonymous ids).
 
 ## Design and technical notes
 - ADR-001 and ADR-002 (accepted, D2): the hash is computed in a `BEFORE INSERT` trigger on
@@ -76,6 +106,16 @@ judges reading the repo and the article, and by the tests.
   values. The chain is serialized by locking the link's row and by `unique` constraints (AC-8).
   Details in `docs/architecture.md` §3.3. This spec requires the result and the test vectors.
 - Hashed content is language-independent: no translated text is ever part of a hash.
+- Why the exceptions don't weaken the promise: AC-11 erases personal content of a certificate the
+  holder or a named witness no longer backs; the digest stays, so a paper copy still proves what
+  was issued, and the verifier page says the certificate is no longer available (spec 006). AC-12
+  removes a history nobody owns any more. Neither changes a surviving version or confirmation,
+  so tampering with a live history is still detected (AC-6). The README states both exceptions.
+- `carta` (spec 008) is added to the protected tables in AC-1 because its append-only rule (spec
+  008 AC-3) uses the same mechanism; its only exception is AC-11(b). `pago` is added because AC-12
+  deletes it; before rev. 4 it was implicitly protected.
+- Marking a certificate `retirada` (withdrawn, spec 005 AC-15) uses the same mechanism the
+  architect chooses for revocation (spec 005 AC-7); the content purge in AC-11 is the new part.
 - **Declared limit** (in the README and the article): a database superuser could rewrite the whole
   chain and recompute the hashes. That is why each issued certificate's digest is printed and in
   the verifier's hands (specs 005 and 006). We never say "immutable" without qualification.

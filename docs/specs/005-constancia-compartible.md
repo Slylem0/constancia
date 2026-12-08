@@ -10,6 +10,11 @@ fecha: 2026-12-07
 
 > Rev. 3 (2026-12-07): link format `/v#t=<token>` and token of ≥ 240 bits (ADR-002 §5); the
 > database recomputes aggregates and digest; COP examples; bilingual printable version; English.
+>
+> Rev. 4 (2026-12-07, legal review `docs/legal/risks.md` R2, R3, R7, R14): AC-8 changed (new
+> status "withdrawn"). New: AC-15 (withdrawn), AC-16 ("new witness account" flag), AC-17 (former
+> witness), AC-18 (who can see the link; 30-day default), AC-19 (document title). Nothing is built
+> yet.
 
 ## Problem
 The history only opens doors if the worker can show it to a third party **without exposing
@@ -27,7 +32,8 @@ Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certi
   - link with token (`/v#t=<token>`) and QR;
   - printable version, in English or Spanish (es-CO);
   - list of issued certificates;
-  - revocation.
+  - revocation;
+  - withdrawal when a named witness or the holder deletes her account (spec 009).
 - Excludes:
   - individual payments on the certificate;
   - averages, scores or projections;
@@ -63,8 +69,9 @@ Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certi
   in 4 groups, e.g. `3F9A-1C07-B2E4-9D10`) next to the URL and the QR.
 - **AC-7:** Given an active certificate, when the worker taps "Revoke", then it is revoked with
   the date (server time), and the public view only shows "Revoked on …" (spec 006).
-- **AC-8:** Given a worker, when she opens "My certificates", then she sees each one with its
-  period, witnesses, status (active, expired or revoked) and short code.
+- **AC-8 (changed in rev. 4: "withdrawn" added):** Given a worker, when she opens "My
+  certificates", then she sees each one with its period, witnesses, status (active, expired,
+  revoked or withdrawn) and short code.
 - **AC-9:** Given a certificate, when its content is serialized, then it contains no emails,
   internal account ids, individual payments, or translated UI text. The same certificate has the
   same digest whatever language it is displayed in.
@@ -80,6 +87,35 @@ Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certi
 - **AC-14:** Given a certificate, when the worker opens the printable version, then she can choose
   English or Spanish (es-CO); labels and the "What this means / what it doesn't" box are
   translated, while figures, short code and digest are identical in both.
+- **AC-15 (new, rev. 4) Withdrawn:** Given an active certificate that names witness W, when W
+  deletes her account (spec 009), then the certificate becomes `retirada` (withdrawn) with server
+  time, its content is purged (spec 004 AC-11), and the worker sees in "My certificates" the
+  banner "A witness closed their account. Issue a new certificate." (es-CO: "Una persona testigo
+  cerró su cuenta. Emite una constancia nueva."). The same happens to all of a worker's active
+  certificates when the worker deletes her own account. Expired or revoked certificates keep
+  their status and also have their content purged. A withdrawn certificate is never shown as
+  "revoked by its holder".
+- **AC-16 (new, rev. 4) New witness account:** Given a witness whose account was created less than
+  30 days before her first confirmation on that link, when a certificate including her is issued,
+  then her entry in the frozen content carries `cuenta_nueva: "true"` (otherwise `"false"`), part
+  of the digest, and the certificate shows next to the witness's name "New account: created less
+  than 30 days before its first confirmation" (es-CO: "Cuenta nueva: creada menos de 30 días antes
+  de su primera confirmación"). Tests: 29 days → flag; 30 days → no flag.
+- **AC-17 (new, rev. 4) Former witness:** Given a witness who deleted her account (spec 009), when
+  a new certificate includes her link, then her past confirmed payments still count, listed under
+  "Former witness (account closed on {date})" (es-CO: "Testigo anterior (cuenta cerrada el
+  {fecha})"), with no display name and no sign-up date, and she still counts as a distinct
+  witness. Payments she had not confirmed before leaving stay `declarado`.
+- **AC-18 (new, rev. 4) Who can see it:** Given the issue screen, when the link and QR are shown,
+  then the text "Anyone with this link or QR can see this certificate until {expiry date}. Share it
+  only with the person who needs it." (es-CO: "Cualquier persona con este enlace o QR puede ver
+  esta constancia hasta el {fecha}. Compártela solo con quien la necesita.") is shown next to
+  them, and the validity selector defaults to 30 days.
+- **AC-19 (new, rev. 4) Title:** Given the printable version and the verifier page, when shown,
+  then the document title is "Constancia: payments confirmed by both parties" (es-CO: "Constancia
+  de pagos confirmados por ambas partes"). Neither catalogue contains "Certificado de ingresos",
+  "Certificación laboral", "income certificate" or "employment certificate" except inside the
+  "What it doesn't mean" sentence of spec 006 AC-2 (test over the catalogues).
 
 ## Design and technical notes
 - The certificate is an immutable row (spec 004, AC-1 and AC-2) with the frozen content and its
@@ -89,8 +125,15 @@ Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certi
 - Expiry is evaluated **on read**, with server time. No scheduled job is needed.
 - Accepted product consequence: since the token is shown only at issue time, if Marisol loses the
   link she issues a new certificate (and can revoke the old one). Issuing is cheap and fast.
-- The issued certificate is the only input of the AI reference letter (spec 008, to be written):
-  the letter never sees individual payments or notes.
+- The issued certificate is the only input of the AI reference letter (spec 008): the letter
+  never sees individual payments.
+- Withdrawn vs. revoked (rev. 4): "revoked" is the holder's own act; "withdrawn" happens because
+  an account was deleted, possibly by a witness, so its public text is neutral (spec 006 AC-13).
+- The "new witness account" flag (AC-16) is the honest answer to collusion (risks.md R7): we do
+  not block it, we show what we know: a witness account created days before it starts confirming
+  is visible to the landlord.
+- UI texts in this spec are gender-neutral where the witness could be anyone ("their account",
+  "Testigo anterior"); the content team may refine wording, not meaning.
 - The "What this means / what it doesn't" text is fixed in spec 006 and is the same in the
   printable version.
 

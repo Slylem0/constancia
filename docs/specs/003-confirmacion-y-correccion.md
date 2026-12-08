@@ -9,6 +9,11 @@ fecha: 2026-12-07
 # Confirmation, rejection and correction by the witness
 
 > Rev. 3 (2026-12-07): translated to English; caregiver persona; bilingual UI.
+>
+> Rev. 4 (2026-12-07, legal review `docs/legal/risks.md` R5 and §3): free text removed, as in spec
+> 002. AC-1 changed (no note), AC-8 changed (no optional reason), AC-13 new. "I don't recognise
+> this payment" is itself the reason; a correction carries its reason in the new values. Nothing
+> is built yet.
 
 ## Problem
 What sets Constancia apart is that **two people acknowledge the same payment**. The witness must
@@ -34,9 +39,9 @@ in under 30 seconds, taps "Confirm" or "Doesn't match".
 
 ## Acceptance criteria
 
-- **AC-1:** Given witness W of payment P, signed in, when they open P's link, then they see the
-  amount, currency, date, method, note, version number and who created it, in their chosen
-  language.
+- **AC-1 (changed in rev. 4: "note" removed):** Given witness W of payment P, signed in, when they
+  open P's link, then they see the amount, currency, date, method, version number and who created
+  it, in their chosen language.
 - **AC-2:** Given W on the current version of P, when they tap "Confirm", then a confirmation is
   saved with W's account, the version's id and hash, and server time, and P becomes `confirmado`.
 - **AC-3:** Given an account that is not P's witness (including P's worker), when it tries to
@@ -50,8 +55,8 @@ in under 30 seconds, taps "Confirm" or "Doesn't match".
   v2: P is not `confirmado` until the worker confirms v2.
 - **AC-7:** Given P's worker with v2 proposed by W, when she taps "Confirm", then P becomes
   `confirmado` with version v2.
-- **AC-8:** Given W on P, when they tap "I don't recognise this payment" (optional reason ≤ 140
-  characters), then P becomes `en desacuerdo`. A payment in that state never counts on any
+- **AC-8 (changed in rev. 4: optional free-text reason removed):** Given W on P, when they tap
+  "I don't recognise this payment", then P becomes `en desacuerdo`. A payment in that state never counts on any
   certificate.
 - **AC-9:** Given a confirmation request referring to a version that is no longer current, when it
   reaches the server, then it is rejected with "The payment changed; review the current version"
@@ -64,6 +69,10 @@ in under 30 seconds, taps "Confirm" or "Doesn't match".
   confirmations as history but is no longer current.
 - **AC-12:** Given an inactive link (spec 001, AC-10), when the witness tries to confirm or
   correct a payment on that link, then it is rejected.
+- **AC-13 (new, rev. 4):** Given the witness screens and the `responder_version` and
+  `corregir_pago` functions, when a witness confirms, rejects or corrects, then no free-text field
+  is shown or accepted: a request with a field outside the function's signature (e.g. `motivo`)
+  is rejected and nothing is created. The `confirmacion` table has no reason column (schema test).
 
 ## Design and technical notes
 - Status rule (derived, never stored as an editable field):

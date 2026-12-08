@@ -11,6 +11,12 @@ fecha: 2026-12-07
 > Rev. 3 (2026-12-07): passwordless sign-in with a 6-digit code (ADR-002 §7); the Basic plan does
 > send Auth emails; data authorization under Ley 1581 de 2012 (Colombia); bilingual app
 > (English default, Spanish es-CO).
+>
+> Rev. 4 (2026-12-07, legal review `docs/legal/risks.md` R1, R4, R6): AC-3 changed (authorization
+> text names AWS in the USA, records the notice version; separate 18+ checkbox); AC-4 changed
+> (display-name hint); AC-8 changed ("This is not a contract." replaced by an honest notice). New:
+> AC-17 to AC-20 (age, display-name validation, purge of unaccepted display names, notice
+> version). Nothing of this spec is built yet, so no code or test changes.
 
 ## Problem
 A co-signature is only worth something if **another account**, different from the worker's,
@@ -29,7 +35,7 @@ with the worker.
 ## Scope
 - Includes:
   - passwordless sign-up and sign-in: 6-digit email code (primary) and magic link (fallback);
-  - data-processing authorization (Ley 1581 de 2012) at sign-up;
+  - data-processing authorization (Ley 1581 de 2012) and an 18+ declaration at sign-up;
   - language choice (English or Spanish es-CO), saved per user;
   - single-use invitation link;
   - accepting the invitation;
@@ -37,7 +43,7 @@ with the worker.
   - the witness leaving a link.
 - Excludes:
   - passwords or passkeys in production;
-  - legal identity verification (cédula);
+  - legal identity verification (cédula) and age verification (age is self-declared, AC-17);
   - automatic SMS or WhatsApp (the worker shares the link);
   - invitation emails sent by the app;
   - account recovery beyond what the auth provider offers.
@@ -50,12 +56,24 @@ with the worker.
 - **AC-2:** Given an expired or wrong 6-digit code, when the visitor enters it, then no session is
   opened and she sees "The code is invalid or expired; request a new one" (es-CO: "El código no es
   válido o venció; pide otro").
-- **AC-3:** Given a newly created account, when she completes her profile, then she cannot
-  continue without accepting the data-processing authorization (purpose, rights and a link to the
-  privacy notice, Ley 1581 de 2012), and the acceptance is recorded with server time.
-- **AC-4:** Given a worker with a session, when she creates an invitation with a display name for
-  the witness ("Mrs. Patricia"), then she gets a link with an unpredictable token (≥ 128 bits of
-  entropy) that expires after 7 days, and a "Share on WhatsApp" button.
+- **AC-3 (changed in rev. 4):** Given a newly created account, when she completes her profile,
+  then she sees two separate checkboxes, both **unticked by default**, and cannot continue until
+  both are ticked:
+  1. the data-processing authorization, verbatim (EN): "I authorize {operator name} to process my
+     data (email, name, and the payments I record or confirm) to run Constancia, as described in
+     the privacy notice. My data is stored with Amazon Web Services in the United States." with a
+     link to the privacy notice (Ley 1581 de 2012); es-CO translation reviewed by the content
+     team;
+  2. "I am 18 or older." (es-CO: "Tengo 18 años o más.").
+  The acceptance is recorded with server time and the version id of the privacy notice shown
+  (AC-20). A test asserts that neither box is pre-ticked and that the profile cannot be saved
+  with either one unticked.
+- **AC-4 (changed in rev. 4):** Given a worker with a session, when she creates an invitation with
+  a display name for the witness ("Mrs. Patricia"), then the display-name field shows the helper
+  "Use a short name you both recognise, like 'Mrs. Patricia'. No surnames, phone numbers or ID
+  numbers." (es-CO: "Usa un nombre corto que ambas partes reconozcan, como 'Doña Patricia'. Sin
+  apellidos, teléfonos ni números de cédula."), and she gets a link with an unpredictable token
+  (≥ 128 bits of entropy) that expires after 7 days, and a "Share on WhatsApp" button.
 - **AC-5:** Given a valid invitation link opened without a session, when the visitor tries to
   accept it, then the system asks her to sign in with her email and code first, in the same tab,
   and does not create the link until then.
@@ -64,12 +82,27 @@ with the worker.
   and does not create the link.
 - **AC-7:** Given an invitation already used or expired, when anyone tries to accept it, then the
   system rejects it and does not create the link.
-- **AC-8:** Given a signed-in account with a verified email, other than the worker, when it opens
-  a valid invitation, then it sees the display name it will have on certificates ("Mrs. Patricia")
-  and the text "You will confirm the payments you make to her. This is not a contract." When it
-  taps "Accept", an active worker–witness link is created with the acceptance date, the invitation
-  is marked as used, and its authorization for that display name and its sign-up date to appear on
-  the worker's certificates is recorded.
+- **AC-8 (changed in rev. 4):** Given a signed-in account with a verified email, other than the
+  worker, when it opens a valid invitation, then it sees, before any button, the display name it
+  will have on certificates ("Mrs. Patricia") and this notice verbatim (EN source; es-CO
+  translated and reviewed):
+  > **{worker} asks you to confirm the payments you make to her.**
+  > Each time she records a payment, you check the amount and date and tap Confirm, or tell her it
+  > doesn't match.
+  > - Confirming is not signing a contract.
+  > - It does create a record that you paid her on those dates. She can show a summary of it, with
+  >   the name "{display name}", to people she chooses, such as a landlord. That record could also
+  >   be used as evidence about the work she does for you.
+  > - Your confirmations stay in her history even if you leave later. You can leave at any time.
+  > - We don't give legal or tax advice. If you have doubts about your obligations when you pay
+  >   someone for regular work, ask a professional.
+  >
+  > [Accept and continue] · [Read the privacy notice]
+
+  The string "This is not a contract" appears nowhere in either catalogue (test). When it taps
+  "Accept and continue", an active worker–witness link is created with the acceptance date, the
+  invitation is marked as used, and its authorization for that display name and its sign-up date
+  to appear on the worker's certificates is recorded with server time and the notice version.
 - **AC-9:** Given two links (T1–W1 and T2–W2), when W1 queries payments or links through the Data
   API, then it only gets rows from link T1–W1 (RLS). A query targeting T2's data returns 0 rows.
 - **AC-10:** Given an active link, when the witness leaves it, then the link becomes `inactivo`
@@ -89,7 +122,23 @@ with the worker.
   profile). A first-time visitor gets English unless the browser language is Spanish.
 - **AC-16:** Given a user whose language is Spanish (es-CO), when she requests a sign-in code,
   then the email arrives in Spanish.
-
+- **AC-17 (new, rev. 4):** Given a new account on the profile step, when she does not tick "I am
+  18 or older" and tries to continue, then the profile is not saved and she sees "Constancia is
+  only for people 18 or older." (es-CO: "Constancia es solo para personas de 18 años o más.").
+- **AC-18 (new, rev. 4):** Given the invitation form, when the display name is empty, longer than
+  40 characters, or contains any digit or the character `@`, then it is rejected with the AC-4
+  helper text as the field message and no invitation is created. "Doña Patricia" and "Sr. Luis"
+  are accepted.
+- **AC-19 (new, rev. 4):** Given an invitation that expired without being accepted, when 30 days
+  have passed since its expiry, then a scheduled job deletes the invitation row, including the
+  display name the worker typed, so no witness name typed without the witness's authorization is
+  kept more than 37 days. "My witnesses" no longer lists it. Test: an
+  invitation expired 31 days ago has no display name after the job runs; one expired 29 days ago
+  still has it.
+- **AC-20 (new, rev. 4):** Given the privacy notice is published with a version id (e.g.
+  `2026-12-07`), when a user accepts AC-3 or AC-8, then the stored record holds the account id,
+  the consent type (`signup` or `witness_link`), the notice version shown and server time. If the
+  notice version changes, existing records are not modified.
 ## Design and technical notes
 - Platform: ADR-001 and ADR-002 (both accepted). Passwordless auth in `production`: `emailOtp`
   (6 digits, 10 min) primary and `magicLink` fallback. The code keeps the session in WhatsApp's
@@ -103,6 +152,13 @@ with the worker.
   not the account.
 - Ley 1581 de 2012: authorization must be prior, express and informed. The privacy notice text
   (EN and es-CO) is written by the content team; the storage mechanism is the architect's call.
+  Silence is never consent (Decreto 1377 art. 7): hence unticked boxes (AC-3).
+- Why the AC-8 wording (risks.md R1): the honest mitigation for the household's labor exposure is
+  disclosure, not concealment. Never use "employer", "salary/wage" or "employment" in this flow,
+  and never say "leaves no trace" or "has no legal effect for you".
+- `{operator name}` is a placeholder until the data controller is named (risks.md R15).
+- AC-19 runs on the existing daily heartbeat schedule (ADR-002 §9); the architect decides how.
+- Deleting an account is spec 009.
 - Screens: sign-in with email and code, "My witnesses", "Invite witness" ("Share on WhatsApp"
   with `wa.me`/Web Share), the invitation acceptance page, and a language switch.
 

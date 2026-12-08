@@ -2,7 +2,9 @@
 
 - Status: draft (Pablo approves)
 - Author: `product-manager` subagent · Date: 2026-12-07 (rev. 3: English, Colombia, caregiver
-  persona, bilingual app, AI decision D4, ADR-002 accepted)
+  persona, bilingual app, AI decision D4, ADR-002 accepted; rev. 4: legal review
+  `docs/legal/risks.md` applied: no free-text notes, deletion design, specs 009 and 010, pilot
+  consents, household labor-exposure risk opened for Pablo)
 - Sources: `docs/product/ideation/r1-pm.md` (idea 1), `r2-originalidad-a.md`, `r2-originalidad-c.md`
   (Unforged), `r3-codex.md` (critique of Constancia), `r3-pm.md` (critique A1),
   `docs/decisions/ADR-001-plataforma-amplify.md` (accepted), `docs/decisions/ADR-002-arquitectura-constancia.md`
@@ -83,7 +85,7 @@ her.
 | Persona | Who | Wants | Fears |
 |---|---|---|---|
 | **Worker (owner)** | Marisol, 47, Bogotá. Caregiver for elderly people in 3 households, paid per shift. Low-end Android; uses WhatsApp and Nequi. Does not use email daily. Prefers Spanish. | Prove months of steady income without depending on someone "writing her a letter" | Upsetting the families who pay her; exposing how much she earns to anyone |
-| **Witness (payer)** | Mrs. Patricia, daughter of the man Marisol looks after on Tuesdays; she pays each shift. In other trades, the regular client. | Help without signing a contract. **Have proof that she paid** | Leaving a trace of an employment relationship without social security contributions (in Colombia, households that hire by the day must contribute for those days; Decreto 2616 de 2013) |
+| **Witness (payer)** | Mrs. Patricia, daughter of the man Marisol looks after on Tuesdays; she pays each shift. In other trades, the regular client. | Help without signing a contract. **Keep her own record of what she paid** | Leaving a trace of an employment relationship without social security contributions (in Colombia, households that hire by the day must contribute for those days; Decreto 2616 de 2013). We do not hide that the record exists (spec 001 AC-8; risk R1 in §10) |
 | **Verifier (landlord)** | Mr. Ramírez rents out an apartment in Kennedy and asks for proof of income. | Know in 1 minute whether income is steady and who backs it | A forged document; wasting time |
 
 **Pilot user (to be confirmed).** The first real user is a caregiver in Colombia with several
@@ -97,8 +99,10 @@ verifier only sees what she chooses to share, for as long as she chooses.
 
 - **Worker:** turns invisible payments into a certificate shared by link or QR, without asking
   anyone for a contract or a letter.
-- **Witness:** two taps per payment, and they get their own proof that they paid (the hook is
-  "this protects you", not "do me a favour").
+- **Witness:** two taps per payment, and they **keep their own record of what they paid** (the
+  hook, not "do me a favour"). We never sell it as "leaves no trace" or "has no legal effect for
+  you": the invitation says plainly that confirming creates a record that she paid (spec 001
+  AC-8).
 - **Verifier:** a page understood in under 1 minute: how many months, how many payments confirmed
   by both parties, by how many distinct witnesses, and what it does **not** guarantee.
 
@@ -122,14 +126,25 @@ the article cites Unforged explicitly.
 ### Real pilot (14 Dec 2026 – 10 Jan 2027)
 
 Participants: the pilot user (to be confirmed), at least 2 client households as witnesses and
-1 landlord (or someone who decides rentals). All real, with written authorization to process their
-data (Ley 1581 de 2012) and to appear in the video and article.
+1 landlord (or someone who decides rentals). All real.
+
+**Three separate written consents per participant** (risks.md R13), each with its own signature:
+1. **Using the app**: processing of her data under Ley 1581 de 2012 (also given in the app, spec
+   001 AC-3).
+2. **Research measurements** (optional): UI events (spec 010), interviews and session notes.
+3. **Image and voice** in the video and article (optional), with pseudonym and rounded or blurred
+   amounts if she prefers.
+
+(2) and (3) are optional and revocable until publication; saying no to them never excludes anyone
+from (1). Withdrawing (1) means "Delete my account" (spec 009). Pilot data is real data, with the
+same rights as everyone's. Demo accounts (spec 010) are used for every disagreement or correction
+task, never real history.
 
 | Id | Metric | Target | How measured |
 |---|---|---|---|
-| M1 | Real payments recorded | ≥ 8 | Count in the database |
-| M2 | Payments confirmed by the witness within 48 h | ≥ 80 % | `declarado_en` vs. time of the witness's confirmation |
-| M3 | Witness time to confirm a payment (from opening the link) | Median ≤ 30 s | UI events |
+| M1 | Real payments recorded | ≥ 8 | Read-only operator query (spec 010 AC-1, AC-2) |
+| M2 | Payments confirmed by the witness within 48 h | ≥ 80 % | `declarado_en` vs. first time the payment became confirmed (spec 010 AC-2) |
+| M3 | Witness time to confirm a payment (from the payment being on screen) | Median ≤ 30 s | `confirmacion_abierta` event (spec 010), only for witnesses with research consent; stopwatch in observed sessions |
 | M4 | The worker records a payment alone, unassisted | Yes, from the 2nd payment | Observation + short interview |
 | M5 | The landlord understands the certificate | Answers 3 of 3 questions right (months, no. of confirmed payments, what it doesn't guarantee) in ≤ 60 s | Guided test, recorded |
 | M6 | **The landlord would accept it as supporting evidence** | Yes/no + reason, quoted verbatim | Interview. **This is the product test**: if the answer is no, we report it anyway |
@@ -148,12 +163,14 @@ data (Ley 1581 de 2012) and to appear in the video and article.
 | Spec | Feature | Priority |
 |---|---|---|
 | 001 | Passwordless accounts (6-digit email code) and worker–witness link by invitation | Must |
-| 002 | Payment recorded as an immutable version (COP default, time zone in profile) | Must |
+| 002 | Payment recorded as an immutable version (COP default, time zone in profile; no free-text note since rev. 4) | Must |
 | 003 | Confirmation, rejection and correction by the witness | Must |
 | 004 | Integrity: append-only history and verifiable chain (native SHA-256, RFC 8785 canonical JSON) | Must |
 | 005 | Shareable certificate: period, witnesses, expiry, revocation and digest; `/v#t=<token>` link | Must |
 | 006 | Verifier view: static, reduced public page | Must |
-| 008 | **AI reference letter** generated from an issued certificate (Bedrock) | Must (core). **Spec still to be written**; design in `docs/architecture.md` §6.1 |
+| 008 | **AI reference letter** generated from an issued certificate (Bedrock) | Must (core). Spec in draft |
+| 009 | Data rights: delete my account, download my data, rights requests (Ley 1581) | Must (deletion and the rights screen, before the pilot); download Should. **Proposed in rev. 4; Pablo approves** |
+| 010 | Pilot instrumentation: M1/M2 operator query, confirmation-opened event (M3), demo accounts | Must for the pilot. **Proposed in rev. 4; Pablo approves** |
 | 007 | AI-assisted reading of a payment screenshot (Bedrock) | Should: built only after the core (001–006 + 008) is green |
 
 **Cross-cutting requirement: bilingual app.** Every user-facing string exists in English
@@ -172,6 +189,11 @@ certificate says.
 ## 7. Out of scope (not built, even if asked)
 
 - Anything about managing care: patients, schedules, medication, care plans, family coordination.
+- Free-text notes on payments or reasons on rejections (rev. 4): they could hold health data of
+  the person cared for or third-party names (risks.md R5), and the hash would make them
+  undeletable. A payment is who paid, how much, when and how (DESIGN.md).
+- Hours worked, shift schedules or tasks: besides being care data, they are evidence of
+  subordination (risks.md R1).
 - Moving money, charging, or integrating with Nequi, Daviplata, Bancolombia or other banks.
 - Legal identity verification (cédula, biometrics) or legal validity of the certificate.
 - Credit scores, "scores" or averages that look like a financial report.
@@ -197,8 +219,18 @@ English subtitles, and the app is shown in Spanish (es-CO) with a brief switch t
 | 2:20–2:45 | Diagram: new Amplify → Postgres with RLS, functions and append-only tables, passwordless Better Auth, Data API; static verifier on the CDN; Bedrock writes words, never numbers. Cost ≈ USD 0. Honest mention: "Unforged proves a payment existed; we prove two people acknowledge it." | Technical execution and originality |
 | 2:45–3:00 | Pilot result: the landlord's verbatim quote (M6) and figures M1–M2. Close. | Impact measured, not promised |
 
-Rule: **we do not tamper with the database on camera** (Codex: it distracts and raises "what
-about the operator?").
+Rules:
+- **We do not tamper with the database on camera** (Codex: it distracts and raises "what about
+  the operator?").
+- **The person cared for never appears**: not on camera, not by name, not by voice, not their
+  home or anything that identifies it (risks.md R13). Scenes with Marisol are shot away from the
+  households she works in.
+- Real people appear only as far as their image-and-voice consent allows (§5); otherwise hands,
+  screens, pseudonyms or labelled re-enactments.
+- The disagreement scene (0:50–1:25) uses demo accounts (spec 010) and says "demo data" on
+  screen.
+- Never say "verified income", "official", "employer" or "salary" in narration or subtitles
+  (risks.md §2).
 
 ## 9. Category recommendation: **#social-good**
 
@@ -220,13 +252,14 @@ about the operator?").
 
 | Risk | Mitigation |
 |---|---|
-| The payer doesn't want to leave a trace | "This protects you" hook; the witness only sees their own payments; explicitly accepts the name shown for them; can leave the link (past confirmations are kept) |
-| Collusion: two accounts confirm a fake payment | Not promised. The certificate shows how many distinct witnesses there are and how old each account is |
+| The payer doesn't want to leave a trace | "Keep your own record of what you paid" hook (never "leaves no trace"); the witness only sees their own payments; explicitly accepts the name shown for them after an honest notice (spec 001 AC-8); can leave the link (past confirmations are kept) |
+| **Labor and social-security exposure of the client household (risks.md R1). Open: decision for Pablo** | Recurring confirmed payments for personal work are evidence of two of the three elements of an employment contract (CST arts. 23–24), and households that pay by the day must contribute (Decreto 2616 de 2013). Design reduces but cannot remove it: no "employer/salary/employment" wording anywhere, no hours or tasks recorded, honest notice to the witness, witness can leave. It may lower witness confirmation (M2). **Pablo decides knowingly whether to proceed with this framing, and a labor lawyer should read the spec 001 AC-8 notice before the pilot.** |
+| Collusion: two accounts confirm a fake payment | Not promised. The certificate shows how many distinct witnesses there are, how old each account is, and flags a "new account" created less than 30 days before its first confirmation (spec 005 AC-16). Terms say fake payments may be a crime |
 | The operator rewrites history | Append-only tables at database level (spec 004) and the printed digest on an exported certificate (spec 005): the paper in the landlord's hands is a copy we don't control |
 | No real pilot, or it slips | The video says "simulation with actors" and M6 stays an open question. Impact drops: the biggest delivery risk |
 | Reads as "another elderly-care app" | Section 1 and 7 boundaries; video and article lead with income proof and the landlord, never with the patient |
 | The AI letter overstates the evidence | No digits from the model; figures inserted by code from the frozen certificate; fallback template; letter states the same "what it doesn't mean" |
 | Backend pauses during judging | Daily heartbeat, static verifier that loads without the backend, human on-call (ADR-002 §9) |
-| Personal and income data (Ley 1581 de 2012) | Prior, express and informed authorization from each data subject (worker and witness) at sign-up and when accepting a link, with a privacy notice and purpose; RLS per relationship; the verifier sees aggregates, never single payments; certificates expire and can be revoked |
-| Right to deletion (Ley 1581) vs. an append-only history | **Open, question for Pablo.** Payment versions are never deleted by design; we must decide what happens if a data subject asks for deletion (e.g., anonymise the profile and revoke her certificates) |
+| Personal and income data (Ley 1581 de 2012) | Prior, express and informed authorization from each data subject (worker and witness) at sign-up and when accepting a link, unticked by default, naming AWS in the United States, with the notice version recorded, plus an 18+ declaration (spec 001 AC-3, AC-17, AC-20); RLS per relationship; the verifier sees aggregates, never single payments; certificates expire and can be revoked; no free text collected |
+| Right to deletion (Ley 1581) vs. an append-only history | **Resolved in rev. 4** (design: risks.md §3; spec 009; pending Pablo's approval of the spec and a lawyer's answer on the "contractual duty to remain" clause). Self-service "Delete my account": email, name, certificate content and letters are deleted; shared certificates show "no longer available"; payments and confirmations stay pseudonymous only while the other party still has an account, and are hard-deleted when nobody is left (spec 004 AC-11, AC-12). No free text exists to redact (specs 002, 003 rev. 4) |
 | Incomplete Spanish translation in the pilot | i18n completeness test in CI (spec 001 AC-14); pilot runs in es-CO |
