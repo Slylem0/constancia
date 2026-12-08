@@ -46,7 +46,7 @@ ruleset for the merge gate.
 
 ## Deploy a fresh Basic preview
 
-Confirm Basic in the Amplify console under **Settings → Plan and usage**.
+Confirm Basic in the Amplify console under **Amplify plan → Manage plan**.
 Set a fresh app name in a disposable copy of the checkout when testing a new
 app. Creation uses the account's existing plan and deploys use its allowance.
 
