@@ -50,3 +50,18 @@ it('AC-15 times out even if the model does not settle on cancellation', async ()
     vi.useRealTimers()
   }
 })
+
+it.each([
+  ['a JSON unicode escape', JSON.stringify(template('en')).replace('My payment', 'My pa\\u0079ment')],
+  ['a duplicated key whose discarded value has a digit', JSON.stringify(template('en'))
+    .replace('{"subject":', '{"subject":"Rent 5","subject":')],
+])('AC-7/E2 never accepts a response whose raw text has a digit hidden by JSON parsing (%s)', async (_, text) => {
+  expect(/\p{N}/u.test(text)).toBe(true)
+  expect(/\p{N}/u.test(Object.values(JSON.parse(text)).flat().join(' '))).toBe(false)
+  const log = vi.fn()
+  const draft = await generateLetter(input, certificate, digest, 'open', {
+    enabled: true, quota: async () => true, log, model: async () => ({ ...valid, text }),
+  })
+  expect(draft).toMatchObject({ origin: 'template', notice: 'rejected' })
+  expect(log).toHaveBeenCalledWith(expect.objectContaining({ rejection_rules: ['digit', 'digit'] }))
+})

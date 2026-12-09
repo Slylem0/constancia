@@ -5,7 +5,14 @@ import { SignatureV4 } from '@smithy/signature-v4'
 import { maxOutputTokens, modelId, temperature } from './model-config'
 import type { modelContext } from './types'
 
-const prompt = readFileSync(new URL('./prompt.v2.md', import.meta.url), 'utf8')
+// A literal path so the bundler traces the file; the eval asserts it matches promptVersion.
+const prompt = readFileSync(new URL('./prompt.v3.md', import.meta.url), 'utf8')
+// Prefilled start of the assistant turn: forces a bare JSON object (no fences or preamble).
+export const prefill = '{"subject":"'
+// The prompt orders the keys subject, closing, paragraphs, so the first '"]' closes the last string
+// of the object. Generation stops there and code adds the brackets: trailing tokens (a stray "]" or
+// "}" seen live with v3 drafts) are never generated.
+export const end = '"]'
 export type Context = ReturnType<typeof modelContext>
 export type Model = (context: Context, signal: AbortSignal) =>
   Promise<{ text: string; inputTokens: number; outputTokens: number }>
@@ -13,9 +20,23 @@ export type Model = (context: Context, signal: AbortSignal) =>
 export function converseBody(context: Context) {
   return {
     system: [{ text: prompt }],
-    messages: [{ role: 'user', content: [{ text: JSON.stringify(context) }] }],
-    inferenceConfig: { maxTokens: maxOutputTokens, temperature },
+    messages: [{ role: 'user', content: [{ text: JSON.stringify(context) }] },
+      { role: 'assistant', content: [{ text: prefill }] }],
+    inferenceConfig: { maxTokens: maxOutputTokens, temperature, stopSequences: [end] },
   }
+}
+
+type ConverseResult = { output?: { message?: { content?: { text?: string }[] } }; stopReason?: string }
+
+// Rebuilds the full model text: the prefill, the generated part and, when generation halted on the
+// stop sequence, the final brace. Nova Lite echoes the token that matched the stop sequence (so the
+// text ends in '"]' or, if that token was '"]}', is already complete) and may report 'end_turn';
+// SDKs that strip the sequence report 'stop_sequence'. Nothing else is changed, and a draft with
+// the wrong key order ('..."closing":"x"]') stays invalid JSON after the brace is added.
+export function responseText(result: ConverseResult) {
+  const text = prefill + (result.output?.message?.content?.[0]?.text ?? '')
+  if (text.endsWith(end)) return text + '}'
+  return result.stopReason === 'stop_sequence' ? text + end + '}' : text
 }
 
 export const callBedrock: Model = async (context, signal) => {
@@ -35,6 +56,6 @@ export const callBedrock: Model = async (context, signal) => {
     body, cache: 'no-store', redirect: 'error', signal })
   if (!response.ok) throw new Error('bedrock_unavailable')
   const result = await response.json()
-  return { text: result.output?.message?.content?.[0]?.text ?? '',
+  return { text: responseText(result),
     inputTokens: result.usage?.inputTokens ?? 0, outputTokens: result.usage?.outputTokens ?? 0 }
 }

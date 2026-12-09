@@ -2,7 +2,7 @@ import type { Model } from './bedrock'
 import { modelId, modelTimeout, promptVersion } from './model-config'
 import { letterText, template } from './render'
 import { modelContext, type Draft, type LetterAction, type LetterInput, type Prose, type Reason } from './types'
-import { validate, type Rule } from './validate'
+import { responseRules, type Rule } from './validate'
 import type { Certificate } from '../verifier/certificate'
 
 type Log = Pick<Draft, 'constancia_id' | 'origin' | 'model_id' | 'prompt_version' | 'input_tokens' | 'output_tokens'> &
@@ -47,14 +47,12 @@ export async function generateLetter(input: LetterInput, certificate: Certificat
         const output = await withTimeout(model, context)
         inputTokens += output.inputTokens
         outputTokens += output.outputTokens
-        let candidate: unknown
-        try { candidate = JSON.parse(output.text) } catch { /* Invalid JSON fails schema validation. */ }
-        const rule = validate(candidate)
+        const [rule] = responseRules(output.text)
         if (rule) {
           rejects.push(rule)
           continue
         }
-        prose = candidate as Prose
+        prose = JSON.parse(output.text) as Prose
         reason = null
         break
       } catch (error) {

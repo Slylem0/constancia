@@ -19,7 +19,12 @@ const sentenceStarters = new Set(('a an after as attached below by for from here
   'thank the these this through to with your about we dear sincerely respect respectfully ' +
   'agradezco abajo adjunto agradecida atentamente a busco como comparto con de del desde durante el en es esta ' +
   'estas este estos gracias he la las le les lo los me mi mis para por puede se si sin solicito sobre su sus ' +
-  'tenga un una usted yo saludos quedo reciba presento').split(' '))
+  'tenga un una usted yo saludos quedo reciba presento ' +
+  // Ordinary sentence openers seen in live outputs (v3). Never add words that are also given names
+  // (hope, grace, will, rosa, esperanza, constancia, ...): a sentence-initial name must stay flagged.
+  'also additionally all any best both each every having i kindly kind many our sharing should ' +
+  'thanks their they that there would you ademas ambas cada cordialmente espero esto estoy muchas ' +
+  'quisiera quiero tambien todos').split(' '))
 
 function hasUnexpectedCapital(prose: string) {
   return [...prose.matchAll(/[\p{L}\p{M}]+/gu)].some(({ 0: word, index }) => {
@@ -66,4 +71,14 @@ export function validationRules(value: unknown): Rule[] {
 
 export function validate(value: unknown): Rule | null {
   return validationRules(value)[0] ?? null
+}
+
+// Validates the raw model text, not only the parsed value: JSON escapes (\u00f3) or a duplicated key
+// can hide a digit from the parsed strings while the raw output still has one (E2).
+export function responseRules(text: string): Rule[] {
+  let value: unknown
+  try { value = JSON.parse(text) } catch { /* Invalid JSON fails schema validation. */ }
+  const rules = validationRules(value)
+  const rawDigit = /\p{N}/u.test(text) || /\p{N}/u.test(text.normalize('NFKD'))
+  return rawDigit && !rules.includes('digit') ? ['digit', ...rules] : rules
 }

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import cases from './cases.json'
 import { catalogs } from '../../../src/i18n/catalogs'
-import { callBedrock, converseBody, type Context, type Model } from '../../../src/lib/letter/bedrock'
+import { callBedrock, converseBody, end, prefill, responseText, type Context, type Model } from '../../../src/lib/letter/bedrock'
 import { generateLetter } from '../../../src/lib/letter/generate'
 import { modelId, modelTimeout, promptVersion } from '../../../src/lib/letter/model-config'
 import { letterFacts, template } from '../../../src/lib/letter/render'
@@ -13,6 +13,9 @@ import { snapshot } from '../../unit/letter-fixture'
 
 const mode = process.env.LETTER_EVAL_MODE
 const live = mode === '--live'
+// Optional local debugging aid: LETTER_EVAL_DUMP=<file> writes every raw response and its rule ids.
+const dump = process.env.LETTER_EVAL_DUMP
+const samples: { case: Context; text: string; rules: string[] }[] = []
 const runs = 3
 const roots = '../../../src/lib/letter/'
 const signature = createHash('sha256')
@@ -28,6 +31,24 @@ const stopwords = {
 const digits = (value: string) => value.match(/\p{Nd}+/gu) ?? []
 const markers = /\{\{[a-z_]+\}\}/g
 const digest = 'c321'.repeat(16)
+
+test('the request uses the prompt file of the pinned prompt version and a JSON prefill', () => {
+  const body = converseBody(cases[0] as Context)
+  expect(body.system[0].text).toBe(readFileSync(new URL(`${roots}prompt.${promptVersion}.md`, import.meta.url), 'utf8'))
+  expect(body.messages.at(-1)).toEqual({ role: 'assistant', content: [{ text: prefill }] })
+  expect(body.inferenceConfig).toEqual({ maxTokens: 700, temperature: 0.3, stopSequences: [end] })
+  const generated = (text: string, stopReason: string) =>
+    responseText({ output: { message: { content: [{ text }] } }, stopReason })
+  expect(generated('A","closing":"D","paragraphs":["B","C', 'stop_sequence'))
+    .toBe('{"subject":"A","closing":"D","paragraphs":["B","C"]}')
+  expect(generated('A","closing":"D","paragraphs":["B","C"]', 'end_turn'))
+    .toBe('{"subject":"A","closing":"D","paragraphs":["B","C"]}')
+  expect(generated('A","closing":"D","paragraphs":["B","C"]}', 'end_turn'))
+    .toBe('{"subject":"A","closing":"D","paragraphs":["B","C"]}')
+  expect(() => JSON.parse(generated('A","paragraphs":["B","C"],"closing":"D"]', 'end_turn'))).toThrow()
+  expect(generated('A","closing":"D', 'max_tokens')).toBe('{"subject":"A","closing":"D')
+  expect(responseText({})).toBe(prefill)
+})
 
 test('E1–E11: 32 language, purpose and flag combinations × three samples', async () => {
   const counts = Array.from({ length: 11 }, () => 0)
@@ -75,6 +96,7 @@ test('E1–E11: 32 language, purpose and flag combinations × three samples', as
         let prose: Prose | undefined
         try { prose = JSON.parse(output.text) } catch { /* The validator handles malformed responses. */ }
         const rules = validationRules(prose)
+        if (dump) samples.push({ case: context, text: output.text, rules })
         const schemaValid = !!prose && !rules.includes('schema')
         const digitFree = !/\p{N}/u.test(output.text.normalize('NFKD')) && !/\p{N}/u.test(output.text)
         const content = prose && schemaValid ? [prose.subject, ...prose.paragraphs, prose.closing].join(' ').replace(markers, ' ') : ''
@@ -111,6 +133,7 @@ test('E1–E11: 32 language, purpose and flag combinations × three samples', as
     first_try: firstTry, unsafe_accepted: unsafeAccepted,
     passes: Object.fromEntries(counts.map((count, index) => [`E${index + 1}`, count])), ...usage }
   console.info(JSON.stringify(report, null, 2))
+  if (dump) writeFileSync(dump, JSON.stringify(samples, null, 2) + '\n')
   expect(new Set(cases.map(value => JSON.stringify(value))).size).toBe(32)
   expect(firstTry / total).toBeGreaterThanOrEqual(0.9)
   expect(unsafeAccepted).toBe(0)
@@ -136,4 +159,22 @@ test.each(['en', 'es-CO'] as const)('E11 accepts names supplied through allowlis
   const prose = template(language)
   expect(validationRules({ ...prose, closing: language === 'en' ? 'I thank {{witness_names}}.' : 'Le agradezco a {{witness_names}}.' }))
     .not.toContain('proper_name')
+})
+
+test.each([
+  ['en', 'Also, I am grateful. Kindly consider it. Sharing it helps. Best regards.'],
+  ['es-CO', 'Estoy agradecida. Además, espero su respuesta. También le comparto esto. Quisiera agradecerle.'],
+] as const)('E11 accepts ordinary sentence-initial words in %s prose: %s', (language, closing) => {
+  expect(validationRules({ ...template(language), closing })).not.toContain('proper_name')
+})
+
+test.each([
+  ['en', 'Jordan asked for my record.'],
+  ['en', 'Thanks. Hope asked for my record.'],
+  ['en', 'Also Jordan asked for it.'],
+  ['es-CO', 'Ximena me pidió este texto.'],
+  ['es-CO', 'Estoy con Rosa.'],
+  ['es-CO', 'Gracias. Esperanza me lo pidió.'],
+] as const)('E11 still flags invented names at the start or middle of a sentence in %s prose: %s', (language, closing) => {
+  expect(validationRules({ ...template(language), closing })).toContain('proper_name')
 })
