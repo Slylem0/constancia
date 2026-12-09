@@ -1,0 +1,212 @@
+'use client'
+
+import { useState } from 'react'
+import { catalogs, type Locale } from '../i18n/catalogs'
+import type { CertificateRow, CertificateSelection, IssuedCertificate as Issued, Validity, WitnessLink } from '../lib/api'
+import { displayDate, type Certificate } from '../lib/verifier/certificate'
+import { CertificateDetails } from '../lib/verifier/certificate-details'
+import { verifierMessages } from '../lib/verifier/messages'
+import { PrintableCertificate, defaultValidityDays, verificationQr } from '../lib/verifier/printable'
+import { Button, Field, interpolate, Notice, ScreenTitle, type MessageKey, type Messages, type Task } from './core-controls'
+import '../app/v/verifier.css'
+
+const validities: Validity[] = [7, 30, 90]
+const locales = Object.keys(catalogs) as Locale[]
+
+export function selectableLinks(links: WitnessLink[], id: string) {
+  return links.filter(link => link.worker_id === id && link.status !== 'invited')
+}
+
+export function defaultPeriod(today: string) {
+  const [year, month] = today.split('-').map(Number)
+  const start = new Date(Date.UTC(year, month - 3, 1))
+  return { from: start.toISOString().slice(0, 10), to: today }
+}
+
+function monthIndex(date: string) {
+  const [year, month] = date.split('-').map(Number)
+  return year * 12 + month
+}
+
+export function selectionError(selection: CertificateSelection, today: string): MessageKey | undefined {
+  const { from, to, links } = selection
+  const iso = /^\d{4}-\d{2}-\d{2}$/
+  if (!iso.test(from) || !iso.test(to) || from > to || to > today || monthIndex(to) - monthIndex(from) >= 12) {
+    return 'certificate.invalidPeriod'
+  }
+  if (links.length === 0) return 'certificate.witnessRequired'
+}
+
+export function CertificateForm({ t, links, id, today, busy, run, prepare, initial }: {
+  t: Messages; locale: Locale; links: WitnessLink[]; id: string; today: string; busy: boolean; run: Task
+  prepare: (selection: CertificateSelection) => Promise<void>; initial?: CertificateSelection
+}) {
+  const choices = selectableLinks(links, id)
+  const [from, setFrom] = useState(initial?.from ?? defaultPeriod(today).from)
+  const [to, setTo] = useState(initial?.to ?? today)
+  const [chosen, setChosen] = useState<string[]>(initial?.links ?? choices.map(link => link.id))
+  const [validity, setValidity] = useState<Validity>(initial?.validity ?? defaultValidityDays as Validity)
+  const [invalid, setInvalid] = useState<MessageKey>()
+
+  if (choices.length === 0) return <>
+    <ScreenTitle>{t['certificate.issueNew']}</ScreenTitle>
+    <p>{t['certificate.noWitnesses']}</p>
+  </>
+
+  return <>
+    <ScreenTitle>{t['certificate.issueNew']}</ScreenTitle>
+    <p>{t['certificate.formIntro']}</p>
+    <form noValidate onSubmit={event => {
+      event.preventDefault()
+      const selection = { from, to, links: chosen, validity }
+      const problem = selectionError(selection, today)
+      setInvalid(problem)
+      if (!problem) void run(() => prepare(selection))
+    }}>
+      <fieldset className="choice-group">
+        <legend>{t['certificate.period']}</legend>
+        <Field label={t['certificate.from']} type="date" value={from} max={today} required
+          aria-describedby="period-hint" onChange={event => setFrom(event.target.value)} />
+        <Field label={t['certificate.to']} type="date" value={to} max={today} required
+          aria-describedby="period-hint" onChange={event => setTo(event.target.value)} />
+        <p id="period-hint" className="help">{t['certificate.periodHint']}</p>
+      </fieldset>
+      <fieldset className="choice-group">
+        <legend>{t['certificate.witnesses']}</legend>
+        {choices.map(link => <label className="check" key={link.id}>
+          <input type="checkbox" checked={chosen.includes(link.id)} onChange={event => setChosen(current =>
+            event.target.checked ? [...current, link.id] : current.filter(value => value !== link.id))} />
+          <span>{link.display_name}{link.status === 'inactive' ? ` · ${t.inactive}` : ''}</span>
+        </label>)}
+      </fieldset>
+      <fieldset className="choice-group">
+        <legend>{t['certificate.validity']}</legend>
+        {validities.map(days => <label className="check" key={days}>
+          <input type="radio" name="validity" value={days} checked={validity === days} onChange={() => setValidity(days)} />
+          <span>{interpolate(t['certificate.days'], { days })}</span>
+        </label>)}
+      </fieldset>
+      {invalid && <p className="field-error" role="alert">{t[invalid]}</p>}
+      <Button type="submit" disabled={busy}>{busy ? t.working : t['certificate.preview']}</Button>
+    </form>
+  </>
+}
+
+export function CertificatePreview({ t, locale, certificate, busy, run, issue, edit }: {
+  t: Messages; locale: Locale; certificate: Certificate; busy: boolean; run: Task
+  issue: () => Promise<void>; edit: () => void
+}) {
+  return <>
+    <ScreenTitle>{t['certificate.previewTitle']}</ScreenTitle>
+    <p>{t['certificate.previewIntro']}</p>
+    <article className="certificate-sheet" lang={locale}>
+      <h3>{catalogs[locale]['verifier.title']}</h3>
+      <CertificateDetails certificate={certificate} locale={locale} />
+    </article>
+    <div className="certificate-actions">
+      <Button disabled={busy} onClick={() => void run(issue)}>{busy ? t.working : t['certificate.issue']}</Button>
+      <Button secondary disabled={busy} onClick={edit}>{t['certificate.edit']}</Button>
+    </div>
+  </>
+}
+
+export function IssuedCertificate({ t, locale, documentLocale, certificate, token, digest, origin, done }: {
+  t: Messages; locale: Locale; documentLocale?: Locale; certificate: Certificate; token: string; digest: string
+  origin: string; done?: () => void
+}) {
+  const [language, setLanguage] = useState<Locale>(documentLocale ?? locale)
+  const [copied, setCopied] = useState<MessageKey>()
+  const { url } = verificationQr(origin, token)
+  const text = interpolate(t['certificate.shareText'], { url, date: displayDate(certificate.expires_on, locale) })
+  return <>
+    <ScreenTitle>{t['certificate.issuedTitle']}</ScreenTitle>
+    <p className="notice">{t['certificate.onlyOnce']}</p>
+    <div className="certificate-actions no-print">
+      <a className="action" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+        {t['certificate.shareWhatsApp']}
+      </a>
+      <Button secondary onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(url)
+          setCopied('copied')
+        } catch {
+          setCopied('copyFailed')
+        }
+      }}>{t.copyLink}</Button>
+      <Button secondary onClick={() => window.print()}>{t['certificate.print']}</Button>
+      <label className="field">{t['certificate.documentLanguage']}
+        <select value={language} onChange={event => setLanguage(event.target.value as Locale)}>
+          {locales.map(option => <option key={option} value={option} lang={option}>{catalogs[option]['certificate.languageName']}</option>)}
+        </select>
+      </label>
+      {copied && <Notice>{t[copied]}</Notice>}
+    </div>
+    <div className="print-area">
+      <PrintableCertificate certificate={certificate} locale={language} token={token} origin={origin} digest={digest} />
+    </div>
+    {done && <Button secondary className="no-print" onClick={done}>{t['certificate.done']}</Button>}
+  </>
+}
+
+export function IssueCertificate({ t, locale, links, id, today, busy, run, prepare, issue, done }: {
+  t: Messages; locale: Locale; links: WitnessLink[]; id: string; today: string; busy: boolean; run: Task
+  prepare: (selection: CertificateSelection) => Promise<Certificate>
+  issue: (selection: CertificateSelection, snapshot: Certificate) => Promise<Issued>
+  done: () => void
+}) {
+  const [selection, setSelection] = useState<CertificateSelection>()
+  const [snapshot, setSnapshot] = useState<Certificate>()
+  const [issued, setIssued] = useState<Issued>()
+
+  if (issued && snapshot) return <IssuedCertificate t={t} locale={locale} certificate={snapshot} token={issued.token}
+    digest={issued.digest} origin={window.location.origin} done={done} />
+  if (snapshot && selection) return <CertificatePreview t={t} locale={locale} certificate={snapshot} busy={busy} run={run}
+    edit={() => setSnapshot(undefined)} issue={async () => {
+      try {
+        setIssued(await issue(selection, snapshot))
+      } catch (cause) {
+        if (cause instanceof Error && cause.message === 'certificate.changed') setSnapshot(await prepare(selection))
+        throw cause
+      }
+    }} />
+  return <CertificateForm t={t} locale={locale} links={links} id={id} today={today} busy={busy} run={run}
+    initial={selection} prepare={async next => {
+      setSnapshot(await prepare(next))
+      setSelection(next)
+    }} />
+}
+
+export function CertificateList({ t, locale, certificates, busy, run, issue, revoke }: {
+  t: Messages; locale: Locale; certificates: CertificateRow[]; busy: boolean; run: Task
+  issue: () => void; revoke: (id: string) => Promise<void>
+}) {
+  const [revoking, setRevoking] = useState<string>()
+  const v = verifierMessages(locale)
+  const date = (value: string) => displayDate(value, locale)
+  const witnesses = (row: CertificateRow) => row.witnesses?.map(witness => 'closed_on' in witness
+    ? v('formerWitness', { date: date(witness.closed_on) }) : witness.display_name).join(', ') || t['certificate.contentRemoved']
+  return <>
+    <ScreenTitle>{t['certificate.title']}</ScreenTitle>
+    {certificates.some(row => row.witness_withdrawal) && <Notice>{t['verifier.withdrawalNotice']}</Notice>}
+    <p>{t['certificate.intro']}</p>
+    <Button onClick={issue}>{t['certificate.issueNew']}</Button>
+    {certificates.length === 0 ? <p>{t['certificate.empty']}</p> : <ul className="receipt-list">
+      {certificates.map(row => <li key={row.id} className={`receipt certificate-row ${row.status}`}>
+        <strong className="certificate-status">{t[`certificate.status.${row.status}`]}</strong>
+        <dl className="facts">
+          <div><dt>{t['certificate.period']}</dt><dd>{v('dateRange', { from: date(row.from_date), to: date(row.to_date) })}</dd></div>
+          <div><dt>{t['certificate.witnessList']}</dt><dd>{witnesses(row)}</dd></div>
+          <div><dt>{t['certificate.code']}</dt><dd><code>{row.short_code}</code></dd></div>
+          <div><dt>{t['certificate.expires']}</dt><dd>{date(row.expires_at)}</dd></div>
+        </dl>
+        {row.status === 'active' && (revoking === row.id ? <>
+          <p>{t['certificate.revokeNotice']}</p>
+          <Button disabled={busy} onClick={() => void run(async () => { await revoke(row.id); setRevoking(undefined) })}>
+            {busy ? t.working : t['certificate.revokeConfirm']}
+          </Button>
+          <Button secondary disabled={busy} onClick={() => setRevoking(undefined)}>{t.cancel}</Button>
+        </> : <Button secondary onClick={() => setRevoking(row.id)}>{t['certificate.revoke']}</Button>)}
+      </li>)}
+    </ul>}
+  </>
+}

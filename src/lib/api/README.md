@@ -31,11 +31,10 @@ The default configuration reads `AMPLIFY_BACKEND_URL` and
 `AMPLIFY_BACKEND_PUBLISHABLE_KEY`. The corresponding `NEXT_PUBLIC_` variables override
 them for the browser tests. Use only a publishable key.
 
-```sh
-NEXT_PUBLIC_AMPLIFY_BACKEND_URL=http://localhost:3100 \
-NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
-npm run test:e2e
-```
+`npm run test:e2e` needs no variables: Playwright builds and starts Next.js on a per-worktree
+port (3100–3899, override with `E2E_PORT`) and points it at placeholder backend settings, since
+the tests intercept every backend request. Set `E2E_BACKEND_URL` to build against a real local
+backend instead.
 
 Playwright intercepts the auth and Data API for the core flows. The optional
 `CONSTANCIA_SCREENSHOTS` variable selects an output directory for paired Chromium screenshots.

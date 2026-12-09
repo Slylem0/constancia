@@ -351,7 +351,7 @@ test('001 AC-1: the configured email link is an alternative to the OTP', async (
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
   expect((await request).postDataJSON()).toMatchObject({
     email: witness.email,
-    callbackURL: `http://localhost:3100/join#i=${token}`,
+    callbackURL: new URL(`/join#i=${token}`, page.url()).href,
   })
   await expect(page.getByText('Check your email for the sign-in link. It may open in another browser.')).toBeVisible()
 })

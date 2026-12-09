@@ -4,15 +4,18 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
 import { LanguageSwitch } from '../i18n/language-switch'
-import { connect, type Api, type BackendConfig, type Decision, type Invitation, type Payment, type PaymentValues, type Profile, type Version, type WitnessLink } from '../lib/api'
+import { connect, type Api, type BackendConfig, type CertificateRow, type Decision, type Invitation, type Payment, type PaymentValues, type Profile, type Version, type WitnessLink } from '../lib/api'
 import { ProfileForm, SignIn } from './account'
+import { CertificateList, IssueCertificate } from './certificates'
 import { Button, Notice, ScreenTitle, type MessageKey } from './core-controls'
 import { PaymentDetail, PaymentForm, PaymentList } from './payments'
+import { todayIn } from './payment-values'
 import { InvitationScreen, InviteForm, Witnesses } from './witnesses'
 
 type Entry = 'home' | 'invite' | 'payment' | 'privacy'
 type Screen = 'loading' | 'signIn' | 'setupProfile' | 'myPayments' | 'myWitnesses' | 'inviteWitness'
   | 'invitation' | 'accepted' | 'recordPayment' | 'paymentDetails' | 'profile' | 'unavailable'
+  | 'myCertificates' | 'issueCertificate'
 
 const localeKey = 'constancia.locale'
 
@@ -35,6 +38,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
   const [links, setLinks] = useState<WitnessLink[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [payment, setPayment] = useState<Payment | null>(null)
+  const [certificates, setCertificates] = useState<CertificateRow[]>([])
   const [invitation, setInvitation] = useState<Invitation>()
   const [feedback, setFeedback] = useState<MessageKey>()
   const [error, setError] = useState<MessageKey>()
@@ -163,6 +167,11 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
     }
   }
 
+  function showCertificates() {
+    navigate('myCertificates')
+    void run(async () => setCertificates(await api().certificates()))
+  }
+
   async function loadPayment(id: string) {
     setPayment(await api().payment(id))
     setScreen('paymentDetails')
@@ -217,6 +226,8 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
             navigate('myWitnesses')
             void run(async () => setLinks(await api().links()))
           }}>{t.myWitnesses}</button>
+          <button disabled={busy} aria-current={screen === 'myCertificates' || screen === 'issueCertificate' ? 'page' : undefined}
+            onClick={showCertificates}>{t['certificate.title']}</button>
           <button disabled={busy} aria-current={screen === 'profile' ? 'page' : undefined} onClick={() => navigate('profile')}>{t.profile}</button>
         </nav>}
         {screen === 'signIn' && <SignIn t={t} api={api} run={run} busy={busy} entry={entry}
@@ -255,6 +266,20 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
             await api().leave(id)
             setLinks(current => current.map(link => link.id === id ? { ...link, status: 'inactive' } : link))
           }} />}
+        {profile && screen === 'myCertificates' && <CertificateList t={t} locale={locale} certificates={certificates}
+          busy={busy} run={run} issue={() => {
+            navigate('issueCertificate')
+            void run(async () => setLinks(await api().links()))
+          }} revoke={async id => {
+            await api().revokeCertificate(id)
+            setCertificates(await api().certificates())
+            setFeedback('certificate.revoked')
+          }} />}
+        {profile && screen === 'issueCertificate' && <IssueCertificate t={t} locale={locale} links={links} id={profile.user_id}
+          today={todayIn(profile.time_zone)} busy={busy} run={run}
+          prepare={selection => api().prepareCertificate(selection)}
+          issue={(selection, snapshot) => api().issueCertificate(selection, snapshot)}
+          done={showCertificates} />}
         {screen === 'inviteWitness' && <InviteForm t={t} run={run} busy={busy} invite={name => api().invite(name)} />}
         {profile && screen === 'recordPayment' && <PaymentForm t={t} profile={profile} links={links} payments={payments}
           run={run} busy={busy} save={async (link, values) => {
@@ -281,6 +306,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
             setLinks([])
             setPayments([])
             setPayment(null)
+            setCertificates([])
             setScreen('signIn')
           })}>{t.signOut}</Button>
         </footer>}

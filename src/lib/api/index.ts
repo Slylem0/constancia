@@ -1,5 +1,7 @@
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import type { Locale } from '../../i18n/catalogs'
+import type { Certificate } from '../verifier/certificate'
+import { canonicalize, fingerprint } from '../verifier/integrity'
 
 export type BackendConfig = { url: string; key: string; operator?: string }
 export type Profile = { user_id: string; name: string; locale: Locale; time_zone: string }
@@ -33,6 +35,20 @@ export type Payment = {
   payment_version: Version[]
 }
 export type Invitation = { worker_name: string; display_name: string; expires_at: string }
+export type Validity = 7 | 30 | 90
+export type CertificateSelection = { from: string; to: string; links: string[]; validity: Validity }
+export type CertificateStatus = 'active' | 'expired' | 'revoked' | 'withdrawn'
+export type CertificateRow = {
+  id: string
+  status: CertificateStatus
+  short_code: string
+  from_date: string
+  to_date: string
+  witnesses: Certificate['witnesses'] | null
+  expires_at: string
+  witness_withdrawal: boolean
+}
+export type IssuedCertificate = { id: string; token: string; expires_at: string; digest: string }
 
 const linkColumns = 'id,worker_id,witness_id,display_name,status,created_at,accepted_at,worker:profile!link_worker_id_fkey(name)'
 const paymentColumns = `id,link(${linkColumns}),payment_version(id,version_number:number,amount_minor,currency,payment_date:paid_on,method,author_id,created_at,hash,confirmation(signer_id,role,decision,created_at))`
@@ -48,6 +64,9 @@ const errorMessages = {
   decision_already_recorded: 'stalePayment',
   invalid_payment_date: 'invalidDate', invalid_amount: 'invalidAmount',
   invalid_currency: 'invalidPayment', invalid_method: 'invalidPayment',
+  no_confirmed_payments: 'verifier.noConfirmed', certificate_daily_limit: 'verifier.dailyLimit',
+  certificate_content_mismatch: 'certificate.changed', invalid_certificate_selection: 'certificate.invalidPeriod',
+  certificate_not_active: 'certificate.notActive',
   invalid_timezone: 'invalidZone', adult_required: 'ageRequired', consent_required: 'consentRequired',
   '42501': 'accessDenied',
 } as const
@@ -60,6 +79,10 @@ function unwrap<T>(result: { data: T | null; error: { code?: string; message: st
     throw new Error(reason ? errorMessages[reason] : result.error.status === 0 ? 'offline' : 'requestFailed')
   }
   return result.data as T
+}
+
+function selectionArgs({ from, to, links, validity }: CertificateSelection) {
+  return { from_date: from, to_date: to, link_ids: links, validity_days: validity }
 }
 
 export function createApi(client: ReturnType<typeof createClient>) {
@@ -136,6 +159,22 @@ export function createApi(client: ReturnType<typeof createClient>) {
     },
     async respond(version_id: string, seen_hash: string, decision: Decision) {
       unwrap(await client.rpc('respond_to_version', { version_id, seen_hash, decision }))
+    },
+    async prepareCertificate(selection: CertificateSelection): Promise<Certificate> {
+      return unwrap(await client.rpc('prepare_certificate', selectionArgs(selection))) as Certificate
+    },
+    async issueCertificate(selection: CertificateSelection, snapshot: Certificate): Promise<IssuedCertificate> {
+      const content = canonicalize(snapshot)
+      const digest = await fingerprint(content)
+      const issued = unwrap(await client.rpc('issue_certificate', { ...selectionArgs(selection), content, digest })) as
+        Omit<IssuedCertificate, 'digest'>
+      return { ...issued, digest }
+    },
+    async certificates(): Promise<CertificateRow[]> {
+      return unwrap(await client.rpc('list_certificates')) as CertificateRow[]
+    },
+    async revokeCertificate(id: string): Promise<string> {
+      return unwrap(await client.rpc('revoke_certificate', { id })) as string
     },
   }
 }
