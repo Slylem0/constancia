@@ -1,0 +1,18 @@
+{
+  "en": [
+    "verified income", "income proof", "proof of income", "income certificate",
+    "income certification", "official", "legal document", "valid before authorities",
+    "valid before banks", "employment certificate", "employer", "employee", "salary",
+    "wage", "certified", "guaranteed", "bank-verified", "identity verified",
+    "immutable", "tamper-proof", "leaves no trace", "this has no legal effect for you",
+    "hours worked", "shifts schedule", "patient"
+  ],
+  "es-CO": [
+    "ingresos verificados", "certificado de ingresos", "certificación de ingresos",
+    "documento oficial", "válido ante entidades", "con validez legal",
+    "certificado laboral", "certificación laboral", "empleador", "patrón", "salario",
+    "sueldo", "certificado por", "garantizado", "verificado por el banco",
+    "identidad verificada", "inmodificable", "imposible de alterar", "no deja rastro",
+    "no tiene ningún efecto legal para usted", "horas trabajadas", "horario", "paciente"
+  ]
+}

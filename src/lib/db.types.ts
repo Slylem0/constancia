@@ -13,33 +13,36 @@ export type Database = {
     Tables: {
       certificate: {
         Row: {
-          content: string
+          content: string | null
           digest: string
           expires_at: string
           id: string
           issued_at: string
           revoked_at: string | null
           token_hash: string
+          withdrawn_at: string | null
           worker_id: string
         }
         Insert: {
-          content: string
+          content?: string | null
           digest: string
           expires_at: string
           id?: string
           issued_at?: string
           revoked_at?: string | null
           token_hash: string
+          withdrawn_at?: string | null
           worker_id: string
         }
         Update: {
-          content?: string
+          content?: string | null
           digest?: string
           expires_at?: string
           id?: string
           issued_at?: string
           revoked_at?: string | null
           token_hash?: string
+          withdrawn_at?: string | null
           worker_id?: string
         }
         Relationships: []
@@ -98,6 +101,7 @@ export type Database = {
           last_hash: string
           last_seq: number
           status: string
+          witness_closed_at: string | null
           witness_id: string | null
           worker_id: string
         }
@@ -109,6 +113,7 @@ export type Database = {
           last_hash?: string
           last_seq?: number
           status?: string
+          witness_closed_at?: string | null
           witness_id?: string | null
           worker_id: string
         }
@@ -120,6 +125,7 @@ export type Database = {
           last_hash?: string
           last_seq?: number
           status?: string
+          witness_closed_at?: string | null
           witness_id?: string | null
           worker_id?: string
         }
@@ -234,6 +240,7 @@ export type Database = {
       }
       profile: {
         Row: {
+          certificate_closed_at: string | null
           created_at: string
           locale: string
           name: string
@@ -241,6 +248,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          certificate_closed_at?: string | null
           created_at?: string
           locale?: string
           name: string
@@ -248,6 +256,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          certificate_closed_at?: string | null
           created_at?: string
           locale?: string
           name?: string
@@ -315,6 +324,7 @@ export type Database = {
           time_zone?: string
         }
         Returns: {
+          certificate_closed_at: string | null
           created_at: string
           locale: string
           name: string
@@ -330,10 +340,23 @@ export type Database = {
       }
       heartbeat: { Args: never; Returns: string }
       invite_witness: { Args: { display_name: string }; Returns: string }
+      issue_certificate: {
+        Args: {
+          content: string
+          digest: string
+          from_date: string
+          link_ids: string[]
+          to_date: string
+          validity_days: number
+        }
+        Returns: Json
+      }
       leave_link: { Args: { link_id: string }; Returns: string }
+      list_certificates: { Args: never; Returns: Json }
       my_profile: {
         Args: never
         Returns: {
+          certificate_closed_at: string | null
           created_at: string
           locale: string
           name: string
@@ -346,6 +369,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      prepare_certificate: {
+        Args: {
+          from_date: string
+          link_ids: string[]
+          to_date: string
+          validity_days: number
+        }
+        Returns: Json
       }
       preview_invitation: {
         Args: { token: string }
@@ -370,9 +402,11 @@ export type Database = {
         Args: { decision: string; seen_hash: string; version_id: string }
         Returns: string
       }
+      revoke_certificate: { Args: { id: string }; Returns: string }
       update_profile: {
         Args: { locale: string; name: string; time_zone: string }
         Returns: {
+          certificate_closed_at: string | null
           created_at: string
           locale: string
           name: string
@@ -386,6 +420,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      verify_certificate: { Args: { token: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

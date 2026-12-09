@@ -1,0 +1,125 @@
+'use client'
+
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { catalogs, type Locale } from '../../i18n/catalogs'
+import { LanguageSwitch } from '../../i18n/language-switch'
+import { displayDate } from '../../lib/verifier/certificate'
+import { CertificateDetails } from '../../lib/verifier/certificate-details'
+import { matchesPaper, readToken, shortCode } from '../../lib/verifier/integrity'
+import { loadCertificate, type Verification } from '../../lib/verifier/load'
+import { verifierMessages } from '../../lib/verifier/messages'
+
+const localeKey = 'constancia.locale'
+
+function browserLocale(): Locale {
+  try {
+    const saved = localStorage.getItem(localeKey)
+    if (saved === 'en' || saved === 'es-CO') return saved
+  } catch {
+    // Browser language also works when storage is unavailable.
+  }
+  return /^es(?:-|$)/i.test(navigator.language) ? 'es-CO' : 'en'
+}
+
+function subscribeLocale(update: () => void) {
+  window.addEventListener('storage', update)
+  window.addEventListener('languagechange', update)
+  return () => {
+    window.removeEventListener('storage', update)
+    window.removeEventListener('languagechange', update)
+  }
+}
+
+function subscribeHash(update: () => void) {
+  window.addEventListener('hashchange', update)
+  return () => window.removeEventListener('hashchange', update)
+}
+
+export function Verifier({ endpoint, publishableKey }: { endpoint: string; publishableKey: string }) {
+  const preferredLocale = useSyncExternalStore(subscribeLocale, browserLocale, () => 'en' as const)
+  const [chosenLocale, setLocale] = useState<Locale>()
+  const locale = chosenLocale ?? preferredLocale
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => undefined)
+  const token = hash === undefined ? null : readToken(hash)
+
+  useEffect(() => {
+    document.documentElement.lang = locale
+    document.title = catalogs[locale].verifierTitle
+  }, [locale])
+
+  function changeLocale(language: Locale) {
+    setLocale(language)
+    try {
+      localStorage.setItem(localeKey, language)
+    } catch {
+      // The switch still works for the current page.
+    }
+  }
+
+  return (
+    <>
+      <header className="site-header">
+        <span className="wordmark">{catalogs[locale].brand}</span>
+        <LanguageSwitch locale={locale} onChange={changeLocale} />
+      </header>
+      <CertificateResult key={hash} token={token} pendingHydration={hash === undefined}
+        locale={locale} endpoint={endpoint} publishableKey={publishableKey} />
+    </>
+  )
+}
+
+function CertificateResult({ token, pendingHydration, locale, endpoint, publishableKey }: {
+  token: string | null
+  pendingHydration: boolean
+  locale: Locale
+  endpoint: string
+  publishableKey: string
+}) {
+  const t = verifierMessages(locale)
+  const [verification, setVerification] = useState<Verification>({
+    status: token || pendingHydration ? 'loading' : 'not_found',
+  })
+
+  useEffect(() => {
+    if (!token) return
+    const controller = new AbortController()
+    void loadCertificate(endpoint, publishableKey, token, controller.signal).then(outcome => {
+      if (!controller.signal.aborted) setVerification(outcome)
+    })
+    return () => controller.abort()
+  }, [endpoint, publishableKey, token])
+
+  return (
+    <main className="sheet verifier">
+      {verification.status === 'active' ? (
+        <>
+          <PaperCheck digest={verification.digest} locale={locale} />
+          <h1>{t('title')}</h1>
+          <CertificateDetails certificate={verification.certificate} locale={locale} />
+        </>
+      ) : (
+        <>
+          <h1>{catalogs[locale].verifierTitle}</h1>
+          <p role="status" className={verification.status === 'mismatch' ? 'verifier-seal verifier-mismatch' : undefined}>
+            {verification.status === 'mismatch' && <span aria-hidden="true">✕ </span>}
+            {t(verification.status, 'date' in verification ? { date: displayDate(verification.date, locale) } : {})}
+          </p>
+        </>
+      )}
+    </main>
+  )
+}
+
+function PaperCheck({ digest, locale }: { digest: string; locale: Locale }) {
+  const [code, setCode] = useState('')
+  const t = verifierMessages(locale)
+  return (
+    <section className="verifier-seal">
+      <p role="status"><span aria-hidden="true">✓ </span>{t('match', { code: shortCode(digest) })}</p>
+      <label htmlFor="paper-code">{t('paperCode')}</label>
+      <input id="paper-code" type="text" value={code} onChange={event => setCode(event.target.value)}
+        spellCheck={false} autoComplete="off" />
+      <div role="status">{code.trim() && t(matchesPaper(code, digest) ? 'paperMatch' : 'paperMismatch')}</div>
+    </section>
+  )
+}

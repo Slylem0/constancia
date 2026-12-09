@@ -1,0 +1,57 @@
+import type { Locale } from '../../i18n/catalogs'
+import { displayAmount, displayDate, type Certificate } from './certificate'
+import { verifierMessages } from './messages'
+
+export function CertificateDetails({ certificate, locale }: { certificate: Certificate; locale: Locale }) {
+  const t = verifierMessages(locale)
+  const date = (value: string) => displayDate(value, locale)
+  const count = (value: string) => new Intl.NumberFormat(locale).format(BigInt(value))
+
+  return (
+    <>
+      <p className="verifier-owner">{certificate.worker_name}</p>
+      <dl className="verifier-facts">
+        <div><dt>{t('period')}</dt><dd>{t('dateRange', { from: date(certificate.from_date), to: date(certificate.to_date) })}</dd></div>
+        <div><dt>{t('issued')}</dt><dd>{date(certificate.issued_on)}</dd></div>
+        <div><dt>{t('expires')}</dt><dd>{date(certificate.expires_on)}</dd></div>
+        <div><dt>{t('declared')}</dt><dd>{count(certificate.declared_count)}</dd></div>
+        <div><dt>{t('disputed')}</dt><dd>{count(certificate.disputed_count)}</dd></div>
+      </dl>
+      <section className="verifier-explanation">
+        <h2>{t('meansTitle')}</h2>
+        <p>{t('means', { worker: certificate.worker_name })}</p>
+        <h2>{t('limitsTitle')}</h2>
+        <p>{t('limits')}</p>
+      </section>
+      <table className="verifier-months">
+        <caption>{t('months')}</caption>
+        <thead><tr><th scope="col">{t('month')}</th><th scope="col">{t('confirmed')}</th><th scope="col">{t('totals')}</th></tr></thead>
+        <tbody>
+          {certificate.months.map(month => (
+            <tr key={month.month}>
+              <th scope="row">{displayDate(month.month, locale, true)}</th>
+              <td>{count(month.confirmed_count)}</td>
+              <td>{Object.keys(month.totals_minor).length === 0 ? t('noTotal') : Object.entries(month.totals_minor).map(([currency, amount]) =>
+                <div key={currency}>{displayAmount(amount, currency, locale)}</div>,
+              )}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <section className="verifier-witnesses">
+        <h2>{t('witnesses', { count: count(certificate.witness_count) })}</h2>
+        <ul>
+          {certificate.witnesses.map((witness, index) => (
+            <li key={index}>
+              {'closed_on' in witness ? t('formerWitness', { date: date(witness.closed_on) }) : <>
+                <strong>{witness.display_name}</strong>
+                <div>{t('signedUp', { date: date(witness.signed_up_on) })}</div>
+                {witness.new_account === 'true' && <div>{t('newAccount')}</div>}
+              </>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  )
+}

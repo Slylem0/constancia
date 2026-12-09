@@ -1,0 +1,66 @@
+.document {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-paper);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.document h1 {
+  font: 600 var(--text-xl)/1.2 var(--font-display);
+}
+
+.document dt,
+.document caption {
+  font-weight: 700;
+}
+
+.document dd {
+  margin-inline-start: 0;
+}
+
+.document table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.document td,
+.document th {
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: top;
+}
+
+.verification {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
+  border-top: 1px solid var(--rule);
+  break-inside: avoid;
+}
+
+.verification div {
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.verification code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .document {
+    border: 0;
+    padding: 0;
+  }
+
+  .document tr,
+  .document li {
+    break-inside: avoid;
+  }
+}

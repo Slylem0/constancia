@@ -1,0 +1,105 @@
+.verifier {
+  padding: clamp(var(--space-4), 4vw, var(--space-6));
+  overflow-wrap: anywhere;
+  margin-block-end: var(--space-8);
+}
+
+.verifier h1 {
+  font-size: clamp(var(--text-xl), 5vw, var(--text-2xl));
+}
+
+.verifier h2,
+.verifier-months caption {
+  font: 600 var(--text-l)/1.2 var(--font-display);
+}
+
+.verifier-seal {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4);
+  color: var(--confirmed);
+  background: var(--confirmed-bg);
+  border-inline-start: var(--space-2) solid currentColor;
+}
+
+.verifier-seal p {
+  color: inherit;
+  font-weight: 700;
+  margin: 0 0 var(--space-3);
+}
+
+.verifier-mismatch {
+  color: var(--mismatch);
+  background: var(--mismatch-bg);
+  margin-block-start: var(--space-4);
+}
+
+.verifier-seal label {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-s);
+}
+
+.verifier-seal input {
+  width: min(100%, 22ch);
+  min-height: var(--tap-min);
+  margin-block: var(--space-1);
+  padding: var(--space-2);
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--sheet);
+  font: var(--text-s) monospace;
+}
+
+.verifier-owner {
+  font: 600 var(--text-xl)/1.15 var(--font-display);
+  color: var(--ink);
+}
+
+.verifier-facts {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.verifier-facts dt {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.verifier-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.verifier-facts div:first-child {
+  grid-column: 1 / -1;
+}
+
+.verifier-explanation {
+  border-block: 1px solid var(--rule);
+  margin-block: var(--space-5);
+}
+
+.verifier-months {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.verifier-months caption {
+  text-align: start;
+  padding-block-end: var(--space-2);
+}
+
+.verifier-months th,
+.verifier-months td {
+  text-align: start;
+  vertical-align: top;
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--rule);
+}
+
+.verifier-witnesses li {
+  margin-block: var(--space-3);
+}

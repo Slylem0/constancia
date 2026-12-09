@@ -102,3 +102,55 @@ arguments and missing grants. Refresh the current payment on `payment_changed`.
   with `status` (`intact` or `broken`), `seq` (number checked or first broken sequence),
   and `invalid_confirmations` (array of confirmation UUIDs whose hashes failed verification).
   An unknown link raises `P0002`.
+
+## Certificates and public verification
+
+| RPC | Parameters | Success | Who may call |
+|---|---|---|---|
+| `prepare_certificate` | `from_date: date`, `to_date: date`, `link_ids: uuid[]`, `validity_days: 7 \| 30 \| 90` | Snapshot object | Signed-in owner of the selected witness links |
+| `issue_certificate` | Same selection, plus `content: string`, `digest: string` | `{ id, token, expires_at }` | Same as prepare |
+| `list_certificates` | None | Array of the caller's certificates with `id`, `status`, `short_code`, `from_date`, `to_date`, `witnesses`, `expires_at` and `witness_withdrawal` | Signed-in owner |
+| `revoke_certificate` | `id: uuid` | Server timestamp. An identical retry returns the original timestamp | Signed-in owner of the certificate |
+| `verify_certificate` | `token: string` | Public response object described below | Anonymous client with the publishable key |
+
+The period uses inclusive dates and covers at most 12 calendar month buckets. The selected
+links determine the current, non-superseded versions counted in the snapshot. Months include
+`month` (`YYYY-MM`), `confirmed_count` and `totals_minor` keyed by ISO currency. The snapshot
+also includes `worker_name`, `from_date`, `to_date`, `issued_on`, `expires_on`, `declared_count`,
+`disputed_count`, `witness_count` and `witnesses`. Each distinct witness who confirmed a payment
+has `display_name`, `signed_up_on` and `new_account` (`"true"` or `"false"`), or only `closed_on`
+for a closed account. Dates are ISO calendar dates and the server derives issue, expiry and
+account dates in UTC. The exact expiry instant is also returned on issue. Counts and minor
+unit totals are decimal strings.
+
+Use a 30-day initial selection. Pass the prepared object to `canonicalize` and then
+`fingerprint` from `src/lib/verifier/integrity.ts`. Send the exact JCS text and its lowercase
+SHA-256 digest to `issue_certificate`. The server independently recomputes both. If issuance
+reports a mismatch, fetch a fresh snapshot for the worker to review. Ledger changes and the
+UTC date boundary can invalidate a prepared snapshot. The limit is five successful issues
+per worker per Bogotá calendar day.
+
+Keep the token in memory on the issue screen. With the prepared snapshot and issue response,
+`PrintableCertificate` renders the bilingual print view, the full fingerprint, paper code, QR,
+link and sharing notice. The link is an absolute URL with path and fragment `/v#t=<token>`.
+The server retains a SHA-256 token hash. Lists and reads do not return the token.
+
+`verify_certificate` accepts the token in the POST body through the Data API. Active responses
+contain `{ status: "active", content, digest, chain_intact }`. Other responses are
+`{ status: "not_found" }` or `{ status: "expired" | "revoked" | "withdrawn", date }`.
+Malformed and unknown tokens receive the same response. `content` is canonical JSON **text**.
+Send the public call without a session, even if the visitor has another tab signed in.
+
+For spec 009, call `private.withdraw_account_certificates(account_id)` in the account deletion
+transaction before anonymizing profiles or links. The hook purges names and payment aggregates
+from affected snapshots, marks active certificates as withdrawn, and records the witness
+closure date for future snapshots. Revoked and expired certificates retain their status. A
+list row retains its period and code after purge, and `witness_withdrawal` signals the owner
+banner. Spec 009 owns account deletion and related letter cleanup. Spec 008 can include the
+versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary checks.
+
+| Code | Messages |
+|---|---|
+| `42501` | `sign_in_required`, `profile_required`, `owned_witness_link_required`, `owned_certificate_required` |
+| `22023` | `invalid_certificate_selection`, `certificate_worker_name_required`, `no_confirmed_payments`, `certificate_content_mismatch`, `certificate_not_active` |
+| `PT429` | `certificate_daily_limit` |
