@@ -1,9 +1,9 @@
 ---
 id: 007
-titulo: AI-assisted reading of a payment screenshot (after the core)
-estado: borrador   # borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: AI-assisted reading of a payment screenshot (after the core)
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # AI-assisted reading of a payment screenshot (after the core)

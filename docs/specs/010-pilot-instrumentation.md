@@ -1,9 +1,9 @@
 ---
 id: 010
-titulo: Pilot instrumentation (metrics query, confirmation-opened event, demo accounts)
-estado: borrador   # draft. borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: Pilot instrumentation (metrics query, confirmation-opened event, demo accounts)
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # Pilot instrumentation (metrics query, confirmation-opened event, demo accounts)

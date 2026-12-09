@@ -1,9 +1,9 @@
 ---
 id: 006
-titulo: Public verifier view
-estado: borrador   # borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: Public verifier view
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # Public verifier view
@@ -22,7 +22,7 @@ understand what the certificate backs and, above all, **what it doesn't**, and b
 that the paper he was given matches what the system says.
 
 ## User and moment of use
-Mr. Ramírez scans the QR with his phone camera while Marisol waits at the apartment door.
+Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartment door.
 
 ## Scope
 - Includes:

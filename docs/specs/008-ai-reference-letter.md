@@ -1,9 +1,9 @@
 ---
 id: 008
-titulo: AI reference letter generated from an issued certificate
-estado: borrador   # draft. borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: AI reference letter generated from an issued certificate
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # AI reference letter generated from an issued certificate
@@ -96,10 +96,9 @@ on WhatsApp or prints it together with the certificate link or QR.
   - it does not match the schema (`subject` ≤ 120 chars, 2–4 `paragraphs` of ≤ 600 chars each,
     `closing` ≤ 200 chars);
   - it contains any Unicode decimal digit (`/\p{Nd}/u`);
-  - it contains a number word from the versioned list `src/lib/letter/number-words.json` (English
-    and Spanish cardinals zero/cero to twenty/veinte, the tens, hundred/cien(to),
-    thousand/mil, million/millón, dozen/docena), matched as whole words, case- and
-    accent-insensitive;
+  - it contains a number word from the versioned list `src/lib/letter/number-words.json` (cardinals in English
+    and es-CO, including zero/cero to twenty/veinte, the tens, hundred/cien(to), thousand/mil,
+    million/millón, dozen/docena), matched as whole words, case- and accent-insensitive;
   - it contains a term from the versioned list `src/lib/letter/forbidden-terms.json`, matched as
     whole words or word stems, case- and accent-insensitive, which includes at least
     (**extended in rev. 4**, risks.md R12 and §2):
@@ -214,7 +213,7 @@ only sees language, purpose and two booleans (AC-12), the input space is small a
 2 languages × 4 purposes × 2 values of `single_witness` × 2 values of
 `has_unconfirmed_or_disputed` = **32 cases**. Each case is paired with a synthetic certificate
 for rendering, including edge cases: 1 month with 1 payment; 12 months with 3 witnesses; long
-names with accents (`María José Gutiérrez-Ñáñez`); two currencies; a witness name that is a
+names with accents (es-CO: "María José Gutiérrez-Ñáñez"); two currencies; a witness name that is a
 prompt-injection string (AC-12).
 
 **Runs:** each case 3 times against the real model (on demand, AWS credentials required):
@@ -274,8 +273,8 @@ model id referenced in code have no committed results file that meets the pass b
 
 ## How it is demonstrated
 Video scene 1:25–1:50: after issuing the certificate, Marisol taps "Write a letter", chooses
-"Rent" and Spanish, reads the draft, taps "La leí y está bien" and sends it on WhatsApp with the
-QR. A 3-second overlay: "AI writes the words. Code inserts every number." In scene 2:20–2:45 the
+"Rent" and Spanish, reads the draft, taps the es-CO button "La leí y está bien" and sends it on
+WhatsApp with the QR. A 3-second overlay: "AI writes the words. Code inserts every number." In scene 2:20–2:45 the
 diagram shows "Bedrock writes words, never numbers". At the public URL, the README links the demo
 certificate and its two exported demo letters (en and es-CO), whose short code matches the
 certificate; the eval results file for the current prompt is linked as evidence.

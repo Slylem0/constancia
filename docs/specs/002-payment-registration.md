@@ -1,9 +1,9 @@
 ---
 id: 002
-titulo: Payment recorded as an immutable version
-estado: borrador   # borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: Payment recorded as an immutable version
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # Payment recorded as an immutable version
@@ -51,7 +51,7 @@ It must take under 30 seconds, one-handed.
   she records a payment with a valid witness, amount, currency, date and method, then a payment and
   its version 1 are created.
   The worker is the version's author, and that authorship counts as her confirmation. The payment
-  status is `declarado` (shown as "Declared" / "Declarado").
+  status is `declarado` (shown as "Declared" in English and "Declarado" in es-CO).
 - **AC-2:** Given the form, when the amount is ≤ 0, not numeric, or above its currency's cap
   (20,000,000 for COP, CLP and ARS; 100,000 for PEN, MXN and USD, in whole currency units), then
   it is rejected with a field message and nothing is created. For COP the amount is entered and
@@ -59,7 +59,7 @@ It must take under 30 seconds, one-handed.
   integers in the ISO 4217 minor unit.
 - **AC-3:** Given a worker whose profile time zone is `America/Bogota`, when she records a payment
   dated after "today" computed from server time in that zone, then it is rejected. A payment
-  dated today in Bogotá is accepted even if it is already the next day in UTC.
+  dated today in Bogota is accepted even if it is already the next day in UTC.
 - **AC-4:** Given the form, when the currency is not in the allowed list (COP, PEN, MXN, CLP, ARS,
   USD), then it is rejected. The default currency is COP.
 - **AC-5:** Given the form, when the method is not one of `efectivo`, `billetera`, `transferencia`

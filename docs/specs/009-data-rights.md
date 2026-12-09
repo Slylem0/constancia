@@ -1,9 +1,9 @@
 ---
 id: 009
-titulo: Data rights (delete my account, download my data, rights requests)
-estado: borrador   # draft. borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: Data rights (delete my account, download my data, rights requests)
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # Data rights (delete my account, download my data, rights requests)

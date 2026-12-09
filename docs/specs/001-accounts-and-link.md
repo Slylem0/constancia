@@ -1,9 +1,9 @@
 ---
 id: 001
-titulo: Accounts and worker–witness link
-estado: borrador   # borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: Accounts and worker–witness link
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # Accounts and worker–witness link
@@ -25,7 +25,7 @@ worthless (critique A1 in `r3-pm.md`). Each witness needs their own account and 
 with the worker.
 
 ## User and moment of use
-- **Worker** (Marisol, a caregiver in Bogotá paid per shift by three households; the same applies
+- **Worker** (Marisol, a caregiver in Bogota paid per shift by three households; the same applies
   to any trade with recurring clients): creates her account on day one and sends a WhatsApp
   invitation to each household that pays her.
 - **Witness** (Mrs. Patricia, who pays Marisol's Tuesday shifts): opens the invitation in
@@ -43,7 +43,7 @@ with the worker.
   - the witness leaving a link.
 - Excludes:
   - passwords or passkeys in production;
-  - legal identity verification (cédula) and age verification (age is self-declared, AC-17);
+  - legal identity verification (Colombian national ID card) and age verification (age is self-declared, AC-17);
   - automatic SMS or WhatsApp (the worker shares the link);
   - invitation emails sent by the app;
   - account recovery beyond what the auth provider offers.
@@ -127,8 +127,8 @@ with the worker.
   only for people 18 or older." (es-CO: "Constancia es solo para personas de 18 años o más.").
 - **AC-18 (new, rev. 4):** Given the invitation form, when the display name is empty, longer than
   40 characters, or contains any digit or the character `@`, then it is rejected with the AC-4
-  helper text as the field message and no invitation is created. "Doña Patricia" and "Sr. Luis"
-  are accepted.
+  helper text as the field message and no invitation is created. The es-CO examples
+  "Doña Patricia" and "Sr. Luis" are accepted.
 - **AC-19 (new, rev. 4):** Given an invitation that expired without being accepted, when 30 days
   have passed since its expiry, then a scheduled job deletes the invitation row, including the
   display name the worker typed, so no witness name typed without the witness's authorization is

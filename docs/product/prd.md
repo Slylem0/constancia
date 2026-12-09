@@ -38,7 +38,7 @@ care apps are a saturated theme in the Builder Center; see section 9).
 
 ## 2. Problem
 
-Marisol is a caregiver in Bogotá. For 6 years she has looked after elderly people in three
+Marisol is a caregiver in Bogota. For 6 years she has looked after elderly people in three
 different households, one or two 12-hour shifts a week in each, paid by a relative of the person
 she cares for. She earns $110,000 (COP) per shift, sometimes in cash, sometimes by Nequi. When she
 tries to rent an apartment, the landlord asks for an employment letter and the last three months
@@ -47,7 +47,7 @@ have, pays several months in advance, or loses the apartment.
 
 - In Colombia, **54.5 %** of employed people were informal in July–September 2026 (DANE, GEIH,
   technical bulletin of 13 Nov 2026). Business press put the number of informal workers above
-  13 million (La República, DANE data for March–May 2026).
+  13 million (La Republica, DANE data for March–May 2026).
 - Paid domestic work, where caregivers hired directly by households are usually classified
   [INFERENCE: to verify against GEIH occupational codes], employs about **739,181 people, 94.8 %
   women**, and **86.8 % work under a verbal agreement**, with no written contract (UGPP, using the
@@ -84,9 +84,9 @@ her.
 
 | Persona | Who | Wants | Fears |
 |---|---|---|---|
-| **Worker (owner)** | Marisol, 47, Bogotá. Caregiver for elderly people in 3 households, paid per shift. Low-end Android; uses WhatsApp and Nequi. Does not use email daily. Prefers Spanish. | Prove months of steady income without depending on someone "writing her a letter" | Upsetting the families who pay her; exposing how much she earns to anyone |
+| **Worker (owner)** | Marisol, 47, Bogota. Caregiver for elderly people in 3 households, paid per shift. Low-end Android; uses WhatsApp and Nequi. Does not use email daily. Prefers Spanish. | Prove months of steady income without depending on someone "writing her a letter" | Upsetting the families who pay her; exposing how much she earns to anyone |
 | **Witness (payer)** | Mrs. Patricia, daughter of the man Marisol looks after on Tuesdays; she pays each shift. In other trades, the regular client. | Help without signing a contract. **Keep her own record of what she paid** | Leaving a trace of an employment relationship without social security contributions (in Colombia, households that hire by the day must contribute for those days; Decreto 2616 de 2013). We do not hide that the record exists (spec 001 AC-8; risk R1 in §10) |
-| **Verifier (landlord)** | Mr. Ramírez rents out an apartment in Kennedy and asks for proof of income. | Know in 1 minute whether income is steady and who backs it | A forged document; wasting time |
+| **Verifier (landlord)** | Mr. Ramirez rents out an apartment in Kennedy and asks for proof of income. | Know in 1 minute whether income is steady and who backs it | A forged document; wasting time |
 
 **Pilot user (to be confirmed).** The first real user is a caregiver in Colombia with several
 client households. Her details are not recorded in this repo. The protocol is the same for any
@@ -195,7 +195,7 @@ certificate says.
 - Hours worked, shift schedules or tasks: besides being care data, they are evidence of
   subordination (risks.md R1).
 - Moving money, charging, or integrating with Nequi, Daviplata, Bancolombia or other banks.
-- Legal identity verification (cédula, biometrics) or legal validity of the certificate.
+- Legal identity verification (Colombian national ID card, biometrics) or legal validity of the certificate.
 - Credit scores, "scores" or averages that look like a financial report.
 - A payment model for verifiers (described in the article as a hypothesis, not built).
 - Push, SMS or automatic WhatsApp notifications: the worker shares links from her own WhatsApp.

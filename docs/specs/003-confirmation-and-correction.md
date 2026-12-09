@@ -1,9 +1,9 @@
 ---
 id: 003
-titulo: Confirmation, rejection and correction by the witness
-estado: borrador   # borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: Confirmation, rejection and correction by the witness
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # Confirmation, rejection and correction by the witness

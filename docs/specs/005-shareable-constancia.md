@@ -1,9 +1,9 @@
 ---
 id: 005
-titulo: Shareable certificate with selective disclosure and expiry
-estado: borrador   # borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: 2026-12-07
+title: Shareable certificate with selective disclosure and expiry
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: 2026-12-07
 ---
 
 # Shareable certificate with selective disclosure and expiry
@@ -113,9 +113,9 @@ Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certi
   them, and the validity selector defaults to 30 days.
 - **AC-19 (new, rev. 4) Title:** Given the printable version and the verifier page, when shown,
   then the document title is "Constancia: payments confirmed by both parties" (es-CO: "Constancia
-  de pagos confirmados por ambas partes"). Neither catalogue contains "Certificado de ingresos",
-  "Certificación laboral", "income certificate" or "employment certificate" except inside the
-  "What it doesn't mean" sentence of spec 006 AC-2 (test over the catalogues).
+  de pagos confirmados por ambas partes"). Neither catalogue contains the es-CO strings "Certificado de ingresos" or
+  "Certificación laboral", or the English strings "income certificate" or "employment certificate",
+  except inside the "What it doesn't mean" sentence of spec 006 AC-2 (test over the catalogues).
 
 ## Design and technical notes
 - The certificate is an immutable row (spec 004, AC-1 and AC-2) with the frozen content and its
