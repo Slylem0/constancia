@@ -8,7 +8,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --project unit",
-    "db:reset": "aws amplifygen3 local reset --yes --seed",
+    "db:reset": "node scripts/db-reset.mjs",
     "db:lint": "aws amplifygen3 local db lint --schema public,private --fail-on error",
     "db:types": "aws amplifygen3 local gen-types --output-file src/lib/db.types.ts",
     "test:db": "vitest run --project db",

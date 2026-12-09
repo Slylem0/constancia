@@ -16,12 +16,16 @@ test('application security-definer routines have a fixed empty search_path', () 
   expect(routines).toEqual(routines.filter((routine: { fixed: string }) => routine.fixed === 't'))
 })
 
-test('heartbeat is the only anonymous application RPC', () => {
+test('heartbeat and verify_certificate are the only anonymous application RPCs', () => {
   expect(query(`select n.nspname, p.proname
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'private')
       and has_function_privilege('anon', p.oid, 'EXECUTE')`))
-    .toEqual([{ nspname: 'public', proname: 'heartbeat' }])
+    .toEqual([
+      { nspname: 'public', proname: 'heartbeat' },
+      // Spec 006: the static verifier reads certificate aggregates without a session.
+      { nspname: 'public', proname: 'verify_certificate' },
+    ])
 })
 
 test('application roles cannot directly change ledger state or write into application schemas', () => {
