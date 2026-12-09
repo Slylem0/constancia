@@ -25,3 +25,4 @@ Topics are listed in order. Record the decision and link to its ADR or spec.
   (007, after the core). The AWS account spike is authorized.
 - 2026-12-07 — Pilot participant works as a caregiver in Colombia. Elder care is a saturated
   category in Builder Center. Constancia addresses the caregiver's **income**.
+- 2026-12-09 — ADR-003 accepted (two-step account deletion). Pablo approved: deploy `main` + run the demo seed in production, spec 011 (public landing), enabling Bedrock Nova Lite with AWS Budget alerts at USD 1 and 5, and keeping the new-witness flag after witness deletion (`witness_was_new`).

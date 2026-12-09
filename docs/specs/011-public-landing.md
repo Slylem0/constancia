@@ -1,7 +1,7 @@
 ---
 id: 011
 title: Public landing with a sample certificate
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: orchestrator (from the 2026-12-09 mock judging)
 date: 2026-12-09
 ---
