@@ -1,6 +1,6 @@
 # Public demo certificate
 
-Judge link: `<DEMO_CERTIFICATE_URL>`
+Judge link: <https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ>
 
 After the production migration is deployed, export `DEMO_WORKER_EMAIL`,
 `DEMO_WITNESS_ALBA_EMAIL` and `DEMO_WITNESS_LUZ_EMAIL` as three dedicated,
