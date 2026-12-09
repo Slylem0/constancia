@@ -1,0 +1,148 @@
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+import type { Locale } from '../../i18n/catalogs'
+
+export type BackendConfig = { url: string; key: string; operator?: string }
+export type Profile = { user_id: string; name: string; locale: Locale; time_zone: string }
+export type WitnessLink = {
+  id: string
+  worker_id: string
+  witness_id: string | null
+  display_name: string
+  status: 'invited' | 'active' | 'inactive'
+  created_at: string
+  accepted_at: string | null
+  worker?: { name: string } | null
+}
+export type Currency = 'COP' | 'PEN' | 'MXN' | 'CLP' | 'ARS' | 'USD'
+export type Method = 'cash' | 'wallet' | 'transfer' | 'other'
+export type PaymentValues = { amount_minor: number; currency: Currency; date: string; method: Method }
+export type Decision = 'confirm' | 'unrecognized'
+export type Confirmation = { signer_id: string; role: 'worker' | 'witness'; decision: Decision; created_at: string }
+export type Version = Omit<PaymentValues, 'date'> & {
+  id: string
+  version_number: number
+  payment_date: string
+  author_id: string
+  created_at: string
+  hash: string
+  confirmation: Confirmation[]
+}
+export type Payment = {
+  id: string
+  link: WitnessLink
+  payment_version: Version[]
+}
+export type Invitation = { worker_name: string; display_name: string; expires_at: string }
+
+const linkColumns = 'id,worker_id,witness_id,display_name,status,created_at,accepted_at,worker:profile!link_worker_id_fkey(name)'
+const paymentColumns = `id,link(${linkColumns}),payment_version(id,version_number:number,amount_minor,currency,payment_date:paid_on,method,author_id,created_at,hash,confirmation(signer_id,role,decision,created_at))`
+export const noticeVersion = '0.1-draft'
+
+const errorMessages = {
+  INVALID_OTP: 'invalidCode', OTP_EXPIRED: 'invalidCode', TOO_MANY_ATTEMPTS: 'invalidCode',
+  self_witness: 'selfWitness', invalid_invitation: 'invalidInvite',
+  invitation_daily_limit: 'inviteLimit', invitation_link_limit: 'inviteLinkLimit',
+  invalid_witness_name: 'witnessHint', payment_daily_limit: 'paymentLimit',
+  active_worker_link_required: 'inactiveLink', active_party_link_required: 'inactiveLink',
+  active_witness_link_required: 'inactiveLink', payment_changed: 'stalePayment',
+  decision_already_recorded: 'stalePayment',
+  invalid_payment_date: 'invalidDate', invalid_amount: 'invalidAmount',
+  invalid_currency: 'invalidPayment', invalid_method: 'invalidPayment',
+  invalid_timezone: 'invalidZone', adult_required: 'ageRequired', consent_required: 'consentRequired',
+  '42501': 'accessDenied',
+} as const
+
+function unwrap<T>(result: { data: T | null; error: { code?: string; message: string; status?: number } | null }): T {
+  if (result.error) {
+    const reason = [result.error.message, result.error.code].find(value =>
+      value && Object.hasOwn(errorMessages, value),
+    ) as keyof typeof errorMessages | undefined
+    throw new Error(reason ? errorMessages[reason] : result.error.status === 0 ? 'offline' : 'requestFailed')
+  }
+  return result.data as T
+}
+
+export function createApi(client: ReturnType<typeof createClient>) {
+  return {
+    async session() {
+      return unwrap(await client.auth.getSession())?.session?.user ?? null
+    },
+    async sendCode(email: string) {
+      unwrap(await client.auth.emailOtp.sendVerificationOtp({ email }))
+    },
+    async signIn(email: string, code: string) {
+      const result = unwrap(await client.auth.signIn.emailOtp({ email, otp: code }))
+      if (!result.session) throw new Error('invalidCode')
+    },
+    async supportsMagicLink() {
+      const { data } = await client.auth.getMethods()
+      return data?.magicLink === true
+    },
+    async sendMagicLink(email: string, callbackURL: string) {
+      unwrap(await client.auth.signIn.magicLink({ email, callbackURL }))
+    },
+    async signOut() {
+      unwrap({ data: null, ...await client.auth.signOut() })
+    },
+    async profile(): Promise<Profile | null> {
+      const rows = unwrap(await client.rpc('my_profile')) as Profile[]
+      return rows[0] ?? null
+    },
+    async createProfile(name: string, locale: Locale, time_zone: string) {
+      unwrap(await client.rpc('create_profile', {
+        name, locale, time_zone, notice_version: noticeVersion, data_consent: true, is_adult: true,
+      }))
+    },
+    async preferences(profile: Profile) {
+      unwrap(await client.rpc('update_profile', {
+        name: profile.name, locale: profile.locale, time_zone: profile.time_zone,
+      }))
+    },
+    async links(): Promise<WitnessLink[]> {
+      return unwrap(await client.from('link').select(linkColumns)
+        .order('created_at', { ascending: false }).overrideTypes<WitnessLink[], { merge: false }>())
+    },
+    async invite(display_name: string): Promise<string> {
+      return unwrap(await client.rpc('invite_witness', { display_name }))
+    },
+    async invitation(token: string): Promise<Invitation> {
+      const rows = unwrap(await client.rpc('preview_invitation', { token })) as Invitation[]
+      if (!rows[0]) throw new Error('invalidInvite')
+      return rows[0]
+    },
+    async accept(token: string) {
+      unwrap(await client.rpc('accept_invitation', { token, notice_version: noticeVersion }))
+    },
+    async leave(link_id: string) {
+      unwrap(await client.rpc('leave_link', { link_id }))
+    },
+    async payments(worker: string): Promise<Payment[]> {
+      return unwrap(await client.from('payment').select(paymentColumns)
+        .eq('link.worker_id', worker).not('link', 'is', null)
+        .order('number', { referencedTable: 'payment_version', ascending: false })
+        .limit(1, { referencedTable: 'payment_version' })
+        .overrideTypes<Payment[], { merge: false }>())
+    },
+    async payment(id: string): Promise<Payment | null> {
+      return unwrap(await client.from('payment').select(paymentColumns).eq('id', id)
+        .order('number', { referencedTable: 'payment_version', ascending: false })
+        .maybeSingle().overrideTypes<Payment | null, { merge: false }>())
+    },
+    async record(link_id: string, { date, ...values }: PaymentValues): Promise<string> {
+      return unwrap(await client.rpc('record_payment', { link_id, ...values, paid_on: date, origin: 'manual' }))
+    },
+    async correct(payment_id: string, current_hash: string, { date, ...values }: PaymentValues) {
+      unwrap(await client.rpc('correct_payment', { payment_id, current_hash, ...values, paid_on: date }))
+    },
+    async respond(version_id: string, seen_hash: string, decision: Decision) {
+      unwrap(await client.rpc('respond_to_version', { version_id, seen_hash, decision }))
+    },
+  }
+}
+
+export type Api = ReturnType<typeof createApi>
+
+export function connect(config: BackendConfig, locale: Locale): Api {
+  if (!config.url || !config.key) throw new Error('backendUnavailable')
+  return createApi(createClient(config.url, config.key, { auth: { locale: locale === 'es-CO' ? 'es' : 'en' } }))
+}

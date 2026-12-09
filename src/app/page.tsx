@@ -1,5 +1,5 @@
-import { Placeholder } from './placeholder'
+import { CoreEntry } from './core-entry'
 
 export default function Home() {
-  return <Placeholder page="home" />
+  return <CoreEntry entry="home" />
 }

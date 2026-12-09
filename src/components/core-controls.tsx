@@ -1,0 +1,55 @@
+'use client'
+
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { catalogs, type Locale } from '../i18n/catalogs'
+
+export type Messages = typeof catalogs.en
+export type MessageKey = keyof Messages
+export type Task = (action: () => Promise<void>) => Promise<void>
+
+export function interpolate(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (token, name: string) => String(values[name] ?? token))
+}
+
+export function Button({ secondary, className, ...props }: ComponentProps<'button'> & { secondary?: boolean }) {
+  return <button className={`action ${secondary ? 'secondary' : ''} ${className ?? ''}`} type="button" {...props} />
+}
+
+export function Field({ label, ...props }: ComponentProps<'input'> & { label: string }) {
+  return <label className="field">{label}<input {...props} /></label>
+}
+
+export function Notice({ children, error = false }: { children: string; error?: boolean }) {
+  return <p className={error ? 'notice error' : 'notice'} role={error ? 'alert' : 'status'}>{children}</p>
+}
+
+export function ScreenTitle({ children }: { children: string }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus() }, [children])
+  return <h2 tabIndex={-1} ref={heading}>{children}</h2>
+}
+
+export function PrivacyLink({ t, locale }: { t: Messages; locale: Locale }) {
+  return <a className="page-link" href={`/privacy?lang=${locale}`} target="_blank" rel="noreferrer">{t.privacy}</a>
+}
+
+export function ShareLink({ path, t, invitation = false }: { path: string; t: Messages; invitation?: boolean }) {
+  const [feedback, setFeedback] = useState<MessageKey>()
+  const url = new URL(path, window.location.origin).href
+  const text = interpolate(invitation ? t.inviteShare : t.paymentShare, { url })
+  return <div className="share">
+    <a className="action" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+      {invitation ? t.shareWhatsApp : t.askConfirmation}
+    </a>
+    <Field label={t.shareLink} readOnly value={url} onFocus={event => event.currentTarget.select()} />
+    <Button secondary onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(url)
+        setFeedback('copied')
+      } catch {
+        setFeedback('copyFailed')
+      }
+    }}>{t.copyLink}</Button>
+    {feedback && <Notice>{t[feedback]}</Notice>}
+  </div>
+}

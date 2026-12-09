@@ -57,7 +57,7 @@ Gen 3 capabilities supported by this ADR (primary sources):
 
 ## Decision
 
-1. **Frontend.** Next.js ≥ 16.2 (App Router, strict TypeScript) on Amplify Gen 3, us-east-1. Serve the landing page, `/v` (verifier), and `/unirse` statically. The private area uses client components with the SDK. Use SSR in **one route handler**, `/api/carta` (Bedrock). (A1 + B2)
+1. **Frontend.** Next.js ≥ 16.2 (App Router, strict TypeScript) on Amplify Gen 3, us-east-1. Serve the landing page, `/v` (verifier), and `/join` statically. The private area uses client components with the SDK. Use SSR in **one route handler**, `/api/carta` (Bedrock). (A1 + B2)
 2. **Data:** Postgres with tables `perfil`, `vinculo`, `private.invitacion`, `pago`, `version_pago`, `confirmacion`, `constancia` and `private.uso_cuota`, plus view `estado_pago` (`security_invoker`). Derive states at read time. Full schema in `docs/architecture.md` §3.
 3. **Writes.** Only through `security definer` functions in `public` (RPC), with `execute` granted by role. Tables permit reads through RLS. (C3)
 4. **Hash.** A `BEFORE INSERT` trigger on `version_pago` computes SHA-256 over RFC 8785 JSON **with all values as strings**, with identical text in SQL and TypeScript. Chain hashes by link, starting with `GENESIS`. Serialize chain updates by locking the link row and enforcing `unique (vinculo_id, seq)` and `unique (vinculo_id, hash_anterior)`. `sha256()` and `gen_random_uuid()` are native, so `pgcrypto` is unnecessary.

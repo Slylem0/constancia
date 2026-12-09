@@ -1,0 +1,291 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
+import { LanguageSwitch } from '../i18n/language-switch'
+import { connect, type Api, type BackendConfig, type Decision, type Invitation, type Payment, type PaymentValues, type Profile, type Version, type WitnessLink } from '../lib/api'
+import { ProfileForm, SignIn } from './account'
+import { Button, Notice, ScreenTitle, type MessageKey } from './core-controls'
+import { PaymentDetail, PaymentForm, PaymentList } from './payments'
+import { InvitationScreen, InviteForm, Witnesses } from './witnesses'
+
+type Entry = 'home' | 'invite' | 'payment' | 'privacy'
+type Screen = 'loading' | 'signIn' | 'setupProfile' | 'myPayments' | 'myWitnesses' | 'inviteWitness'
+  | 'invitation' | 'accepted' | 'recordPayment' | 'paymentDetails' | 'profile' | 'unavailable'
+
+const localeKey = 'constancia.locale'
+
+function chosenLocale(): Locale {
+  try {
+    const saved = localStorage.getItem(localeKey)
+    if (saved === 'en' || saved === 'es-CO') return saved
+  } catch { /* Browser storage can be unavailable. */ }
+  return navigator.language.toLowerCase().startsWith('es') ? 'es-CO' : defaultLocale
+}
+
+function fragment(key: string) {
+  return new URLSearchParams(window.location.hash.slice(1)).get(key) ?? ''
+}
+
+export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry }) {
+  const [locale, setLocale] = useState<Locale>(defaultLocale)
+  const [screen, setScreen] = useState<Screen>(config.key && config.url ? 'loading' : 'signIn')
+  const [profile, setProfile] = useState<Profile>()
+  const [links, setLinks] = useState<WitnessLink[]>([])
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [payment, setPayment] = useState<Payment | null>(null)
+  const [invitation, setInvitation] = useState<Invitation>()
+  const [feedback, setFeedback] = useState<MessageKey>()
+  const [error, setError] = useState<MessageKey>()
+  const [busy, setBusy] = useState(false)
+  const [offline, setOffline] = useState(false)
+  const [magicEnabled, setMagicEnabled] = useState(false)
+  const [animate, setAnimate] = useState(false)
+  const lock = useRef(false)
+  const starting = useRef(false)
+  const apiRef = useRef<{ locale: Locale; client: Api } | null>(null)
+  const retry = useRef<(() => Promise<void>) | null>(null)
+  const t = catalogs[locale]
+
+  const getApi = useCallback((language: Locale) => {
+    if (apiRef.current?.locale !== language) {
+      apiRef.current = { locale: language, client: connect(config, language) }
+    }
+    return apiRef.current.client
+  }, [config])
+  const api = () => getApi(locale)
+
+  const run = useCallback(async (action: () => Promise<void>) => {
+    if (lock.current) return
+    if (!navigator.onLine) { setError('offline'); return }
+    lock.current = true
+    setError(undefined)
+    setFeedback(undefined)
+    setBusy(true)
+    try {
+      await action()
+    } catch (cause) {
+      const key = cause instanceof Error ? cause.message : ''
+      setError(navigator.onLine && Object.hasOwn(catalogs.en, key) ? key as MessageKey :
+        navigator.onLine ? 'requestFailed' : 'offline')
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }, [])
+
+  const loadHome = useCallback(async (client: Api, id: string) => {
+    const [nextLinks, nextPayments] = await Promise.all([client.links(), client.payments(id)])
+    setLinks(nextLinks)
+    setPayments(nextPayments)
+    setScreen('myPayments')
+  }, [])
+
+  const loadEntry = useCallback(async (client: Api, id: string) => {
+    switch (entry) {
+      case 'invite': {
+        const token = fragment('i')
+        if (!token) { setScreen('unavailable'); throw new Error('invalidInvite') }
+        setInvitation(await client.invitation(token))
+        setScreen('invitation')
+        break
+      }
+      case 'payment':
+        setPayment(fragment('p') ? await client.payment(fragment('p')) : null)
+        setScreen('paymentDetails')
+        break
+      case 'home': await loadHome(client, id); break
+    }
+  }, [entry, loadHome])
+
+  const restore = useCallback(async (language: Locale) => {
+    const client = getApi(language)
+    const user = await client.session()
+    if (!user) {
+      setProfile(undefined)
+      setScreen('signIn')
+      void client.supportsMagicLink().then(setMagicEnabled).catch(() => setMagicEnabled(false))
+      return
+    }
+    const next = await client.profile()
+    if (!next) {
+      setScreen('setupProfile')
+      return
+    }
+    setProfile(next)
+    if (next.locale === 'en' || next.locale === 'es-CO') setLocale(next.locale)
+    setScreen('unavailable')
+    await loadEntry(client, user.id)
+  }, [loadEntry, getApi])
+
+  useEffect(() => {
+    if (starting.current) return
+    starting.current = true
+    const lang = new URLSearchParams(window.location.search).get('lang')
+    const initial = entry === 'privacy' && (lang === 'en' || lang === 'es-CO') ? lang : chosenLocale()
+    setLocale(initial)
+    if (entry === 'privacy') return
+    if (!config.key || !config.url) return
+    retry.current = () => restore(initial)
+    void run(retry.current)
+  }, [config, entry, restore, run])
+
+  useEffect(() => {
+    document.documentElement.lang = locale
+    if (entry !== 'privacy') {
+      try { localStorage.setItem(localeKey, locale) } catch { /* Language still works in this tab. */ }
+    }
+  }, [entry, locale])
+
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine)
+    update()
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
+
+  function navigate(next: Screen) {
+    setScreen(next)
+    setError(undefined)
+    setFeedback(undefined)
+    setAnimate(false)
+  }
+
+  function showPayments() {
+    if (profile) {
+      navigate('myPayments')
+      void run(() => loadHome(api(), profile.user_id))
+    }
+  }
+
+  async function loadPayment(id: string) {
+    setPayment(await api().payment(id))
+    setScreen('paymentDetails')
+  }
+
+  async function updatePayment(change: () => Promise<void>, message: MessageKey) {
+    if (!payment) return
+    const id = payment.id
+    const refresh = async () => {
+      setPayment(null)
+      setScreen('unavailable')
+      await loadPayment(id)
+    }
+    retry.current = refresh
+    try {
+      await change()
+    } catch (cause) {
+      if (cause instanceof Error && cause.message === 'stalePayment') {
+        await refresh()
+      }
+      throw cause
+    }
+    await refresh()
+    setAnimate(message === 'confirmedMessage')
+    setFeedback(message)
+  }
+
+  return <>
+    <header className="site-header core-header">
+      <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
+      <LanguageSwitch locale={locale} onChange={next => {
+        setLocale(next)
+        if (profile) void run(async () => {
+          await getApi(locale).preferences({ ...profile, locale: next })
+          setProfile({ ...profile, locale: next })
+        })
+      }} />
+    </header>
+    <main className="sheet core">
+      {entry === 'privacy' ? <>
+        <ScreenTitle>{t.privacyTitle}</ScreenTitle>
+        <Notice>{t.privacyDraft}</Notice>
+        <p>{t.privacyLaw}</p>
+        <p>{t.privacyRights}</p>
+      </> : <>
+        {offline && <Notice>{t.offline}</Notice>}
+        {error && <Notice error>{t[error]}</Notice>}
+        {feedback && <Notice>{t[feedback]}</Notice>}
+        {profile && entry === 'home' && <nav aria-label={t.navigation} className="core-nav">
+          <button disabled={busy} aria-current={screen === 'myPayments' ? 'page' : undefined} onClick={showPayments}>{t.myPayments}</button>
+          <button disabled={busy} aria-current={screen === 'myWitnesses' ? 'page' : undefined} onClick={() => {
+            navigate('myWitnesses')
+            void run(async () => setLinks(await api().links()))
+          }}>{t.myWitnesses}</button>
+          <button disabled={busy} aria-current={screen === 'profile' ? 'page' : undefined} onClick={() => navigate('profile')}>{t.profile}</button>
+        </nav>}
+        {screen === 'signIn' && <SignIn t={t} api={api} run={run} busy={busy} entry={entry}
+          magicEnabled={magicEnabled} afterSignIn={async () => {
+            retry.current = () => restore(locale)
+            setScreen('unavailable')
+            await restore(locale)
+          }} />}
+        {screen === 'setupProfile' && <ProfileForm t={t} locale={locale} operator={config.operator} run={run} busy={busy}
+          save={async (name, zone) => {
+            await api().createProfile(name, locale, zone)
+            setScreen('unavailable')
+            retry.current = () => restore(locale)
+            await restore(locale)
+          }} />}
+        {profile && screen === 'profile' && <ProfileForm t={t} locale={locale} profile={profile} run={run} busy={busy}
+          save={async (_, zone) => {
+            await api().preferences({ ...profile, time_zone: zone })
+            setProfile({ ...profile, time_zone: zone })
+            setFeedback('profileSaved')
+          }} />}
+        {screen === 'invitation' && invitation && <InvitationScreen t={t} locale={locale} invitation={invitation}
+          run={run} busy={busy} accept={async () => {
+            await api().accept(fragment('i'))
+            window.history.replaceState(null, '', window.location.pathname)
+            setScreen('accepted')
+            setFeedback('accepted')
+          }} />}
+        {screen === 'accepted' && <Link className="action" href="/">{t.homeLink}</Link>}
+        {profile && screen === 'myPayments' && <PaymentList t={t} locale={locale} profile={profile} payments={payments}
+          active={links.some(link => link.worker_id === profile.user_id && link.status === 'active')}
+          record={() => navigate('recordPayment')} invite={() => navigate('inviteWitness')}
+          detail={id => void run(async () => { setAnimate(false); await loadPayment(id) })} />}
+        {profile && screen === 'myWitnesses' && <Witnesses t={t} locale={locale} links={links} id={profile.user_id}
+          openInvite={() => navigate('inviteWitness')} run={run} busy={busy} leave={async id => {
+            await api().leave(id)
+            setLinks(current => current.map(link => link.id === id ? { ...link, status: 'inactive' } : link))
+          }} />}
+        {screen === 'inviteWitness' && <InviteForm t={t} run={run} busy={busy} invite={name => api().invite(name)} />}
+        {profile && screen === 'recordPayment' && <PaymentForm t={t} profile={profile} links={links} payments={payments}
+          run={run} busy={busy} save={async (link, values) => {
+            const id = await api().record(link, values)
+            retry.current = () => loadPayment(id)
+            setScreen('unavailable')
+            await loadPayment(id)
+            setFeedback('recorded')
+          }} />}
+        {profile && screen === 'paymentDetails' && (payment ? <PaymentDetail key={payment.id} payment={payment}
+          profile={profile} t={t} locale={locale} run={run} busy={busy} shared={entry === 'payment'} animate={animate}
+          respond={(version: Version, decision: Decision) => updatePayment(
+            () => api().respond(version.id, version.hash, decision), decision === 'confirm' ? 'confirmedMessage' : 'disputedMessage',
+          )}
+          correct={(version: Version, values: PaymentValues) => updatePayment(() => api().correct(payment.id, version.hash, values), 'correctionSaved')}
+        /> : <Notice error>{t.paymentUnavailable}</Notice>)}
+        {(screen === 'loading' || screen === 'unavailable') && (!error
+          ? <Notice>{t.loading}</Notice>
+          : <Button disabled={busy} onClick={() => { if (retry.current) void run(retry.current) }}>{t.retry}</Button>)}
+        {(profile || screen === 'setupProfile') && screen !== 'accepted' && <footer className="core-footer">
+          <Button secondary disabled={busy} onClick={() => void run(async () => {
+            await api().signOut()
+            setProfile(undefined)
+            setLinks([])
+            setPayments([])
+            setPayment(null)
+            setScreen('signIn')
+          })}>{t.signOut}</Button>
+        </footer>}
+        {!profile && entry === 'home' && <Link href="/v" className="page-link">{t.verifierTitle}</Link>}
+      </>}
+    </main>
+  </>
+}

@@ -25,7 +25,7 @@ flowchart LR
   end
 
   subgraph Amplify["AWS Amplify (Gen 3) · Basic plan · us-east-1"]
-    CDN["CDN + managed firewall<br/>static pages: /, /v, /unirse"]
+    CDN["CDN + managed firewall<br/>static pages: /, /v, /join"]
     SSR["SSR compute (Next.js)<br/>only /api/carta"]
     subgraph BE["Amplify backend (1 per app)"]
       AUTH["/auth · Better Auth<br/>email code (OTP)"]
@@ -114,7 +114,7 @@ seed.sql                      # demo data (clearly labeled)
 email-templates/              # only if custom SMTP is approved (see ADR-002, D6)
 src/app/(publico)/page.tsx    # static landing page
 src/app/v/page.tsx            # static verifier (reads #t=)
-src/app/unirse/page.tsx       # accept invitation (reads #i=)
+src/app/join/page.tsx       # accept invitation (reads #i=)
 src/app/(app)/...             # private area (client)
 src/app/api/carta/route.ts    # only route handler using Bedrock
 src/lib/backend.ts            # createClient + generated types
@@ -379,14 +379,14 @@ sequenceDiagram
   participant R as /rest/rpc
   T->>R: invitar_testigo("Sra. Patricia")
   R-->>T: token (once)
-  T->>WA: Share https://app/unirse#i=<token>
+  T->>WA: Share https://app/join#i=<token>
   WA->>W: opens the link (in-app browser)
   W->>W: "Marisol is asking you to confirm your payments to her. This is not a contract."
   W->>A: emailOtp.sendVerificationOtp(correo)
   A-->>W: email with a 6-digit code
   W->>A: signIn.emailOtp(email, code) → creates the account and verifies the email
   W->>R: crear_perfil(nombre) · aceptar_invitacion(token)
-  Note over T,W: For each payment: T logs it → shares /confirmar#p=<pago_id> → W taps "Confirm"
+  Note over T,W: For each payment: T logs it → shares /confirm#p=<payment_id> → W taps "Confirm"
   W->>R: responder_version(version_id, hash_visto, 'confirma')
 ```
 

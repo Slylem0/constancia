@@ -19,6 +19,10 @@
       },
       "plugins": {
         "emailOtp": {
+          "enabled": true,
+          "expiresIn": 600
+        },
+        "magicLink": {
           "enabled": true
         }
       }

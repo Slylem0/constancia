@@ -1,0 +1,357 @@
+import { expect, test, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+const worker = { id: 'worker', email: 'worker@example.test', emailVerified: true }
+const witness = { id: 'witness', email: 'witness@example.test', emailVerified: true }
+const token = 'qjFgYUqaKHLOUqw-IKOdP7K7llCJa99Q'
+const link = {
+  id: 'link', worker_id: worker.id, witness_id: witness.id, display_name: 'Mrs. Patricia',
+  status: 'active', created_at: '2024-12-01T12:00:00Z', accepted_at: '2024-12-01T12:00:00Z',
+}
+const payment = {
+  id: 'payment', link: link, payment_version: [{
+    id: 'v1', version_number: 1, amount_minor: 11000000, currency: 'COP', payment_date: '2024-12-01',
+    method: 'cash', author_id: worker.id, created_at: '2024-12-01T12:00:00Z', hash: 'hash-v1',
+    confirmation: [{ signer_id: worker.id, role: 'worker', decision: 'confirm', created_at: '2024-12-01T12:00:00Z' }],
+  }],
+}
+
+async function mock(page: Page, options: {
+  signedIn?: typeof worker
+  newProfile?: boolean
+  magicLink?: boolean
+  locale?: string
+  rpcError?: Record<string, string>
+  receipt?: typeof payment
+  links?: (Omit<typeof link, 'witness_id' | 'accepted_at'> & { witness_id: string | null; accepted_at: string | null })[]
+} = {}) {
+  let user = options.signedIn
+  let hasProfile = !options.newProfile
+  let locale = options.locale ?? 'en'
+  const writes: { name: string; body: Record<string, unknown> }[] = []
+  const receipt = structuredClone(options.receipt ?? payment)
+  const profile = () => user && hasProfile ? {
+    user_id: user.id, name: user.id === worker.id ? 'Marisol' : 'Patricia', locale: locale, time_zone: 'America/Bogota',
+  } : null
+  const session = () => user ? {
+    user, session: { id: 'session', userId: user.id, token: 'mock-session', expiresAt: '2099-01-01T00:00:00Z' },
+  } : null
+  await page.route(/\/(auth|rest)\//, async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const name = url.pathname.split('/').at(-1)!
+    const body = request.postDataJSON() as Record<string, unknown> | null
+    const reply = (json: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(json) })
+    const error = options.rpcError?.[name]
+    if (error) return reply({ message: error }, 400)
+    switch (name) {
+      case 'methods': return reply({ magicLink: options.magicLink === true, emailOtp: true })
+      case 'get-session': return reply(session())
+      case 'token': {
+        if (!user) return reply(null, 401)
+        const claims = Buffer.from(JSON.stringify({ sub: user.id, email: user.email, exp: 4102444800 })).toString('base64url')
+        return reply({ token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` })
+      }
+      case 'send-verification-otp': return reply({ success: true })
+      case 'email-otp':
+        if (body?.otp !== '123456') return reply({ code: 'INVALID_OTP', message: 'Invalid OTP' }, 400)
+        user = body.email === witness.email ? witness : worker
+        return reply(session())
+      case 'my_profile': return reply(profile() ? [profile()] : [])
+      case 'payment': return reply(url.searchParams.has('id') ? receipt : [receipt])
+      case 'link': return reply(options.links ?? [link])
+      case 'preview_invitation': return reply([{ worker_name: 'Marisol', display_name: link.display_name, expires_at: '2099-01-01T00:00:00Z' }])
+    }
+    if (body) writes.push({ name, body })
+    switch (name) {
+      case 'update_profile': locale = String(body?.locale); return reply(profile())
+      case 'sign-out': user = undefined; return reply({ success: true })
+      case 'create_profile': hasProfile = true; return reply(null)
+      case 'invite_witness': return reply(token)
+      case 'record_payment': return reply('payment')
+      case 'respond_to_version': {
+        const version = receipt.payment_version.at(-1)!
+        if (body?.seen_hash !== version.hash) return reply({ message: 'payment_changed' }, 400)
+        version.confirmation.push({
+          signer_id: user!.id, role: user!.id === worker.id ? 'worker' : 'witness',
+          decision: String(body.decision), created_at: version.created_at,
+        })
+        return reply(null)
+      }
+      case 'correct_payment': {
+        const version = receipt.payment_version.at(-1)!
+        receipt.payment_version.push({
+          ...version, id: 'v' + (version.version_number + 1), version_number: version.version_number + 1, amount_minor: Number(body?.amount_minor), hash: 'hash-v2', author_id: user!.id,
+          confirmation: [{ signer_id: user!.id, role: user!.id === worker.id ? 'worker' : 'witness', decision: 'confirm', created_at: version.created_at }],
+        })
+        return reply(null)
+      }
+      default: return reply(null)
+    }
+  })
+  return writes
+}
+
+async function screenshot(page: Page, name: string, project: string) {
+  if (process.env.CONSTANCIA_SCREENSHOTS) {
+    await page.screenshot({ path: `${process.env.CONSTANCIA_SCREENSHOTS}/${project}-${name}.png`, fullPage: true })
+  }
+}
+
+test('001 AC-1/2/3/5/8/17/20: same-tab code, separate consent and invitation notice', async ({ page }, info) => {
+  const writes = await mock(page, { newProfile: true })
+  await page.goto(`/join#i=${token}`)
+  await page.getByLabel('Email address').fill(witness.email)
+  await screenshot(page, 'sign-in', info.project.name)
+  await page.getByRole('button', { name: 'Send code', exact: true }).click()
+  await page.getByLabel('6-digit code').fill('654321')
+  await screenshot(page, 'email-code', info.project.name)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('The code is invalid or expired; request a new one')
+  await page.getByLabel('6-digit code').fill('123456')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByLabel('Your name').fill('Patricia')
+  await expect(page.getByRole('checkbox')).toHaveCount(2)
+  await expect(page.getByRole('checkbox').first()).not.toBeChecked()
+  await expect(page.getByRole('checkbox').last()).not.toBeChecked()
+  await screenshot(page, 'profile', info.project.name)
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByText('Constancia is only for people 18 or older.')).toBeVisible()
+  await page.getByRole('checkbox').last().check()
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  expect(writes).toEqual([])
+  await page.getByRole('checkbox').first().check()
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to her.' })).toBeVisible()
+  await expect(page.getByText('Mrs. Patricia', { exact: true })).toBeVisible()
+  await screenshot(page, 'accept-invitation', info.project.name)
+  await page.getByRole('button', { name: 'Accept and continue' }).click()
+  await expect(page.getByText('Invitation accepted.')).toBeVisible()
+  expect(writes.map(({ name }) => name)).toEqual(['create_profile', 'accept_invitation'])
+  expect(writes[0].body.notice_version).toBe(writes[1].body.notice_version)
+})
+
+test('001 AC-4/11/18 and 002 AC-1/2/8/9/10/15: witnesses, payment form, duplicate and sharing', async ({ page }, info) => {
+  const writes = await mock(page, { signedIn: worker })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
+  await expect(page.getByText('Declared', { exact: true })).toBeVisible()
+  await screenshot(page, 'payments', info.project.name)
+  await page.getByRole('button', { name: 'My witnesses' }).click()
+  await expect(page.getByText('Mrs. Patricia', { exact: true })).toBeVisible()
+  await screenshot(page, 'witnesses', info.project.name)
+  await page.getByRole('button', { name: 'Invite witness' }).click()
+  await page.getByLabel('Witness display name').fill('Mrs. Patricia2')
+  await page.getByRole('button', { name: 'Create invitation' }).click()
+  expect(writes).toEqual([])
+  await page.getByLabel('Witness display name').fill('Mrs. Patricia')
+  await screenshot(page, 'invite-witness', info.project.name)
+  await page.getByRole('button', { name: 'Create invitation' }).click()
+  await expect(page.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', /join%23i%3D/)
+  await screenshot(page, 'share-invitation', info.project.name)
+  await page.getByRole('button', { name: 'My payments', exact: true }).click()
+  await page.getByRole('button', { name: 'Record payment' }).click()
+  await expect(page.getByRole('textbox')).toHaveCount(2)
+  await expect(page.locator('textarea')).toHaveCount(0)
+  await page.getByLabel('Amount').fill('1.5')
+  await page.getByRole('button', { name: 'Save payment' }).click()
+  await expect(page.getByText('Enter a valid amount for this currency.')).toBeVisible()
+  await page.getByLabel('Amount').fill('110000')
+  await page.getByLabel('Payment date').fill('2024-12-01')
+  await screenshot(page, 'record-payment', info.project.name)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.getByRole('button', { name: 'Save payment' }).click()
+  await expect(page.getByText('You already recorded an identical payment. Is this another one?')).toBeVisible()
+  await page.getByRole('button', { name: 'Record another payment' }).click()
+  await expect(page.getByRole('link', { name: 'Ask for confirmation' })).toHaveAttribute('href', /confirm%23p%3Dpayment/)
+  await screenshot(page, 'share-payment', info.project.name)
+  expect(writes.map(({ name }) => name)).toEqual(['invite_witness', 'record_payment'])
+})
+
+test('003 AC-1/2/4/5/6/10/13: review, correct or confirm the exact receipt', async ({ page }, info) => {
+  const writes = await mock(page, { signedIn: witness })
+  await page.goto('/confirm#p=payment')
+  await expect(page.getByText('COP 110,000', { exact: true })).toBeVisible()
+  await expect(page.locator('article').getByText('Version 1', { exact: true })).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await screenshot(page, 'review-payment', info.project.name)
+  await page.getByRole('button', { name: 'Doesn’t match' }).click()
+  await page.getByLabel('Amount').fill('120000')
+  await screenshot(page, 'correct-payment', info.project.name)
+  await page.getByRole('button', { name: 'Save correction' }).click()
+  await expect(page.getByText('COP 120,000', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm payment' })).toHaveCount(0)
+  await page.getByText('Version history').click()
+  await expect(page.getByText('Replaced', { exact: true })).toBeVisible()
+  await screenshot(page, 'version-history', info.project.name)
+  expect(writes).toEqual([{ name: 'correct_payment', body: {
+    payment_id: 'payment', current_hash: 'hash-v1', amount_minor: 12000000, currency: 'COP', paid_on: '2024-12-01', method: 'cash',
+  } }])
+})
+
+test('003 AC-2/4: confirming adds the carbon copy and removes the action', async ({ page }, info) => {
+  const writes = await mock(page, { signedIn: witness })
+  await page.goto('/confirm#p=payment')
+  await page.getByRole('button', { name: 'Confirm payment' }).click()
+  await expect(page.getByText('Payment confirmed.', { exact: true })).toBeVisible()
+  await expect(page.locator('.receipt.confirmed')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm payment' })).toHaveCount(0)
+  await screenshot(page, 'confirmed-payment', info.project.name)
+  expect(writes).toEqual([{ name: 'respond_to_version', body: {
+    version_id: 'v1', seen_hash: 'hash-v1', decision: 'confirm',
+  } }])
+})
+
+for (const [message, copy] of [
+  ['self_witness', "You can't be your own witness"],
+  ['invalid_invitation', 'This link was already used or has expired. Ask for a new one.'],
+]) {
+  test(`001 AC-6/7: rejected invitations block acceptance (${message})`, async ({ page }) => {
+    const writes = await mock(page, { signedIn: worker, rpcError: { preview_invitation: message } })
+    await page.goto(`/join#i=${token}`)
+    await expect(page.getByText(copy, { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Accept and continue' })).toHaveCount(0)
+    expect(writes).toEqual([])
+  })
+}
+
+test('001 AC-10/11/12/13: link states, three independent links, leaving and invite limit', async ({ page }) => {
+  const links = [
+    { ...link, id: 'one', display_name: 'Patricia' },
+    { ...link, id: 'two', display_name: 'Sofia' },
+    { ...link, id: 'three', display_name: 'Luis' },
+    { ...link, id: 'four', witness_id: null, accepted_at: null, status: 'invited', display_name: 'Lucía' },
+    { ...link, id: 'incoming', witness_id: worker.id, worker_id: witness.id, display_name: 'Marisol' },
+  ]
+  const writes = await mock(page, { signedIn: worker, links, rpcError: { invite_witness: 'invitation_daily_limit' } })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'My witnesses' }).click()
+  const own = page.getByRole('list').first()
+  await expect(own.getByText(/^Active ·/)).toHaveCount(3)
+  await expect(own.getByText(/^Pending invitation ·/)).toHaveCount(1)
+  await page.getByRole('button', { name: 'Leave this link' }).click()
+  await expect(page.getByText('Your earlier confirmations stay in the payment history.')).toBeVisible()
+  await page.getByRole('button', { name: 'Leave link', exact: true }).click()
+  await expect(page.getByText(/^Inactive ·/)).toBeVisible()
+  await page.getByRole('button', { name: 'Invite witness' }).click()
+  await page.getByLabel('Witness display name').fill('Elena')
+  await page.getByRole('button', { name: 'Create invitation' }).click()
+  await expect(page.getByText("You've reached today's invitation limit")).toBeVisible()
+  expect(writes).toEqual([{ name: 'leave_link', body: { link_id: 'incoming' } }])
+})
+
+test('001 AC-14/15 and 002 AC-12/14: profile locale, Bogotá and translated values', async ({ page }, info) => {
+  const writes = await mock(page, { signedIn: worker, locale: 'es-CO' })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO')
+  await expect(page.getByText('$ 110.000')).toBeVisible()
+  await page.getByRole('button', { name: 'Perfil', exact: true }).click()
+  await expect(page.getByLabel('Zona horaria')).toHaveValue('America/Bogota')
+  await page.getByLabel('Zona horaria').fill('BogotaTime')
+  await page.getByRole('button', { name: 'Guardar perfil' }).click()
+  await expect(page.getByText('Elige una zona horaria válida, como America/Bogota.')).toBeVisible()
+  expect(writes).toEqual([])
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect.poll(() => writes.length).toBe(1)
+  await page.getByLabel('Time zone').fill('America/Lima')
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByText('Profile saved.')).toBeVisible()
+  await screenshot(page, 'profile-settings', info.project.name)
+  expect(writes.map(({ name, body }) => [name, body.locale, body.time_zone])).toEqual([
+    ['update_profile', 'en', 'America/Bogota'],
+    ['update_profile', 'en', 'America/Lima'],
+  ])
+})
+
+test('002 AC-3/7/13: future dates and server-side rejection keep the form available', async ({ page }) => {
+  await mock(page, { signedIn: worker, rpcError: { record_payment: 'payment_daily_limit' } })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Record payment' }).click()
+  await page.getByLabel('Amount').fill('50000')
+  await page.getByLabel('Payment date').fill('2099-12-31')
+  await page.getByRole('button', { name: 'Save payment' }).click()
+  await expect(page.getByText('Choose a date no later than today.')).toBeVisible()
+  await page.getByLabel('Payment date').fill('2024-12-01')
+  await page.getByRole('button', { name: 'Save payment' }).click()
+  await expect(page.getByText("You've reached today's recording limit")).toBeVisible()
+  await expect(page.getByLabel('Amount')).toHaveValue('50000')
+})
+
+test('003 AC-3/12: payment link blocks the worker and disables inactive witness actions', async ({ page }) => {
+  await mock(page, { signedIn: worker })
+  await page.goto('/confirm#p=payment')
+  await expect(page.getByText('This payment or action isn’t available to your account.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm payment' })).toHaveCount(0)
+  await page.unroute(/\/(auth|rest)\//)
+  await mock(page, { signedIn: witness, receipt: { ...payment, link: { ...link, status: 'inactive' } } })
+  await page.reload()
+  await expect(page.getByText('This witness link is inactive.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm payment' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Doesn’t match' })).toHaveCount(0)
+})
+
+test('003 AC-7/11: worker confirms a witness’s version, then creates a fresh correction', async ({ page }) => {
+  const first = { ...payment.payment_version[0], payment_date: '2024-12-01' }
+  const second = { ...first, id: 'witness-version', version_number: 2, hash: 'witness-hash', author_id: witness.id,
+    amount_minor: 12000000, confirmation: [{ ...first.confirmation[0], role: 'witness', signer_id: witness.id }] }
+  const writes = await mock(page, { signedIn: worker, receipt: { ...payment, payment_version: [first, second] } })
+  await page.goto('/')
+  await page.getByRole('button', { name: /COP 120,000/ }).click()
+  await expect(page.getByText('Declared', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm payment' }).click()
+  await expect(page.locator('.receipt.confirmed')).toBeVisible()
+  await page.getByRole('button', { name: 'Ask for a correction' }).click()
+  await page.getByLabel('Amount').fill('125000')
+  await page.getByRole('button', { name: 'Save correction' }).click()
+  await expect(page.getByText('COP 125,000', { exact: true })).toBeVisible()
+  await expect(page.getByText('Declared', { exact: true })).toBeVisible()
+  expect(writes[0].body.seen_hash).toBe('witness-hash')
+  expect(writes[1].body.current_hash).toBe('witness-hash')
+})
+
+test('003 AC-8/13: a witness disputes with no free text', async ({ page }, info) => {
+  const writes = await mock(page, { signedIn: witness })
+  await page.goto('/confirm#p=payment')
+  await page.getByRole('button', { name: "I don't recognise this payment" }).click()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await screenshot(page, 'report-payment', info.project.name)
+  await page.getByRole('button', { name: 'Report this payment' }).click()
+  await expect(page.getByText('Disputed', { exact: true })).toBeVisible()
+  expect(writes[0].body.decision).toBe('unrecognized')
+})
+
+test('003 AC-9: stale confirmation asks the witness to review again', async ({ page }) => {
+  await mock(page, { signedIn: witness, rpcError: { respond_to_version: 'payment_changed' } })
+  await page.goto('/confirm#p=payment')
+  await page.getByRole('button', { name: 'Confirm payment' }).click()
+  await expect(page.getByText('The payment changed; review the current version')).toBeVisible()
+  await expect(page.locator('.receipt.confirmed')).toHaveCount(0)
+})
+
+test('001 AC-14/16: browser Spanish localizes the sign-in email request', async ({ page }, info) => {
+  await mock(page)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'language', { get: () => 'es-CO' }))
+  await page.goto('/')
+  await page.getByLabel('Correo electrónico').fill(witness.email)
+  const request = page.waitForRequest(req => req.url().endsWith('/email-otp/send-verification-otp'))
+  await page.getByRole('button', { name: 'Enviar código' }).click()
+  expect((await request).headers()['x-amplifygen3-locale']).toBe('es')
+  await expect(page.getByLabel('Código de 6 dígitos')).toBeVisible()
+  await page.goto('/privacy?lang=es-CO')
+  await expect(page.getByRole('heading', { name: 'Aviso de privacidad' })).toBeVisible()
+  await screenshot(page, 'privacy-notice', info.project.name)
+})
+
+test('001 AC-1: the configured email link is an alternative to the OTP', async ({ page }) => {
+  await mock(page, { magicLink: true })
+  await page.goto(`/join#i=${token}`)
+  await page.getByLabel('Email address').fill(witness.email)
+  const request = page.waitForRequest(req => req.url().endsWith('/sign-in/magic-link'))
+  await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
+  expect((await request).postDataJSON()).toMatchObject({
+    email: witness.email,
+    callbackURL: `http://localhost:3100/join#i=${token}`,
+  })
+  await expect(page.getByText('Check your email for the sign-in link. It may open in another browser.')).toBeVisible()
+})

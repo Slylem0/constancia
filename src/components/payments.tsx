@@ -1,0 +1,205 @@
+'use client'
+
+import { useState } from 'react'
+import type { Locale } from '../i18n/catalogs'
+import type { Currency, Decision, Method, Payment, PaymentValues, Profile, Version, WitnessLink } from '../lib/api'
+import { Button, Field, interpolate, Notice, ScreenTitle, ShareLink, type MessageKey, type Messages, type Task } from './core-controls'
+import { amountMinor, currencies, currentVersion, majorAmount, methods, money, paymentDate, paymentStatus, todayIn } from './payment-values'
+
+function Status({ version, t }: { version: Version; t: Messages }) {
+  const status = paymentStatus(version)
+  return <span className={`receipt-status ${status}`}>
+    <span className="status-icon" aria-hidden="true" /><span>{t[status]}</span>
+  </span>
+}
+
+export function PaymentList({ t, locale, profile, payments, active, record, detail, invite }: {
+  t: Messages; locale: Locale; profile: Profile; payments: Payment[]; active: boolean
+  record: () => void; detail: (id: string) => void; invite: () => void
+}) {
+  const entries = payments.flatMap(payment => {
+    const version = currentVersion(payment)
+    return version ? [{ payment, version }] : []
+  }).sort((a, b) => b.version.payment_date.localeCompare(a.version.payment_date)
+    || b.version.created_at.localeCompare(a.version.created_at))
+  return <>
+    <ScreenTitle>{t.myPayments}</ScreenTitle>
+    <p>{interpolate(t.greeting, { name: profile.name })}</p>
+    {active
+      ? <Button onClick={record}>{t.recordPayment}</Button>
+      : <><p>{t.needWitness}</p><Button onClick={invite}>{t.inviteWitness}</Button></>}
+    {entries.length === 0 && <p>{t.emptyPayments}</p>}
+    {entries.length > 0 && <ul className="receipt-list">
+      {entries.map(({ payment, version }) => <li key={payment.id} className={`receipt ${paymentStatus(version)}`}>
+        <button className="receipt-link" onClick={() => detail(payment.id)}>
+          <strong className="amount">{money(version.amount_minor, version.currency, locale)}</strong>
+          <span>{payment.link.display_name}</span>
+          <time dateTime={version.payment_date}>{paymentDate(version.payment_date, locale)}</time>
+          <Status version={version} t={t} />
+        </button>
+      </li>)}
+    </ul>}
+  </>
+}
+
+export function PaymentForm({ t, links, profile, payments, version, save, run, busy }: {
+  t: Messages; links: WitnessLink[]; profile: Profile; payments: Payment[]; version?: Version
+  save: (link: string, values: PaymentValues) => Promise<void>; run: Task; busy: boolean
+}) {
+  const active = links.filter(link => link.status === 'active' && link.worker_id === profile.user_id)
+  const [link, setLink] = useState(active[0]?.id ?? '')
+  const [amount, setAmount] = useState(version ? String(majorAmount(version.amount_minor, version.currency)) : '')
+  const [currency, setCurrency] = useState<Currency>(version?.currency ?? 'COP')
+  const [method, setMethod] = useState<Method>(version?.method ?? 'cash')
+  const today = todayIn(profile.time_zone)
+  const [date, setDate] = useState(version?.payment_date ?? today)
+  const [error, setError] = useState<MessageKey>()
+  const [duplicate, setDuplicate] = useState<PaymentValues>()
+
+  function submit() {
+    setError(undefined)
+    if (!currencies.includes(currency) || !methods.includes(method)) return setError('invalidPayment')
+    const minor = amountMinor(amount.trim(), currency)
+    if (minor === null) return setError('invalidAmount')
+    if (!date || date > today) return setError('invalidDate')
+    if (!version && !active.some(entry => entry.id === link)) return setError('inactiveLink')
+    if (version && minor === version.amount_minor && date === version.payment_date) return setError('unchanged')
+    const values = { amount_minor: minor, currency: currency, date: date, method: method }
+    if (!version && payments.some(payment => {
+      const latest = currentVersion(payment)
+      return payment.link.id === link && latest?.amount_minor === minor && latest.currency === currency && latest.payment_date === date
+    })) return setDuplicate(values)
+    void run(() => save(link, values))
+  }
+
+  return <>
+    <ScreenTitle>{version ? t.correctionTitle : t.recordPayment}</ScreenTitle>
+    {version && <p>{t.correctionHelp}</p>}
+    {duplicate ? <div>
+      <Notice>{t.duplicate}</Notice>
+      <Button disabled={busy} onClick={() => void run(() => save(link, duplicate))}>{busy ? t.working : t.recordAnother}</Button>
+      <Button secondary disabled={busy} onClick={() => setDuplicate(undefined)}>{t.reviewFields}</Button>
+    </div> : <form noValidate onSubmit={event => { event.preventDefault(); submit() }}>
+      {!version && <label className="field">{t.witness}
+        <select value={link} onChange={event => setLink(event.target.value)} required>
+          {active.map(entry => <option key={entry.id} value={entry.id}>{entry.display_name}</option>)}
+        </select>
+      </label>}
+      <Field label={t.amount} value={amount} onChange={event => setAmount(event.target.value)}
+        inputMode={currency === 'COP' || currency === 'CLP' ? 'numeric' : 'decimal'} required
+        aria-invalid={error === 'invalidAmount'} aria-describedby={error === 'invalidAmount' ? 'amount-error' : undefined} />
+      {error === 'invalidAmount' && <div id="amount-error"><Notice error>{t.invalidAmount}</Notice></div>}
+      {!version && <label className="field">{t.currency}
+        <select value={currency} onChange={event => setCurrency(event.target.value as Currency)}>
+          {currencies.map(value => <option key={value}>{value}</option>)}
+        </select>
+      </label>}
+      <Field label={t.date} type="date" value={date} max={today} onChange={event => setDate(event.target.value)} required
+        aria-invalid={error === 'invalidDate'} aria-describedby={error === 'invalidDate' ? 'date-error' : undefined} />
+      {error === 'invalidDate' && <div id="date-error"><Notice error>{t.invalidDate}</Notice></div>}
+      {!version && <label className="field">{t.method}
+        <select value={method} onChange={event => setMethod(event.target.value as Method)}>
+          {methods.map(value => <option key={value} value={value}>{t[value]}</option>)}
+        </select>
+      </label>}
+      {error && error !== 'invalidAmount' && error !== 'invalidDate' && <Notice error>{t[error]}</Notice>}
+      <Button type="submit" disabled={busy}>{busy ? t.working : version ? t.saveCorrection : t.savePayment}</Button>
+    </form>}
+  </>
+}
+
+function Author({ author, payment, id, t }: { author: string; payment: Payment; id: string; t: Messages }) {
+  if (author === id) return t.authorYou
+  if (author === payment.link.worker_id) return payment.link.worker?.name ?? t.workerRole
+  return payment.link.display_name
+}
+
+function VersionHistory({ payment, version, t, locale, id, zone }: {
+  payment: Payment; version: Version; t: Messages; locale: Locale; id: string; zone: string
+}) {
+  const formatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })
+  const versions = [...payment.payment_version].sort((a, b) => a.version_number - b.version_number)
+  return <details className="version-history">
+    <summary>{t.history}</summary>
+    <ol className="receipt-list">{versions.map((past, index) => {
+      const previous = versions[index - 1]
+      const changes = previous && [
+        past.amount_minor !== previous.amount_minor && t.amount,
+        past.currency !== previous.currency && t.currency,
+        past.payment_date !== previous.payment_date && t.date,
+        past.method !== previous.method && t.method,
+      ].filter(Boolean).join(', ')
+      return <li key={past.id} className="receipt">
+        <h3>{interpolate(t.version, { number: past.version_number })}</h3>
+        {past.id !== version.id && <strong className="replaced">{t.replaced}</strong>}
+        <p>{money(past.amount_minor, past.currency, locale)} · {paymentDate(past.payment_date, locale)} · {t[past.method]}</p>
+        <dl className="facts">
+          <div><dt>{t.author}</dt><dd><Author author={past.author_id} payment={payment} id={id} t={t} /></dd></div>
+          <div><dt>{t.recordedAt}</dt><dd>{formatter.format(new Date(past.created_at))}</dd></div>
+          <div><dt>{t.changes}</dt><dd>{changes || t.noChanges}</dd></div>
+        </dl>
+        <h4>{t.confirmations}</h4>
+        <ul>{past.confirmation.map(confirmation => <li key={confirmation.role}>
+          <Author author={confirmation.signer_id} payment={payment} id={id} t={t} /> · {t[confirmation.decision]} · {formatter.format(new Date(confirmation.created_at))}
+        </li>)}</ul>
+      </li>
+    })}</ol>
+  </details>
+}
+
+export function PaymentDetail({ payment, profile, t, locale, run, busy, respond, correct, shared, animate }: {
+  payment: Payment; profile: Profile; t: Messages; locale: Locale; run: Task; busy: boolean; shared: boolean
+  respond: (version: Version, decision: Decision) => Promise<void>; correct: (version: Version, values: PaymentValues) => Promise<void>
+  animate: boolean
+}) {
+  const version = currentVersion(payment)
+  const [mode, setMode] = useState<'correction' | 'dispute'>()
+  if (!version) return <Notice error>{t.paymentUnavailable}</Notice>
+  const { user_id: id } = profile
+  const worker = id === payment.link.worker_id
+  const witness = id === payment.link.witness_id && !worker
+  if (!(shared ? witness : worker || witness)) return <Notice error>{t.accessDenied}</Notice>
+  const active = payment.link.status === 'active'
+  const answered = version.confirmation.some(confirmation => confirmation.signer_id === id)
+  const status = paymentStatus(version)
+  const canRespond = active && version.author_id !== id && !answered && status === 'declared'
+  const canCorrect = active && (canRespond || status === 'confirmed' || status === 'disputed')
+  return <>
+    <ScreenTitle>{shared ? t.reviewPayment : t.paymentDetails}</ScreenTitle>
+    <article className={`receipt featured ${status} ${animate && status === 'confirmed' ? 'just-confirmed' : ''}`}>
+      <strong className="amount">{money(version.amount_minor, version.currency, locale)}</strong>
+      <Status version={version} t={t} />
+      <dl className="facts">
+        <div><dt>{t.witness}</dt><dd>{payment.link.display_name}</dd></div>
+        <div><dt>{t.date}</dt><dd><time dateTime={version.payment_date}>{paymentDate(version.payment_date, locale)}</time></dd></div>
+        <div><dt>{t.method}</dt><dd>{t[version.method]}</dd></div>
+        <div><dt>{t.author}</dt><dd><Author author={version.author_id} payment={payment} id={id} t={t} /></dd></div>
+      </dl>
+      <p className="metadata">{interpolate(t.version, { number: version.version_number })}</p>
+    </article>
+    {!active && <Notice>{t.inactiveLink}</Notice>}
+    {active && status === 'declared' && !canRespond && <Notice>{t.waiting}</Notice>}
+    {mode === 'correction' && canCorrect ? <>
+      <PaymentForm key={version.id} t={t} links={[]} payments={[]} profile={profile}
+        version={version} run={run} busy={busy} save={async (_, values) => { await correct(version, values); setMode(undefined) }} />
+      <Button secondary disabled={busy} onClick={() => setMode(undefined)}>{t.cancel}</Button>
+    </> : mode === 'dispute' && canRespond ? <>
+      <p>{t.disputePrompt}</p>
+      <Button disabled={busy} onClick={() => void run(async () => {
+        await respond(version, 'unrecognized'); setMode(undefined)
+      })}>{busy ? t.working : t.confirmDispute}</Button>
+      <Button secondary disabled={busy} onClick={() => setMode(undefined)}>{t.cancel}</Button>
+    </> : <div className="payment-actions">
+      {canRespond && <Button disabled={busy} onClick={() => void run(() => respond(version, 'confirm'))}>
+        {busy ? t.working : t.confirmPayment}
+      </Button>}
+      {canCorrect && <Button secondary disabled={busy} onClick={() => setMode('correction')}>
+        {witness && canRespond ? t.doesntMatch : t.correctPayment}
+      </Button>}
+      {witness && canRespond && <Button secondary disabled={busy} onClick={() => setMode('dispute')}>{t.unrecognised}</Button>}
+      {worker && active && status === 'declared' && version.author_id === id &&
+        <ShareLink t={t} path={`/confirm#p=${encodeURIComponent(payment.id)}`} />}
+    </div>}
+    <VersionHistory payment={payment} version={version} t={t} locale={locale} id={id} zone={profile.time_zone} />
+  </>
+}

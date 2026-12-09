@@ -147,7 +147,7 @@ with the worker.
   per day per account; Spanish templates available or via the `X-AmplifyGen3-Locale` header). The
   first code sign-in verifies the email. Invitations are **not** app emails: the worker shares the
   link on WhatsApp, so they don't use that quota.
-- Invitation link format: `/unirse#i=<token>` (static page; `docs/architecture.md` §5.1).
+- Invitation link format: `/join#i=<token>` (static page; `docs/architecture.md` §5.1).
 - One account can be a worker in one link and a witness in another. The role depends on the link,
   not the account.
 - Ley 1581 de 2012: authorization must be prior, express and informed. The privacy notice text
