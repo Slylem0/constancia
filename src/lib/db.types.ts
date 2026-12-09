@@ -347,6 +347,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      export_my_data: { Args: never; Returns: Json }
       heartbeat: { Args: never; Returns: string }
       invite_witness: { Args: { display_name: string }; Returns: string }
       issue_certificate: {
@@ -364,6 +365,7 @@ export type Database = {
       list_certificates: { Args: never; Returns: Json }
       m3_piloto: { Args: { worker_ids: string[] }; Returns: Json }
       metricas_piloto: { Args: { worker_ids: string[] }; Returns: Json }
+      my_data_export_identity: { Args: never; Returns: Json }
       my_profile: {
         Args: never
         Returns: {

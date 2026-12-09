@@ -189,3 +189,13 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
 - Demo seeding requires a `+constancia-demo` suffix in the email local part or an auth
   account ID already saved in the demo fixture. Both the script and the SQL function
   enforce this restriction.
+
+### Personal data export
+
+- `export_my_data()` (authenticated, security invoker) returns a JSON object with the caller's
+  profile, consents, links, full payment histories and certificates. Ledger and certificate
+  reads use the caller's RLS policies. Amounts in minor units are decimal strings to preserve
+  PostgreSQL bigint precision in JSON clients. The current schema has no letter storage.
+- `my_data_export_identity()` (authenticated) reads the current account's email, signup time
+  and consent records for the export. It takes no account parameter. The export omits party
+  account IDs, certificate token hashes, and invitation secrets.

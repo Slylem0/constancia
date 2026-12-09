@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
 import { LanguageSwitch } from '../i18n/language-switch'
 import { connect, type Api, type BackendConfig, type CertificateRow, type Decision, type Invitation, type Payment, type PaymentValues, type Profile, type Version, type WitnessLink } from '../lib/api'
+import { downloadDataExport } from '../lib/api/data-rights'
+import { YourData } from './data-rights'
 import { ProfileForm, SignIn } from './account'
 import { CertificateList, IssueCertificate } from './certificates'
 import { Button, Notice, ScreenTitle, type MessageKey } from './core-controls'
@@ -12,10 +14,10 @@ import { PaymentDetail, PaymentForm, PaymentList } from './payments'
 import { todayIn } from './payment-values'
 import { InvitationScreen, InviteForm, Witnesses } from './witnesses'
 
-type Entry = 'home' | 'invite' | 'payment' | 'privacy'
+type Entry = 'home' | 'invite' | 'payment' | 'privacy' | 'rights'
 type Screen = 'loading' | 'signIn' | 'setupProfile' | 'myPayments' | 'myWitnesses' | 'inviteWitness'
   | 'invitation' | 'accepted' | 'recordPayment' | 'paymentDetails' | 'profile' | 'unavailable'
-  | 'myCertificates' | 'issueCertificate'
+  | 'myCertificates' | 'issueCertificate' | 'yourData'
 
 const localeKey = 'constancia.locale'
 
@@ -35,6 +37,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
   const [locale, setLocale] = useState<Locale>(defaultLocale)
   const [screen, setScreen] = useState<Screen>(config.key && config.url ? 'loading' : 'signIn')
   const [profile, setProfile] = useState<Profile>()
+  const [rightsSignedIn, setRightsSignedIn] = useState(false)
   const [links, setLinks] = useState<WitnessLink[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [payment, setPayment] = useState<Payment | null>(null)
@@ -106,6 +109,10 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
   const restore = useCallback(async (language: Locale) => {
     const client = getApi(language)
     const user = await client.session()
+    if (entry === 'rights') {
+      setRightsSignedIn(Boolean(user))
+      return
+    }
     if (!user) {
       setProfile(undefined)
       setScreen('signIn')
@@ -120,13 +127,13 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
     if (next.locale === 'en' || next.locale === 'es-CO') setLocale(next.locale)
     setScreen('unavailable')
     await loadEntry(client, user.id)
-  }, [loadEntry, getApi])
+  }, [loadEntry, getApi, entry])
 
   useEffect(() => {
     if (starting.current) return
     starting.current = true
     const lang = new URLSearchParams(window.location.search).get('lang')
-    const initial = entry === 'privacy' && (lang === 'en' || lang === 'es-CO') ? lang : chosenLocale()
+    const initial = (entry === 'privacy' || entry === 'rights') && (lang === 'en' || lang === 'es-CO') ? lang : chosenLocale()
     setLocale(initial)
     if (entry === 'privacy') return
     if (!config.key || !config.url) return
@@ -145,7 +152,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
 
   useEffect(() => {
     document.documentElement.lang = locale
-    if (entry !== 'privacy') {
+    if (entry !== 'privacy' && entry !== 'rights') {
       try { localStorage.setItem(localeKey, locale) } catch { /* Language still works in this tab. */ }
     }
   }, [entry, locale])
@@ -207,6 +214,8 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
     setFeedback(message)
   }
 
+  const download = () => void run(async () => downloadDataExport(await api().exportData()))
+
   return <>
     <header className="site-header core-header">
       <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
@@ -224,6 +233,12 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
         <Notice>{t.privacyDraft}</Notice>
         <p>{t.privacyLaw}</p>
         <p>{t.privacyRights}</p>
+        <footer className="core-footer">
+          <Link href={`/your-data?lang=${locale}`}>{t['dataRights.title']}</Link>
+        </footer>
+      </> : entry === 'rights' ? <>
+        {error && <Notice error>{t[error]}</Notice>}
+        <YourData t={t} busy={busy} download={rightsSignedIn ? download : undefined} />
       </> : <>
         {offline && <Notice>{t.offline}</Notice>}
         {error && <Notice error>{t[error]}</Notice>}
@@ -257,6 +272,11 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
             setProfile({ ...profile, time_zone: zone })
             setFeedback('profileSaved')
           }} />}
+        {profile && screen === 'profile' && <div className="core-footer">
+          <Button secondary disabled={busy} onClick={() => navigate('yourData')}>{t['dataRights.title']}</Button>
+          <Button secondary disabled={busy} onClick={download}>{t['dataRights.download']}</Button>
+        </div>}
+        {profile && screen === 'yourData' && <YourData t={t} busy={busy} download={download} />}
         {screen === 'invitation' && invitation && <InvitationScreen t={t} locale={locale} invitation={invitation}
           run={run} busy={busy} accept={async () => {
             await api().accept(fragment('i'))

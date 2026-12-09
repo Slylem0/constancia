@@ -221,5 +221,12 @@
   "certificate.invalidPeriod": "La fecha inicial debe ser igual o anterior a la final, la final no puede ser posterior a hoy, y el periodo puede ser de 12 meses como máximo.",
   "certificate.changed": "Tus pagos cambiaron. Revisa la constancia actualizada antes de emitirla.",
   "certificate.notActive": "Esta constancia ya no está vigente.",
-  "certificate.languageName": "Español"
+  "certificate.languageName": "Español",
+  "dataRights.title": "Tus datos",
+  "dataRights.controller": "Responsable del tratamiento de datos",
+  "dataRights.rights": "Puedes saber qué datos tuyos tenemos, actualizarlos o corregirlos, pedir que los eliminemos, revocar tu autorización y pedir prueba de esa autorización. Después de contactarnos, puedes presentar una queja ante la Superintendencia de Industria y Comercio (SIC).",
+  "dataRights.deadlines": "Respondemos las consultas en 10 días hábiles (hasta 5 más si te explicamos por qué) y los reclamos, incluidas las solicitudes de eliminación por correo electrónico, en 15 días hábiles (hasta 8 más si te explicamos por qué).",
+  "dataRights.rollover": "Las copias guardadas en respaldos y registros del servidor se borran cuando estos se renuevan.",
+  "dataRights.download": "Descargar mis datos",
+  "dataRights.emailDeletion": "Solicitar la eliminación de mi cuenta por correo"
 }

@@ -116,6 +116,11 @@ export function createApi(client: ReturnType<typeof createClient>) {
     async signOut() {
       unwrap({ data: null, ...await client.auth.signOut() })
     },
+    async exportData() {
+      const data = unwrap(await client.rpc('export_my_data'))
+      if (data == null) throw new Error('requestFailed')
+      return data
+    },
     async profile(): Promise<Profile | null> {
       const rows = unwrap(await client.rpc('my_profile')) as Profile[]
       return rows[0] ?? null

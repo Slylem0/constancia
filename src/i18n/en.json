@@ -221,5 +221,12 @@
   "certificate.invalidPeriod": "Choose a start date on or before the end date, an end date no later than today, and 12 months at most.",
   "certificate.changed": "Your payments changed. Review the updated certificate before issuing it.",
   "certificate.notActive": "This certificate is no longer active.",
-  "certificate.languageName": "English"
+  "certificate.languageName": "English",
+  "dataRights.title": "Your data",
+  "dataRights.controller": "Data controller",
+  "dataRights.rights": "You can know what data we hold about you, update or correct it, ask us to delete it, revoke your authorization, and ask for proof of your authorization. After contacting us, you can complain to the Superintendence of Industry and Commerce (SIC).",
+  "dataRights.deadlines": "We answer questions within 10 business days (up to 5 more if we tell you why) and claims, including deletion requests by email, within 15 business days (up to 8 more if we tell you why).",
+  "dataRights.rollover": "Copies kept in backups and server logs are erased when those roll over.",
+  "dataRights.download": "Download my data",
+  "dataRights.emailDeletion": "Request account deletion by email"
 }
