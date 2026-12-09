@@ -2,7 +2,10 @@ import { useState } from 'react'
 import type { WitnessLink } from '../lib/api'
 import { Button, Field, interpolate, ScreenTitle, type Messages } from './core-controls'
 
-export const privacyEmail = 'pnicolasmarin2007@gmail.com'
+export const dataRightsContact = {
+  controllerName: 'Pablo Nicolás Marín',
+  email: 'pnicolasmarin2007@gmail.com',
+} as const
 
 export function YourData({ t, download, erase, busy }: {
   t: Messages
@@ -14,9 +17,9 @@ export function YourData({ t, download, erase, busy }: {
     <ScreenTitle>{t['dataRights.title']}</ScreenTitle>
     <dl>
       <dt>{t['dataRights.controller']}</dt>
-      <dd>Pablo Nicolás Marín</dd>
+      <dd>{dataRightsContact.controllerName}</dd>
     </dl>
-    <p><a href={`mailto:${privacyEmail}`}>{privacyEmail}</a></p>
+    <p><a href={`mailto:${dataRightsContact.email}`}>{dataRightsContact.email}</a></p>
     <p>{t['dataRights.rights']}</p>
     <p>{t['dataRights.deadlines']}</p>
     <p>{t['dataRights.rollover']}</p>
@@ -24,7 +27,7 @@ export function YourData({ t, download, erase, busy }: {
       {busy ? t.working : t['dataRights.download']}
     </Button>}
     {erase && <Button secondary disabled={busy} onClick={erase}>{t['dataRights.delete']}</Button>}
-    <p><a href={`mailto:${privacyEmail}`}>{t['dataRights.emailDeletion']}</a></p>
+    <p><a href={`mailto:${dataRightsContact.email}`}>{t['dataRights.emailDeletion']}</a></p>
   </>
 }
 

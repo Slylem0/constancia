@@ -129,7 +129,13 @@ test('AC-1/2/3/4/22: explains deletion, allows cancellation, checks the code, an
   await page.getByRole('button', { name: 'Confirm deletion' }).click()
   await expect(page.getByText(/Your account was deleted on .*Reference: test-deletion-reference/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Profile', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Back to home page' })).toHaveAttribute('href', '/')
   await page.screenshot({ path: testInfo.outputPath('delete-receipt.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Español' }).click()
+  const home = page.getByRole('link', { name: 'Volver al inicio' })
+  await expect(home).toHaveAttribute('href', '/')
+  await home.click()
+  await expect(page.getByText('test-deletion-reference', { exact: false })).toHaveCount(0)
 })
 
 test('AC-12/13/26: former witnesses are numbered and deletion notices are shown once', async ({ page }) => {

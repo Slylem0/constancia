@@ -432,6 +432,14 @@ export type Database = {
         }
         Returns: string
       }
+      release_account_deletion_attempt: {
+        Args: { attempt_id: string }
+        Returns: undefined
+      }
+      reserve_account_deletion_attempt: {
+        Args: { user_id: string }
+        Returns: string
+      }
       respond_to_version: {
         Args: { decision: string; seen_hash: string; version_id: string }
         Returns: string

@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { catalogs, type Locale } from '../i18n/catalogs'
 import type { CertificateRow, CertificateSelection, IssuedCertificate as Issued, Validity, WitnessLink } from '../lib/api'
-import { certificateWitnessLabel, displayDate, type Certificate } from '../lib/verifier/certificate'
-import { CertificateDetails } from '../lib/verifier/certificate-details'
+import { displayDate, type Certificate } from '../lib/verifier/certificate'
+import { CertificateDetails, displayWitnessLabel } from '../lib/verifier/certificate-details'
 import { verifierMessages } from '../lib/verifier/messages'
 import { PrintableCertificate, defaultValidityDays, verificationQr } from '../lib/verifier/printable'
 import { Button, Field, interpolate, Notice, ScreenTitle, type MessageKey, type Messages, type Task } from './core-controls'
@@ -185,7 +185,7 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
   const v = verifierMessages(locale)
   const date = (value: string) => displayDate(value, locale)
   const witnesses = (row: CertificateRow) => row.witnesses?.map(witness =>
-    certificateWitnessLabel(witness, locale)).join(', ') || t['certificate.contentRemoved']
+    displayWitnessLabel(witness, locale)).join(', ') || t['certificate.contentRemoved']
   return <>
     <ScreenTitle>{t['certificate.title']}</ScreenTitle>
     {certificates.some(row => row.witness_withdrawal) && <Notice>{t['verifier.withdrawalNotice']}</Notice>}

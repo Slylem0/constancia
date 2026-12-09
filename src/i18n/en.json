@@ -242,6 +242,8 @@
   "dataRights.resend": "Send a new code",
   "dataRights.failed": "We couldn't delete your account. Nothing was changed. Try again or write to {email}.",
   "dataRights.receipt": "Your account was deleted on {date}. Reference: {reference}.",
+  "dataRights.home": "Back to home page",
+  "dataRights.otpAttemptLimit": "Too many attempts. Wait 10 minutes before trying again.",
   "dataRights.locked": "Your account is being deleted. Try again later.",
   "dataRights.formerWitness": "Former witness (account deleted)",
   "dataRights.formerWitnessNumbered": "Former witness {number} (account deleted)",

@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { createHash, randomUUID } from 'node:crypto'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
@@ -27,8 +29,7 @@ export function accountDeletionBackend() {
     const { data, error } = await service.rpc('pending_auth_deletions')
     if (error) throw new Error('Auth deletion sweep unavailable')
     const ids = data as string[]
-    const results = await Promise.allSettled(ids.map(removeAuthUser))
-    return results.filter(result => result.status === 'fulfilled' && result.value).length
+    await Promise.allSettled(ids.map(removeAuthUser))
   }
 
   const verifyCode = async (email: string, code: string) => {
@@ -36,7 +37,19 @@ export function accountDeletionBackend() {
       auth: { authMode: 'token', sessionStore: 'memory', crossTabSync: false },
       global: { headers: { origin } },
     })
-    return verifier.auth.signIn.emailOtp({ email, otp: code })
+    const verified = await verifier.auth.signIn.emailOtp({ email, otp: code })
+    return { ...verified, revokeSession: () => verifier.auth.signOut() }
+  }
+
+  async function reserveAttempt(userId: string) {
+    const { data, error } = await service.rpc('reserve_account_deletion_attempt', { user_id: userId })
+    if (error) throw new Error('Account deletion attempts unavailable')
+    return data as string | null
+  }
+
+  async function releaseAttempt(attemptId: string) {
+    const { error } = await service.rpc('release_account_deletion_attempt', { attempt_id: attemptId })
+    if (error) throw new Error('Account deletion attempt could not be released')
   }
 
   async function authorize(userId: string) {
@@ -48,5 +61,5 @@ export function accountDeletionBackend() {
     return proof
   }
 
-  return { caller, verifyCode, authorize, removeAuthUser, finishDeletions }
+  return { caller, verifyCode, reserveAttempt, releaseAttempt, authorize, removeAuthUser, finishDeletions }
 }

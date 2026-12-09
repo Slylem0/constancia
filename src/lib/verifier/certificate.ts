@@ -1,5 +1,4 @@
 import { catalogs, type Locale } from '../../i18n/catalogs'
-import { verifierMessages } from './messages'
 
 export type Certificate = {
   demo?: 'true'
@@ -21,9 +20,7 @@ export type CertificateWitness =
   | { closed_on: string }
 
 export function certificateWitnessLabel(witness: CertificateWitness, locale: Locale) {
-  if ('former_witness' in witness) return catalogs[locale]['dataRights.formerWitness']
-  if ('closed_on' in witness) return verifierMessages(locale)('formerWitness', { date: displayDate(witness.closed_on, locale) })
-  return witness.display_name
+  return 'display_name' in witness ? witness.display_name : catalogs[locale]['dataRights.formerWitness']
 }
 
 export function displayDate(value: string, locale: Locale, month = false) {

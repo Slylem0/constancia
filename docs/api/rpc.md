@@ -212,8 +212,12 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
   email verification. The server then deletes the managed auth user.
 - `operator_delete_account(user_id)` is `service_role` only and performs the same data erasure
   and lock for verified email requests. Repeated calls do not duplicate the erasure record.
+- `reserve_account_deletion_attempt(user_id)` and `release_account_deletion_attempt(attempt_id)`
+  are `service_role` only. The server reserves a slot before checking an OTP. Five failed or
+  pending checks in a rolling ten-minute window stop further checks for that account.
 - `pending_auth_deletions()` is `service_role` only. It claims at most 20 pending IDs per
-  ten-minute interval. The public sweep route reports only the number finished.
+  ten-minute interval, prioritizing unattempted IDs and then the oldest attempt. The public
+  sweep route returns an empty HTTP 204 on success.
 - `consume_account_notices(notice_kind)` supplies and clears anonymous notices for the caller.
   The app consumes worker-deletion notices when opening My Witnesses and witness-deletion
   notices when opening the app.

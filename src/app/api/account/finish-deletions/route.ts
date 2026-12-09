@@ -4,8 +4,9 @@ export const runtime = 'nodejs'
 
 export async function POST() {
   try {
-    return Response.json({ count: await accountDeletionBackend().finishDeletions() })
+    await accountDeletionBackend().finishDeletions()
+    return new Response(null, { status: 204 })
   } catch {
-    return Response.json({ error: 'sweep_unavailable' }, { status: 503 })
+    return new Response(null, { status: 503 })
   }
 }

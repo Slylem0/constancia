@@ -134,8 +134,14 @@ export function createApi(client: ReturnType<typeof createClient>) {
         body: JSON.stringify({ code }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error === 'invalid_code' ? 'invalidCode'
-        : result.error === 'account_deleted' ? 'dataRights.locked' : 'dataRights.failed')
+      if (!response.ok) {
+        switch (result.error) {
+          case 'invalid_code': throw new Error('invalidCode')
+          case 'account_deleted': throw new Error('dataRights.locked')
+          case 'otp_attempt_limit': throw new Error('dataRights.otpAttemptLimit')
+          default: throw new Error('dataRights.failed')
+        }
+      }
       await client.auth.signOut().catch(() => undefined)
       return result as { deletion_id: string; deleted_at: string }
     },

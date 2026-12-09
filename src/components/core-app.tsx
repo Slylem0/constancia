@@ -6,7 +6,7 @@ import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
 import { LanguageSwitch } from '../i18n/language-switch'
 import { connect, type Api, type BackendConfig, type CertificateRow, type Decision, type Invitation, type Payment, type PaymentValues, type Profile, type Version, type WitnessLink } from '../lib/api'
 import { downloadDataExport } from '../lib/api/data-rights'
-import { DeleteAccount, privacyEmail, YourData } from './data-rights'
+import { dataRightsContact, DeleteAccount, YourData } from './data-rights'
 import { ProfileForm, SignIn } from './account'
 import { CertificateList, IssueCertificate } from './certificates'
 import { Button, interpolate, Notice, ScreenTitle, type MessageKey } from './core-controls'
@@ -253,7 +253,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
       setReceipt(next)
     })} />
   const deletionError = error && <Notice error>{error === 'dataRights.failed'
-    ? interpolate(t[error], { email: privacyEmail }) : t[error]}</Notice>
+    ? interpolate(t[error], { email: dataRightsContact.email }) : t[error]}</Notice>
 
   return <>
     <header className="site-header core-header">
@@ -267,11 +267,16 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
       }} />
     </header>
     <main className="sheet core">
-      {receipt ? <Notice>{interpolate(t['dataRights.receipt'], {
-        date: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: profile?.time_zone ?? 'America/Bogota' })
-          .format(new Date(receipt.deleted_at)),
-        reference: receipt.deletion_id,
-      })}</Notice> : deletionScreen ? <>
+      {receipt ? <>
+        <Notice>{interpolate(t['dataRights.receipt'], {
+          date: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'America/Bogota' })
+            .format(new Date(receipt.deleted_at)),
+          reference: receipt.deletion_id,
+        })}</Notice>
+        <Link href="/" onClick={() => { setReceipt(undefined); setScreen('signIn') }}>
+          {t['dataRights.home']}
+        </Link>
+      </> : deletionScreen ? <>
         {deletionError}
         {deletionScreen}
       </> : entry === 'privacy' ? <>

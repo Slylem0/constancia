@@ -242,6 +242,8 @@
   "dataRights.resend": "Enviar un código nuevo",
   "dataRights.failed": "No pudimos eliminar tu cuenta. No se cambió nada. Intenta de nuevo o escribe a {email}.",
   "dataRights.receipt": "Tu cuenta se eliminó el {date}. Referencia: {reference}.",
+  "dataRights.home": "Volver al inicio",
+  "dataRights.otpAttemptLimit": "Hiciste demasiados intentos. Espera 10 minutos antes de volver a intentarlo.",
   "dataRights.locked": "Tu cuenta se está eliminando. Intenta más tarde.",
   "dataRights.formerWitness": "Testigo anterior (cuenta eliminada)",
   "dataRights.formerWitnessNumbered": "Testigo anterior {number} (cuenta eliminada)",

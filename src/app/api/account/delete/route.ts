@@ -12,6 +12,7 @@ export async function POST(request: Request) {
   if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return failure('invalid_code', 400)
 
   let backend: ReturnType<typeof accountDeletionBackend>
+  let revokeFreshSession: (() => Promise<unknown>) | undefined
   let userId: string
   let receipt: { deletion_id: string; deleted_at: string }
   try {
@@ -28,12 +29,17 @@ export async function POST(request: Request) {
     const { id, email } = identity.data as { id: string; email: string }
     userId = id
 
+    const attempt = await backend.reserveAttempt(userId)
+    if (!attempt) return failure('otp_attempt_limit', 429)
     const verified = await backend.verifyCode(email, code)
     const session = verified.data?.session
+    if (session) revokeFreshSession = verified.revokeSession
     if (verified.error && ((verified.error.status ?? 0) >= 500 || verified.error.status === 0)) {
+      await backend.releaseAttempt(attempt)
       return failure('deletion_failed', 503)
     }
     if (verified.error || session?.user.id !== userId) return failure('invalid_code', 400)
+    await backend.releaseAttempt(attempt)
 
     const proof = await backend.authorize(userId)
     const result = await backend.caller(session.access_token, proof).rpc('delete_my_account')
@@ -48,8 +54,11 @@ export async function POST(request: Request) {
     }
     receipt = result.data as typeof receipt
     if (!receipt.deletion_id) return failure('account_deleted', 409)
+    revokeFreshSession = undefined
   } catch {
     return failure('deletion_failed', 500)
+  } finally {
+    await revokeFreshSession?.().catch(() => undefined)
   }
 
   if (!await backend.removeAuthUser(userId).catch(() => false)) {

@@ -1,6 +1,14 @@
 import type { Locale } from '../../i18n/catalogs'
-import { certificateWitnessLabel, displayAmount, displayDate, type Certificate } from './certificate'
+import { certificateWitnessLabel, displayAmount, displayDate, type Certificate, type CertificateWitness } from './certificate'
 import { verifierMessages } from './messages'
+
+export function displayWitnessLabel(witness: CertificateWitness, locale: Locale) {
+  // Older signed snapshots distinguish a dated closure from account deletion.
+  if ('closed_on' in witness) {
+    return verifierMessages(locale)('formerWitness', { date: displayDate(witness.closed_on, locale) })
+  }
+  return certificateWitnessLabel(witness, locale)
+}
 
 export function CertificateDetails({ certificate, locale }: { certificate: Certificate; locale: Locale }) {
   const t = verifierMessages(locale)
@@ -43,7 +51,7 @@ export function CertificateDetails({ certificate, locale }: { certificate: Certi
         <ul>
           {certificate.witnesses.map((witness, index) => (
             <li key={index}>
-              <strong>{certificateWitnessLabel(witness, locale)}</strong>
+              <strong>{displayWitnessLabel(witness, locale)}</strong>
               {'signed_up_on' in witness && <>
                 <div>{t('signedUp', { date: date(witness.signed_up_on) })}</div>
                 {witness.new_account === 'true' && <div>{t('newAccount')}</div>}

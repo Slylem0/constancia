@@ -36,6 +36,22 @@ test('AC-004-3/4/10 canonical version hashes match independent UTF-8 vectors', (
   }
 })
 
+test('AC-004-4 hashes UTF-8 and escaped bytes in the previous hash field', () => {
+  const previousHash = 'ñ漢"\\\n'
+  const expected = '719dacce417011b6bf04a97fa87218313ffacf08042c186ebbe2cf8236616fdf'
+  const payload = {
+    amount_minor: '45000', author_id: 'worker', created_at: '2027-01-09T23:00:00.123456Z',
+    currency: 'COP', method: 'cash', number: '1', paid_on: '2027-01-09',
+    payment_id: '10000000-0000-4000-8000-000000000001', prev_hash: previousHash,
+    v: 'constancia/payment_version/1',
+  }
+  expect(createHash('sha256').update(JSON.stringify(payload)).digest('hex')).toBe(expected)
+  expect(query(`select private.hash_version(row(
+    null, '${payload.payment_id}', null, 1, null, 45000, 'COP', '2027-01-09',
+    'cash', 'manual', 'worker', '2027-01-09 18:00:00.123456-05',
+    $previous$${previousHash}$previous$, null)::public.payment_version) as hash`)).toEqual([{ hash: expected }])
+})
+
 test('AC-004-1/2 app roles have read-only ledger access and owner triggers enforce immutability', () => {
   for (const table of ['payment', 'payment_version', 'confirmation', 'certificate']) {
     expect(query(`select has_table_privilege('authenticated', 'public.${table}', 'INSERT,UPDATE,DELETE,TRUNCATE')

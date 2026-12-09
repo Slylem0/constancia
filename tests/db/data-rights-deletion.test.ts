@@ -1,10 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { expect, test, vi } from 'vitest'
 import { POST as deleteAccount } from '../../src/app/api/account/delete/route'
 import { POST as finishDeletions } from '../../src/app/api/account/finish-deletions/route'
 import { localSettings, query, signIn } from './local'
+
+vi.mock('server-only', () => ({}))
 
 test('AC-3/4/5/7/24: atomic erasure, invisible audit, retry lock, and new sign-in identity', async () => {
   const { endpoint, mail } = localSettings()
@@ -272,9 +275,9 @@ test('AC-2/4/24: the server consumes a real OTP and the sweep finishes a deferre
     expect(query(`select user_id from public.profile where user_id = '${userId}'`)).toEqual([])
     expect(query(`select user_id from private.erased_account where user_id = '${userId}'`)).toHaveLength(1)
     scanIdentityResidue(userId, email, 'Deferred Erasure', true)
-    expect(await (await finishDeletions()).json()).toEqual({ count: 0 })
+    expect((await finishDeletions()).status).toBe(204)
     query(`update private.auth_deletion_sweep set started_at = now() - interval '11 minutes';`)
-    expect(await (await finishDeletions()).json()).toEqual({ count: 1 })
+    expect((await finishDeletions()).status).toBe(204)
     expect(query(`select user_id from private.erased_account where user_id = '${userId}'`)).toEqual([])
     expect(query(`select id from auth."user" where id = '${userId}'`)).toEqual([])
     scanIdentityResidue(userId, email, 'Deferred Erasure', false)
@@ -478,3 +481,170 @@ function linkColumnMatches(first: string, second: string) {
     where a.id = '${first}' and b.id = '${second}'
   `)
 }
+
+const key = 'hpk_v1.local'
+
+test('deletion counts bad codes across sessions and stops verifying after five attempts', async () => {
+  const { endpoint, mail } = localSettings()
+  const client = createClient(endpoint, key)
+  const email = `otp-limit-${randomUUID()}@example.test`
+  const id = await signIn(client, email, mail)
+  const token = (await client.auth.getSession()).data!.session!.access_token
+  const second = createClient(endpoint, key)
+  const secondCode = await sendFreshCode(second, email, mail)
+  const secondSession = await second.auth.signIn.emailOtp({ email, otp: secondCode })
+  expect(secondSession.error).toBeNull()
+  const secondToken = secondSession.data!.session!.access_token
+  expect(secondToken).not.toBe(token)
+  const admin = createServerAdmin({ baseUrl: `${endpoint}/auth` })
+  const transport = globalThis.fetch
+  const calls = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (url.endsWith('/auth/sign-in/email-otp')) {
+      return Response.json({ code: 'INVALID_OTP', message: 'Invalid OTP' }, { status: 400 })
+    }
+    return transport(input, init)
+  })
+  try {
+    vi.stubEnv('AMPLIFY_BACKEND_URL', endpoint)
+    vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', key)
+    const request = (jwt: string) => deleteAccount(new Request('http://localhost/api/account/delete', {
+      method: 'POST', headers: { Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ code: '123456' }),
+    }))
+    const authVerifications = () => calls.mock.calls.filter(([input]) =>
+      (input instanceof Request ? input.url : String(input)).endsWith('/auth/sign-in/email-otp'))
+    const responses = await Promise.all(Array.from({ length: 8 }, (_, index) =>
+      request(index % 2 ? secondToken : token)))
+    expect(responses.map(response => response.status).sort()).toEqual([400, 400, 400, 400, 400, 429, 429, 429])
+    expect(authVerifications()).toHaveLength(5)
+    expect(query(`select count(*)::text as count from private.account_deletion_attempt where user_id = '${id}'`))
+      .toEqual([{ count: '5' }])
+    expect((await client.rpc('reserve_account_deletion_attempt', { user_id: id })).error).toBeTruthy()
+    query(`update private.account_deletion_attempt set attempted_at = now() - interval '10 minutes 1 second'
+      where user_id = '${id}'`)
+    expect((await request(secondToken)).status).toBe(400)
+    expect(authVerifications()).toHaveLength(6)
+  } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    await admin.deleteUser({ userId: id })
+  }
+})
+
+test('sweep rotates failed IDs behind unattempted IDs and returns an empty 204', async () => {
+  const { endpoint } = localSettings()
+  const admin = createServerAdmin({ baseUrl: `${endpoint}/auth` })
+  const fixture = randomUUID()
+  const accounts: string[] = []
+  const transport = globalThis.fetch
+  try {
+    for (const position of Array.from({ length: 21 }, (_, index) => index)) {
+      const email = `sweep-${position}-${fixture}@example.test`
+      const created = await admin.createUser({ email, name: 'Sweep fixture' })
+      expect(created.error).toBeNull()
+      accounts.push(created.data.user!.id)
+    }
+    const [first] = accounts
+    const last = accounts.at(-1)!
+    const values = accounts.map((id, index) => `('${id}', now() + ${index} * interval '1 second')`).join(',')
+    query(`insert into private.erased_account (user_id, erased_at) values ${values};
+      delete from private.auth_deletion_sweep;`)
+    const called: string[] = []
+    vi.stubEnv('AMPLIFY_BACKEND_URL', endpoint)
+    vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', key)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url.endsWith('/auth/admin/remove-user')) {
+        const body = input instanceof Request ? await input.clone().json() : JSON.parse(String(init?.body))
+        called.push(body.userId)
+        if (body.userId !== last) {
+          return Response.json({ code: 'TEST_DEFERRED', message: 'Unavailable' }, { status: 503 })
+        }
+      }
+      return transport(input, init)
+    })
+    const response = await finishDeletions()
+    expect(response.status).toBe(204)
+    expect(await response.text()).toBe('')
+    expect(called).toHaveLength(20)
+    expect(called).toContain(first)
+    expect(called).not.toContain(last)
+    expect((await finishDeletions()).status).toBe(204)
+    expect(called).toHaveLength(20)
+    query(`update private.auth_deletion_sweep set started_at = now() - interval '11 minutes'`)
+    expect((await finishDeletions()).status).toBe(204)
+    expect(called.slice(20)).toContain(last)
+    expect(query(`select id from auth."user" where id = '${last}'`)).toEqual([])
+    expect(query(`select attempts::text as attempts, (last_attempt_at is not null) as dated
+      from private.erased_account where user_id = '${first}'`)).toEqual([{ attempts: '2', dated: 't' }])
+  } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    await Promise.all(accounts.map(userId => admin.deleteUser({ userId })))
+  }
+}, 45_000)
+
+test('role rewrite preflight rejects a legacy signer that does not hold the recorded role', () => {
+  const preflight = readFileSync('migrations/20261209034059_validate_legacy_confirmation_roles.sql', 'utf8')
+  const fixture = `
+    begin;
+    alter table public.confirmation drop constraint confirmation_signer_role;
+    alter table public.confirmation disable trigger prevent_changes;
+    do $$
+    declare
+      link_key uuid;
+      payment_key uuid;
+    begin
+      insert into public.profile(user_id, name) values ('preflight-worker','Worker'), ('preflight-witness','Witness');
+      insert into public.link(worker_id,witness_id,display_name,status,accepted_at)
+        values ('preflight-worker','preflight-witness','Witness','active',now()) returning id into link_key;
+      perform set_config('request.jwt.claims','{"sub":"preflight-worker"}',true);
+      payment_key := public.record_payment(link_key, 10000, 'COP',
+        (now() at time zone 'America/Bogota')::date, 'cash');
+      update public.confirmation set signer_id = '$signer'
+        where version_id = (select id from public.payment_version where payment_id = payment_key);
+    end;
+    $$;
+  `
+  expect(() => query(fixture.replace('$signer', 'preflight-worker') + preflight + '\nrollback;')).not.toThrow()
+  expect(() => query(fixture.replace('$signer', 'preflight-witness') + preflight + '\nrollback;'))
+    .toThrow(/legacy_confirmation_signer_role_mismatch/)
+})
+
+test('failed erasure revokes only the new OTP session', async () => {
+  const { endpoint, mail } = localSettings()
+  const client = createClient(endpoint, key)
+  const email = `failed-erasure-${randomUUID()}@example.test`
+  const id = await signIn(client, email, mail)
+  const token = (await client.auth.getSession()).data!.session!.access_token
+  const admin = createServerAdmin({ baseUrl: `${endpoint}/auth` })
+  const transport = globalThis.fetch
+  try {
+    vi.stubEnv('AMPLIFY_BACKEND_URL', endpoint)
+    vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', key)
+    const before = await admin.listUserSessions({ userId: id })
+    expect(before.error).toBeNull()
+    expect(before.data?.sessions).toHaveLength(1)
+    const code = await sendFreshCode(client, email, mail)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url.endsWith('/rest/rpc/delete_my_account')) {
+        return Response.json({ code: 'TEST_ERASURE_FAILURE', message: 'Erasure failed' }, { status: 500 })
+      }
+      return transport(input, init)
+    })
+    const response = await deleteAccount(new Request('http://localhost/api/account/delete', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ code }),
+    }))
+    expect(response.status).toBe(500)
+    const after = await admin.listUserSessions({ userId: id })
+    expect(after.error).toBeNull()
+    expect(after.data?.sessions.map(session => session.id)).toEqual(before.data?.sessions.map(session => session.id))
+    expect(query(`select count(*)::text as count from private.account_deletion_attempt where user_id = '${id}'`))
+      .toEqual([{ count: '0' }])
+  } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    await admin.deleteUser({ userId: id })
+  }
+})
