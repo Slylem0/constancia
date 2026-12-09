@@ -7,7 +7,9 @@ if (!site) {
 for (const [path, heading] of [['/', 'constancia'], ['/v', 'Verify a document']]) {
   const response = await fetch(new URL(path, site), { signal: AbortSignal.timeout(15_000) })
   const html = await response.text()
-  if (!response.ok || !html.includes(`<h1>${heading}</h1>`)) {
+  // The heading may carry attributes or wrap a link (the home wordmark is <h1 class><a>…</a></h1>).
+  const h1 = new RegExp(`<h1[^>]*>(?:<a[^>]*>)?${heading}(?:</a>)?</h1>`)
+  if (!response.ok || !h1.test(html)) {
     throw new Error(`${path}: expected HTTP 200 and the ${heading} heading, received ${response.status}`)
   }
   console.log(`${path}: HTTP ${response.status} and expected heading`)
