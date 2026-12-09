@@ -4,3 +4,14 @@ amplify_outputs.json
 .amplify/
 dist/
 .DS_Store
+
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+amplify.local.json
+.secrets/
+
+/amplify.local.json
