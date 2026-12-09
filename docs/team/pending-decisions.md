@@ -21,3 +21,6 @@ and what changes. Move answered questions to the Decisions made section of `agen
 | 2026-12-08 | PM | Terms clause: confirmations stay in the other party's record after deletion | As drafted in spec 009 | ✅ Approved |
 | 2026-12-08 | PM | Differentiation vs La Jefa / Meu Acerto (two-party confirmation is not new) | Lead with the QR-verifiable constancia and the caregiver case | ✅ Approved |
 | 2026-12-08 | PM | Category tag | #social-good | ✅ Approved with "approve all" |
+| 2026-12-09 | Legal / PM | Run the pilot with real data or demo data, after the AI legal opinion's gates? | Demo first | ✅ Demo data for the hackathon; real pilot only after the gates in `docs/legal/legal-opinion.md` |
+| 2026-12-09 | Legal / PM | Amend spec 009: on account deletion, the person's confirmations are erased or anonymized (no Terms-based retention of linkable data) | Yes | ✅ Approved |
+| 2026-12-09 | Legal | Controller address and phone for the privacy notice | — | ✅ Provided by Pablo (city to confirm) |
