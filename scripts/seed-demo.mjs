@@ -24,9 +24,15 @@ const aws = (args, input) => execFileSync('aws', ['amplifygen3', ...scope, ...ar
 })
 const query = sql => JSON.parse(aws(['db', 'query', sql, '--output', 'json']))
 const emailList = emails.map(email => `'${email}'`).join(', ')
-const existing = query(`select lower(u.email) as email, u."emailVerified"::text as verified, p.demo::text as demo
-  from auth."user" u left join public.profile p on p.user_id = u.id
-  where lower(u.email) in (${emailList})`)
+const accounts = query(`select input.email, private.is_pilot_demo_address(input.email)::text as reserved,
+    u.id, u."emailVerified"::text as verified, p.demo::text as demo
+  from unnest(array[${emailList}]) as input(email)
+  left join auth."user" u on lower(u.email) = input.email
+  left join public.profile p on p.user_id = u.id`)
+if (accounts.some(account => account.reserved !== 'true')) {
+  throw new Error('Every seed address must be a reserved demo address (+constancia-demo) or belong to the saved demo fixture.')
+}
+const existing = accounts.filter(account => account.id)
 if (existing.some(user => user.demo === 'false' || user.verified !== 'true')) {
   throw new Error('A seed address already belongs to a real profile or an unverified account.')
 }

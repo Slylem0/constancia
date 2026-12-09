@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
+import { PilotBackend, recordConfirmationOpened } from '../lib/api'
 import type { Currency, Decision, Method, Payment, PaymentValues, Profile, Version, WitnessLink } from '../lib/api'
 import { Button, Field, interpolate, Notice, ScreenTitle, ShareLink, type MessageKey, type Messages, type Task } from './core-controls'
 import { amountMinor, currencies, currentVersion, majorAmount, methods, money, paymentDate, paymentStatus, todayIn } from './payment-values'
@@ -148,21 +149,29 @@ function VersionHistory({ payment, version, t, locale, id, zone }: {
 }
 
 export function PaymentDetail({ payment, profile, t, locale, run, busy, respond, correct, shared, animate }: {
-  payment: Payment; profile: Profile; t: Messages; locale: Locale; run: Task; busy: boolean; shared: boolean
+  payment: Payment; profile: Profile & { medicion_investigacion?: boolean }; t: Messages; locale: Locale
+  run: Task; busy: boolean; shared: boolean
   respond: (version: Version, decision: Decision) => Promise<void>; correct: (version: Version, values: PaymentValues) => Promise<void>
   animate: boolean
 }) {
   const version = currentVersion(payment)
   const [mode, setMode] = useState<'correction' | 'dispute'>()
-  if (!version) return <Notice error>{t.paymentUnavailable}</Notice>
+  const backend = useContext(PilotBackend)
   const { user_id: id } = profile
   const worker = id === payment.link.worker_id
   const witness = id === payment.link.witness_id && !worker
-  if (!(shared ? witness : worker || witness)) return <Notice error>{t.accessDenied}</Notice>
   const active = payment.link.status === 'active'
-  const answered = version.confirmation.some(confirmation => confirmation.signer_id === id)
-  const status = paymentStatus(version)
-  const canRespond = active && version.author_id !== id && !answered && status === 'declared'
+  const answered = version?.confirmation.some(confirmation => confirmation.signer_id === id)
+  const status = version && paymentStatus(version)
+  const canRespond = active && version?.author_id !== id && !answered && status === 'declared'
+  const openedVersion = witness && canRespond && profile.medicion_investigacion ? version?.id : undefined
+  useEffect(() => {
+    if (backend?.url && backend.key && openedVersion) {
+      void recordConfirmationOpened(backend, openedVersion)
+    }
+  }, [backend, openedVersion])
+  if (!version) return <Notice error>{t.paymentUnavailable}</Notice>
+  if (!(shared ? witness : worker || witness)) return <Notice error>{t.accessDenied}</Notice>
   const canCorrect = active && (canRespond || status === 'confirmed' || status === 'disputed')
   return <>
     <ScreenTitle>{shared ? t.reviewPayment : t.paymentDetails}</ScreenTitle>

@@ -4,7 +4,11 @@ Judge link: `<DEMO_CERTIFICATE_URL>`
 
 After the production migration is deployed, export `DEMO_WORKER_EMAIL`,
 `DEMO_WITNESS_ALBA_EMAIL` and `DEMO_WITNESS_LUZ_EMAIL` as three dedicated,
-team-controlled demo inboxes. Run this from the repository with the team's Amplify CLI
+team-controlled demo inboxes. Each address must end its local part with
+`+constancia-demo` (for example, `worker+constancia-demo@example.test`).
+An address already associated with an account in the saved demo fixture is also accepted.
+The script checks all addresses before creating any sign-in users, and the database
+enforces the same rule before creating demo profiles. Run this from the repository with the team's Amplify CLI
 credentials and copy the printed URL to this page and the README.
 
 ```bash
@@ -17,7 +21,8 @@ witness links and synthetic COP payments. The fixture includes a disputed paymen
 a corrected, confirmed payment. Existing real profiles cause the operation to fail.
 Use the same addresses in the same order on reruns. The seed reuses the fixture and its
 active certificate. It issues a fresh 90-day certificate if the previous one is no
-longer active. Keep team inbox access private and share the certificate URL with judges.
+longer active. Keep team inbox access private and share the certificate URL with judges. The public demo certificate token is intentionally
+stored in plaintext in the private seed table so reruns can print the same judge URL.
 
 Open the URL in a signed-out browser. Check the Demo data banner, confirmation totals,
 two witnesses and the paper code. The seed uses the same ledger, hash chain and

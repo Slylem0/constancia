@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { globSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test('010 AC-12: the verified demo banner appears first in both languages', async ({ page }) => {
@@ -17,7 +18,12 @@ test('010 AC-12: the verified demo banner appears first in both languages', asyn
 })
 
 test('HTML revalidates while hashed assets are immutable', async ({ request }) => {
-  for (const path of ['/', '/v', '/confirm', '/join', '/privacy']) {
+  const paths = new Set(globSync('**/page.{js,jsx,ts,tsx}', { cwd: 'src/app', exclude: ['**/_*/**'] }).map(page => '/' + page.split('/').slice(0, -1)
+    .filter(segment => !segment.startsWith('(') && !segment.startsWith('@'))
+    .map(segment => segment.startsWith('[') ? 'cache-check' : segment)
+    .join('/')))
+  expect(paths.size).toBeGreaterThan(0)
+  for (const path of paths) {
     const html = await request.head(path)
     expect(html.headers()['cache-control'], path).toMatch(/(?:no-cache|no-store|(?:^|[, ])max-age=0(?:,|$))/)
   }

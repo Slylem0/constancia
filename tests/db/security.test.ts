@@ -30,25 +30,26 @@ test('heartbeat and verify_certificate are the only anonymous application RPCs',
 
 test('anonymous heartbeat purges only invitations expired for at least 30 days', async () => {
   const anon = createClient(localSettings().endpoint, 'hpk_v1.local')
+  const worker = randomUUID()
   query(`begin;
-    insert into public.profile(user_id, name) values ('heartbeat-purge-worker', 'Worker');
+    insert into public.profile(user_id, name) values ('${worker}', 'Worker');
     insert into public.link(worker_id, display_name, status) values
-      ('heartbeat-purge-worker', 'Expired', 'invited'),
-      ('heartbeat-purge-worker', 'Recent', 'invited');
+      ('${worker}', 'Expired', 'invited'),
+      ('${worker}', 'Recent', 'invited');
     insert into private.invitation(token_hash, link_id, expires_at)
-      select repeat('a', 64), id, now() - interval '31 days' from public.link where display_name = 'Expired';
+      select encode(sha256(convert_to('${worker}/expired', 'UTF8')), 'hex'), id, now() - interval '31 days' from public.link where worker_id = '${worker}' and display_name = 'Expired';
     insert into private.invitation(token_hash, link_id, expires_at)
-      select repeat('b', 64), id, now() - interval '29 days' from public.link where display_name = 'Recent';
+      select encode(sha256(convert_to('${worker}/recent', 'UTF8')), 'hex'), id, now() - interval '29 days' from public.link where worker_id = '${worker}' and display_name = 'Recent';
     commit;`)
   const heartbeat = await anon.rpc('heartbeat')
   expect(heartbeat.error).toBeNull()
   query(`begin;
     do $check$
     begin
-      if exists (select from public.link where display_name = 'Expired') then
+      if exists (select from public.link where worker_id = '${worker}' and display_name = 'Expired') then
         raise exception 'expired invitation link remains';
       end if;
-      if not exists (select from public.link where display_name = 'Recent') then
+      if not exists (select from public.link where worker_id = '${worker}' and display_name = 'Recent') then
         raise exception 'recently expired invitation was purged';
       end if;
     end;

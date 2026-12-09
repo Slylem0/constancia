@@ -180,3 +180,12 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
   with the closing account. Call it before changing the account's links or profile.
   The daily heartbeat purges all remaining events on the first run starting March 1,
   2027 in Bogotá. New event writes end at that boundary.
+
+### Pilot follow-up
+
+- Confirmation openings within 60 seconds of the previous stored opening for the same
+  version are ignored. The RPC checks current research consent before locking profiles
+  and rechecks it under lock to serialize with consent withdrawal and account closure.
+- Demo seeding requires a `+constancia-demo` suffix in the email local part or an auth
+  account ID already saved in the demo fixture. Both the script and the SQL function
+  enforce this restriction.

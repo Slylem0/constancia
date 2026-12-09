@@ -60,7 +60,7 @@ test('010 AC-10/12/13: seed rejects unmanaged accounts before writing', () => {
   do $test$
   begin
     begin
-      perform private.seed_pilot_demo(array['absent-worker@example.test','absent-a@example.test','absent-b@example.test']);
+      perform private.seed_pilot_demo(array['absent-worker+constancia-demo@example.test','absent-a+constancia-demo@example.test','absent-b+constancia-demo@example.test']);
       raise exception 'seed accepted missing accounts';
     exception when invalid_parameter_value then
       if sqlerrm <> 'demo_accounts_must_be_verified' then raise; end if;
@@ -106,9 +106,12 @@ test('010 AC-1/2/4/5/6/7/9: reports track the correction and the latest consente
     end if;
     perform set_config('request.jwt.claims', jsonb_build_object('sub',witness)::text,true);
     perform public.confirmacion_abierta(version_row.id);
+    perform public.confirmacion_abierta(version_row.id);
     if (select count(*) from private.pilot_event where version_id = version_row.id) <> 1 then
       raise exception 'consented opening was not captured';
     end if;
+    -- Age the stored event out of the deduplication window before testing withdrawal.
+    update private.pilot_event set opened_at = now() - interval '61 seconds' where version_id = version_row.id;
     update public.profile set medicion_investigacion = false where user_id = witness;
     perform public.confirmacion_abierta(version_row.id);
     if (select count(*) from private.pilot_event where version_id = version_row.id) <> 1 then
@@ -118,8 +121,8 @@ test('010 AC-1/2/4/5/6/7/9: reports track the correction and the latest consente
     -- In this single transaction the decision RPC uses now(), which predates the
     -- clock_timestamp() in the event RPC. Add controlled events on either side of it.
     insert into private.pilot_event values
-      ('confirmacion_abierta', version_row.id, now() - interval '20 seconds'),
-      ('confirmacion_abierta', version_row.id, now() - interval '7 seconds');
+      ('confirmacion_abierta', version_row.id, now() - interval '7 seconds'),
+      ('confirmacion_abierta', version_row.id, now() + interval '1 second');
     confirmation_key := public.respond_to_version(version_row.id, version_row.hash, 'confirm');
 
     metrics := public.metricas_piloto(array[worker]);
@@ -149,7 +152,7 @@ test('010 AC-1/2/4/5/6/7/9: reports track the correction and the latest consente
 })
 
 test('010 AC-3/10/12/13: demo seed is repeatable, isolated, and issues a verifiable digest', () => {
-  const emails = ['worker', 'alba', 'luz'].map(role => `pilot-${role}-${randomUUID()}@example.test`)
+  const emails = ['worker', 'alba', 'luz'].map(role => `pilot-${role}-${randomUUID()}+constancia-demo@example.test`)
   const created: string[] = []
   try {
     for (const email of emails) {
@@ -245,4 +248,139 @@ test('010 AC-3/7: the Data API denies pilot reports to anonymous and signed-in c
     await member.auth.signOut()
     deleteUser(email)
   }
+})
+
+test('010 L1: a verified real user without a profile cannot be seeded as demo', () => {
+  const emails = ['real', 'alba+constancia-demo', 'luz+constancia-demo']
+    .map(role => `pilot-${randomUUID()}-${role}@example.test`)
+  const missing = `pilot-${randomUUID()}+constancia-demo@example.test`
+  const created: string[] = []
+  try {
+    for (const email of emails) {
+      execFileSync('aws', ['amplifygen3', 'local', 'backend', 'user', 'create',
+        '--email', email, '--email-verified'], {
+        input: randomBytes(32).toString('base64') + 'Aa1!',
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+      created.push(email)
+    }
+    expect(query(`begin;
+      delete from private.pilot_demo_seed;
+      do $test$
+      begin
+        perform private.seed_pilot_demo(array[${emails.map(email => `'${email}'`).join(', ')}]);
+        raise exception 'seed accepted an unreserved real user';
+      exception when invalid_parameter_value then
+        if sqlerrm <> 'demo_seed_requires_reserved_addresses' then raise; end if;
+      end
+      $test$;
+      select u."emailVerified"::text as verified, p.user_id as profile_id
+      from auth."user" u left join public.profile p on p.user_id = u.id
+      where u.email = '${emails[0]}';
+      rollback;`)).toEqual([{ verified: 'true', profile_id: null }])
+    expect(() => execFileSync(process.execPath, ['scripts/seed-demo.mjs', 'local', 'http://localhost:3000', emails[0], emails[1], missing],
+      { stdio: 'pipe' })).toThrow(/reserved demo address/)
+    expect(query(`select id from auth."user" where email = '${missing}'`)).toEqual([])
+  } finally {
+    for (const email of [...created, missing]) deleteUser(email)
+  }
+})
+
+test('010 AC-2: a payment exactly 48 hours old and confirmed at 48 hours counts in M2', () => {
+  query(`begin;
+  do $test$
+  declare
+    worker text := '01000000-0000-4000-8000-000000000002';
+    witness text := 'pilot-boundary-witness';
+    link_key uuid;
+    payment_key uuid;
+    version_row public.payment_version;
+    metrics jsonb;
+  begin
+    insert into public.profile (user_id, name) values (worker, 'Worker'), (witness, 'Witness');
+    insert into public.link (worker_id, witness_id, display_name, status, accepted_at)
+      values (worker, witness, 'Witness', 'active', now()) returning id into link_key;
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', worker)::text, true);
+    payment_key := public.record_payment(link_key, 100000, 'COP', (now() at time zone 'America/Bogota')::date - 2, 'cash');
+    version_row := private.current_version_for_payment(payment_key);
+    -- Freeze the declaration time in the fixture without changing the application clock.
+    alter table public.payment_version disable trigger prevent_changes;
+    update public.payment_version set created_at = now() - interval '48 hours' where id = version_row.id;
+    alter table public.payment_version enable trigger prevent_changes;
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', witness)::text, true);
+    perform public.respond_to_version(version_row.id, version_row.hash, 'confirm');
+    metrics := public.metricas_piloto(array[worker::uuid]);
+    if not (metrics->'summary' @> '{"too_recent":0,"m2_denominator":1,"m2_numerator":1,"m2_share":1}')
+      or (metrics->'rows'->0->>'hours_to_confirm')::numeric is distinct from 48 then
+      raise exception '48-hour boundary was excluded: %', metrics;
+    end if;
+  end $test$;
+  rollback;`)
+})
+
+test('010 AC-9: heartbeat retention crosses midnight on March 1 in Bogotá', () => {
+  query(`begin;
+  do $test$
+  declare
+    link_key uuid;
+    payment_key uuid;
+    version_key uuid;
+    cutoff timestamptz := '2027-03-01 05:00:00+00';
+  begin
+    insert into public.profile (user_id, name) values
+      ('pilot-cutoff-worker', 'Worker'), ('pilot-cutoff-witness', 'Witness');
+    insert into public.link (worker_id, witness_id, display_name, status, accepted_at)
+      values ('pilot-cutoff-worker', 'pilot-cutoff-witness', 'Witness', 'active', now()) returning id into link_key;
+    perform set_config('request.jwt.claims', '{"sub":"pilot-cutoff-worker"}', true);
+    payment_key := public.record_payment(link_key, 100000, 'COP', (now() at time zone 'America/Bogota')::date, 'cash');
+    version_key := (private.current_version_for_payment(payment_key)).id;
+    insert into private.pilot_event values ('confirmacion_abierta', version_key, cutoff - interval '1 second');
+
+    perform public.heartbeat();
+    if exists (select from private.pilot_event where version_id = version_key) is distinct from (now() < cutoff) then
+      raise exception 'heartbeat did not apply retention at its current time';
+    end if;
+    insert into private.pilot_event values ('confirmacion_abierta', version_key, cutoff - interval '1 second')
+      on conflict do nothing;
+    perform private.purge_pilot_events(cutoff - interval '1 microsecond');
+    if not exists (select from private.pilot_event where version_id = version_key) then
+      raise exception 'event was purged before the Bogotá cutoff';
+    end if;
+    perform private.purge_pilot_events(cutoff);
+    if exists (select from private.pilot_event) then
+      raise exception 'events survived the Bogotá cutoff';
+    end if;
+  end $test$;
+  rollback;`)
+})
+
+test('010 L4: demo is immutable and application RPCs cannot set research consent', () => {
+  query(`begin;
+  insert into public.profile (user_id, name, demo, medicion_investigacion) values
+    ('pilot-flags', 'Pilot Flags', true, false);
+  do $test$
+  begin
+    update public.profile set demo = false where user_id = 'pilot-flags';
+    raise exception 'demo flag changed';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'demo_flag_immutable' then raise; end if;
+  end $test$;
+  set local request.jwt.claims = '{"sub":"pilot-flags"}';
+  select public.update_profile('Updated Pilot Flags', 'en', 'America/Bogota');
+  do $test$
+  begin
+    if not exists (select from public.profile where user_id = 'pilot-flags' and demo and not medicion_investigacion) then
+      raise exception 'updating profile changed pilot flags';
+    end if;
+  end $test$;
+  rollback;`)
+  expect(query(`select rolname from pg_roles
+    where rolname in ('anon','authenticated','service_role')
+      and has_column_privilege(rolname, 'public.profile', 'medicion_investigacion', 'INSERT,UPDATE')`))
+    .toEqual([])
+  // Guard the whole application RPC surface, including helpers called by definer RPCs.
+  expect(query(`select proname from pg_proc p join pg_namespace n on p.pronamespace = n.oid
+    where n.nspname in ('public','private') and p.prokind = 'f'
+      and p.prosrc ilike '%medicion_investigacion%' order by proname`))
+    .toEqual([{ proname: 'confirmacion_abierta' }])
 })

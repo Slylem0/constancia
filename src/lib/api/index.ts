@@ -57,6 +57,7 @@ export const noticeVersion = '0.1-draft'
 const errorMessages = {
   INVALID_OTP: 'invalidCode', OTP_EXPIRED: 'invalidCode', TOO_MANY_ATTEMPTS: 'invalidCode',
   self_witness: 'selfWitness', invalid_invitation: 'invalidInvite',
+  demo_link_mismatch: 'demo.linkMismatch',
   invitation_daily_limit: 'inviteLimit', invitation_link_limit: 'inviteLinkLimit',
   invalid_witness_name: 'witnessHint', payment_daily_limit: 'paymentLimit',
   active_worker_link_required: 'inactiveLink', active_party_link_required: 'inactiveLink',
@@ -193,3 +194,5 @@ export function connect(config: BackendConfig, locale: Locale): Api {
   if (!config.url || !config.key) throw new Error('backendUnavailable')
   return createApi(createClient(config.url, config.key, { auth: { locale: locale === 'es-CO' ? 'es' : 'en' } }))
 }
+
+export { PilotBackend, recordConfirmationOpened } from './pilot'
