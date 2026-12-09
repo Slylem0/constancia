@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const mode = process.argv[2]
+if (process.argv.length > 3 || (mode && !['--live', '--record-mock'].includes(mode))) {
+  console.error('Usage: scripts/letter-evals [--live | --record-mock]')
+  process.exit(1)
+}
+const root = fileURLToPath(new URL('../', import.meta.url))
+const result = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--project', 'unit',
+  'tests/unit/letter-evals.test.ts'], { cwd: root, stdio: 'inherit',
+  env: { ...process.env, LETTER_EVAL_MODE: mode ?? 'mock' } })
+process.exitCode = result.status ?? 1

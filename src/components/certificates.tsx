@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { LetterPanel } from './letter-panel'
 import { catalogs, type Locale } from '../i18n/catalogs'
 import type { CertificateRow, CertificateSelection, IssuedCertificate as Issued, Validity, WitnessLink } from '../lib/api'
 import { displayDate, type Certificate } from '../lib/verifier/certificate'
@@ -111,9 +112,9 @@ export function CertificatePreview({ t, locale, certificate, busy, run, issue, e
   </>
 }
 
-export function IssuedCertificate({ t, locale, documentLocale, certificate, token, digest, origin, done }: {
+export function IssuedCertificate({ t, locale, documentLocale, certificate, token, digest, origin, done, certificateId }: {
   t: Messages; locale: Locale; documentLocale?: Locale; certificate: Certificate; token: string; digest: string
-  origin: string; done?: () => void
+  origin: string; done?: () => void; certificateId?: string
 }) {
   const [language, setLanguage] = useState<Locale>(documentLocale ?? locale)
   const [copied, setCopied] = useState<MessageKey>()
@@ -145,6 +146,7 @@ export function IssuedCertificate({ t, locale, documentLocale, certificate, toke
     <div className="print-area">
       <PrintableCertificate certificate={certificate} locale={language} token={token} origin={origin} digest={digest} />
     </div>
+    {certificateId && <LetterPanel id={certificateId} locale={locale} />}
     {done && <Button secondary className="no-print" onClick={done}>{t['certificate.done']}</Button>}
   </>
 }
@@ -160,7 +162,7 @@ export function IssueCertificate({ t, locale, links, id, today, busy, run, prepa
   const [issued, setIssued] = useState<Issued>()
 
   if (issued && snapshot) return <IssuedCertificate t={t} locale={locale} certificate={snapshot} token={issued.token}
-    digest={issued.digest} origin={window.location.origin} done={done} />
+    digest={issued.digest} certificateId={issued.id} origin={window.location.origin} done={done} />
   if (snapshot && selection) return <CertificatePreview t={t} locale={locale} certificate={snapshot} busy={busy} run={run}
     edit={() => setSnapshot(undefined)} issue={async () => {
       try {
@@ -200,6 +202,7 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
           <div><dt>{t['certificate.code']}</dt><dd><code>{row.short_code}</code></dd></div>
           <div><dt>{t['certificate.expires']}</dt><dd>{date(row.expires_at)}</dd></div>
         </dl>
+        {row.status !== 'withdrawn' && row.witnesses !== null && <LetterPanel id={row.id} locale={locale} inactive={row.status !== 'active'} />}
         {row.status === 'active' && (revoking === row.id ? <>
           <p>{t['certificate.revokeNotice']}</p>
           <Button disabled={busy} onClick={() => void run(async () => { await revoke(row.id); setRevoking(undefined) })}>

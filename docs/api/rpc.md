@@ -221,3 +221,42 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
 - `consume_account_notices(notice_kind)` supplies and clears anonymous notices for the caller.
   The app consumes worker-deletion notices when opening My Witnesses and witness-deletion
   notices when opening the app.
+## Reference letters
+
+`POST /api/letter` accepts a worker's bearer JWT and exactly
+`{ constancia_id, language, purpose }`. Languages are `en` and `es-CO`.
+Purposes are `rent`, `loan`, `school`, and `other`.
+The optional `X-Letter-Action` header selects `open` (default),
+`regenerate`, or `standard`. Unknown certificate IDs and IDs belonging to other
+workers return 404. Inactive certificates return 409. Extra body fields return 400.
+On 503 or a transport timeout the browser loads the worker's snapshot through RLS
+and renders the same standard text on the device.
+
+- `find_letter(certificate_id, letter_language, letter_purpose)` returns the owner's
+  latest letter for the selection, including its optional review timestamp.
+- `review_letter(id)` records and returns the owner’s first review timestamp for an
+  active certificate. Review metadata lives separately from the immutable letter row.
+- `consume_letter_quota(certificate_id, worker)` is server-only. It reserves one AI
+  generation before inference, at most three per worker per profile-local day and
+  100 across the app per UTC day. A validation retry uses the same reservation.
+- `store_letter(worker, replace_existing, draft)` is server-only. It locks and
+  checks the owned certificate again before storing the final text. A normal open
+  reuses the latest letter. Regeneration appends a row.
+- The certificate-content purge trigger deletes the affected letters and their
+  reviews within the withdrawal transaction. The private
+  `delete_letters_for_worker(worker text)` helper also supports explicit account erasure.
+  Gen 3 account subjects are opaque text.
+
+Bedrock defaults off unless `AI_ENABLED=true`. Amplify injects `BEDROCK_MODEL_ID`
+and `BEDROCK_REGION` through a pinned Gen 3 integration. The model sees only the
+versioned prompt, language, purpose, and two boolean flags. Before enabling AI,
+run `npm run letter:check-config` against the target environment and
+`npm run letter:evals -- --live` against Nova Lite. The config check reads deployment
+settings, the scoped session policy, and budget subscriptions. The eval run writes
+live evidence separately from the versioned mock evidence checked by CI.
+
+The bilingual template and device fallback keep the letter usable on a phone when
+compute is paused. RLS and atomic quotas enforce access and bound spend on Amplify.
+The draft label, review gate and provenance make the origin of the text clear.
+The letter keeps the certificate's evidence and wording separate by giving the
+model only the prose task and inserting every fact from the frozen snapshot in code.

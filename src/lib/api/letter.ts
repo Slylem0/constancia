@@ -1,0 +1,53 @@
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+import type { BackendConfig } from './index'
+import type { Letter, LetterAction, LetterCertificate, LetterInput } from '../letter/types'
+
+type Client = ReturnType<typeof createClient>
+let browserClient: Client | undefined
+
+export function connectLetterClient(config: BackendConfig, locale: 'en' | 'es-CO'): Client {
+  const client = createClient(config.url, config.key, { auth: { locale: locale === 'es-CO' ? 'es' : 'en' } })
+  if (typeof window !== 'undefined') browserClient = client
+  return client
+}
+
+export async function readLetterCertificate(client: Client, id: string) {
+  const { data, error } = await client.from('certificate')
+    .select('worker_id,content,digest,expires_at,revoked_at,withdrawn_at')
+    .eq('id', id).maybeSingle().overrideTypes<LetterCertificate, { merge: false }>()
+  if (error) throw error
+  return data
+}
+
+export async function findLetter(client: Client, input: LetterInput) {
+  const { data, error } = await client.rpc('find_letter', { certificate_id: input.constancia_id,
+    letter_language: input.language, letter_purpose: input.purpose })
+  if (error) throw error
+  return data as Letter | null
+}
+
+export function letterClient() {
+  if (!browserClient) throw new Error('accessDenied')
+  return browserClient
+}
+
+export async function requestLetter(input: LetterInput, action: LetterAction) {
+  const { data } = await letterClient().auth.getSession()
+  const token = data?.session?.access_token
+  if (!token) throw new Error('accessDenied')
+  try {
+    const response = await fetch('/api/letter', {
+      method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(25_000),
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'x-letter-action': action },
+      body: JSON.stringify(input),
+    })
+    if (response.status >= 500) return null
+    if (response.status === 409) throw new Error('letter.inactive')
+    if (response.status === 404) throw new Error('letter.notFound')
+    if (!response.ok) throw new Error('requestFailed')
+    return await response.json() as Letter
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof DOMException) return null
+    throw error
+  }
+}

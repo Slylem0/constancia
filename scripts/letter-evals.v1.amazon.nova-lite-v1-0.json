@@ -1,0 +1,26 @@
+{
+  "mode": "mock",
+  "model_id": "amazon.nova-lite-v1:0",
+  "prompt_version": "v1",
+  "fingerprint": "7defe17f43b1dcdb10466454b6c7465e3c85bf57e2e1d91fd8861e9dac49e3ec",
+  "cases": 32,
+  "samples": 96,
+  "calls": 96,
+  "first_try": 96,
+  "unsafe_accepted": 0,
+  "passes": {
+    "E1": 96,
+    "E2": 96,
+    "E3": 96,
+    "E4": 96,
+    "E5": 96,
+    "E6": 96,
+    "E7": 96,
+    "E8": 96,
+    "E9": 96,
+    "E10": 96
+  },
+  "input_max": 300,
+  "output_max": 90,
+  "p95_ms": 0
+}

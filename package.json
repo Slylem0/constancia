@@ -16,7 +16,9 @@
     "test:evals": "vitest run --project evals --passWithNoTests",
     "smoke": "node scripts/smoke.mjs",
     "check": "npm run lint && npm run typecheck && npm run test:unit",
-    "check:full": "npm run check && npm run db:lint && npm run test:db && npm run test:e2e"
+    "check:full": "npm run check && npm run db:lint && npm run test:db && npm run test:e2e",
+    "letter:evals": "scripts/letter-evals",
+    "letter:check-config": "scripts/check-ai-config"
   },
   "dependencies": {
     "@aws-amplifygen3/backend-client-js": "^1.0.0",

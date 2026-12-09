@@ -1,4 +1,5 @@
-import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { connectLetterClient } from './letter'
+import type { createClient } from '@aws-amplifygen3/backend-client-js'
 import type { Locale } from '../../i18n/catalogs'
 import type { Certificate } from '../verifier/certificate'
 import { canonicalize, fingerprint } from '../verifier/integrity'
@@ -231,7 +232,7 @@ export type Api = ReturnType<typeof createApi>
 
 export function connect(config: BackendConfig, locale: Locale): Api {
   if (!config.url || !config.key) throw new Error('backendUnavailable')
-  return createApi(createClient(config.url, config.key, { auth: { locale: locale === 'es-CO' ? 'es' : 'en' } }))
+  return createApi(connectLetterClient(config, locale))
 }
 
 export { PilotBackend, recordConfirmationOpened } from './pilot'

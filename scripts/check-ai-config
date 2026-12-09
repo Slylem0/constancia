@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { maxOutputTokens, modelId, temperature } from '../src/lib/letter/model-config.ts'
+
+if (process.argv.includes('--help')) {
+  console.log('Usage: scripts/check-ai-config [app=constancia] [environment=production] [budget-name]')
+  process.exit(0)
+}
+
+const [app = 'constancia', environment = 'production', budgetName] = process.argv.slice(2)
+
+function requireCheck(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+function aws(...args) {
+  const installed = join(homedir(), '.local/bin/aws')
+  const command = process.env.AWS_CLI ?? (existsSync(installed) ? installed : 'aws')
+  const response = spawnSync(command, [...args, '--output', 'json', '--no-cli-pager'], {
+    encoding: 'utf8', timeout: 30_000,
+  })
+  requireCheck(response.status === 0, `AWS read failed: ${args[0]} ${args[1]}`)
+  return JSON.parse(response.stdout)
+}
+
+const array = value => Array.isArray(value) ? value : value == null ? [] : [value]
+const wildcardMatches = (pattern, value) => new RegExp('^' + pattern.replace(/[.+^$${}()|[\]\\]/g, '\\$&')
+  .replaceAll('*', '.*').replaceAll('?', '.') + '$', 'i').test(value)
+
+try {
+  requireCheck(modelId === 'amazon.nova-lite-v1:0' && temperature === 0.3 &&
+    Number.isInteger(maxOutputTokens) && maxOutputTokens > 0 && maxOutputTokens <= 700, 'Local inference settings are outside spec 008.')
+  const result = aws('amplifygen3', 'deployment', 'get', '--app', app, '--env', environment)
+  const deployment = result.data?.deployment ?? result.data ?? result
+  requireCheck(deployment.Status === 'SUCCEEDED', 'The environment needs a successful deployment.')
+  const vars = new Map((deployment.EnvironmentVariables ?? []).map(entry => [entry.Name ?? entry.Key, entry]))
+  const model = vars.get('BEDROCK_MODEL_ID')
+  const region = vars.get('BEDROCK_REGION')
+  requireCheck(model?.Value === modelId && region?.Value && model.SourceIntegrationArn &&
+    [model, region].every(entry => ['RUNTIME', 'ALL', undefined].includes(entry.Scope)) &&
+    model.SourceIntegrationArn === region.SourceIntegrationArn, 'The deployment needs a pinned Bedrock integration.')
+  const partition = model.SourceIntegrationArn.split(':')[1]
+  const arn = `arn:${partition}:bedrock:${region.Value}::foundation-model/${modelId}`
+  const policy = typeof deployment.SessionPolicy === 'string' ? JSON.parse(deployment.SessionPolicy) : deployment.SessionPolicy
+  const invoke = ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream',
+    'bedrock:InvokeModelWithBidirectionalStream']
+  const allow = array(policy?.Statement).filter(statement => statement.Effect === 'Allow' &&
+    (statement.NotAction || array(statement.Action).some(action => invoke.some(name => wildcardMatches(action, name)))))
+  requireCheck(allow.length > 0 && allow.every(statement => !statement.NotResource && !statement.NotAction &&
+    array(statement.Resource).length > 0 && array(statement.Resource).every(resource => resource === arn)) &&
+    allow.some(statement => !statement.Condition &&
+      array(statement.Action).some(action => wildcardMatches(action, invoke[0]))),
+  'The deployment session policy must grant Bedrock invocation only on the pinned model ARN.')
+  requireCheck(!array(policy?.Statement).some(statement => statement.Effect === 'Deny' &&
+    (statement.NotAction || array(statement.Action).some(action => wildcardMatches(action, invoke[0]))) &&
+    (statement.NotResource || array(statement.Resource).some(resource => wildcardMatches(resource, arn)))),
+  'The deployment session policy can deny invocation of the pinned model.')
+
+  const { Account: account } = aws('sts', 'get-caller-identity')
+  const { Budgets: budgets } = aws('budgets', 'describe-budgets', '--account-id', account)
+  const hasAlerts = budgets.filter(budget => budget.BudgetType === 'COST' && budget.TimeUnit === 'MONTHLY' &&
+    budget.BudgetLimit?.Unit === 'USD' && (!budgetName || budget.BudgetName === budgetName)).some(budget => {
+    const args = ['--account-id', account, '--budget-name', budget.BudgetName]
+    const { Notifications } = aws('budgets', 'describe-notifications-for-budget', ...args)
+    return [1, 5].every(amount => Notifications.some(alert => {
+      const threshold = alert.ThresholdType === 'ABSOLUTE_VALUE' ? alert.Threshold :
+        alert.Threshold * Number(budget.BudgetLimit.Amount) / 100
+      if (alert.NotificationType !== 'ACTUAL' || alert.ComparisonOperator !== 'GREATER_THAN' ||
+        !Number.isFinite(threshold) || Math.abs(threshold - amount) > 0.000001) return false
+      const { NotificationState, InAlarmCount, ...notification } = alert
+      void NotificationState
+      void InAlarmCount
+      return aws('budgets', 'describe-subscribers-for-notification', ...args,
+        '--notification', JSON.stringify(notification)).Subscribers.length > 0
+    }))
+  })
+  requireCheck(hasAlerts, 'A monthly USD cost budget needs subscribed actual-spend alerts at USD 1 and USD 5.')
+  console.log('Pinned deployment model, scoped invocation policy, inference settings and both budget alerts verified.')
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 1
+}

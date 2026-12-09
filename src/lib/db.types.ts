@@ -92,6 +92,62 @@ export type Database = {
           },
         ]
       }
+      letter: {
+        Row: {
+          constancia_digest: string
+          constancia_id: string
+          created_at: string
+          final_text: string
+          id: string
+          input_tokens: number
+          language: string
+          model_id: string | null
+          notice: string | null
+          origin: string
+          output_tokens: number
+          prompt_version: string | null
+          purpose: string
+        }
+        Insert: {
+          constancia_digest: string
+          constancia_id: string
+          created_at?: string
+          final_text: string
+          id?: string
+          input_tokens: number
+          language: string
+          model_id?: string | null
+          notice?: string | null
+          origin: string
+          output_tokens: number
+          prompt_version?: string | null
+          purpose: string
+        }
+        Update: {
+          constancia_digest?: string
+          constancia_id?: string
+          created_at?: string
+          final_text?: string
+          id?: string
+          input_tokens?: number
+          language?: string
+          model_id?: string | null
+          notice?: string | null
+          origin?: string
+          output_tokens?: number
+          prompt_version?: string | null
+          purpose?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "letter_constancia_id_fkey"
+            columns: ["constancia_id"]
+            isOneToOne: false
+            referencedRelation: "certificate"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       link: {
         Row: {
           accepted_at: string | null
@@ -321,6 +377,10 @@ export type Database = {
       }
       confirmacion_abierta: { Args: { version_id: string }; Returns: undefined }
       consume_account_notices: { Args: { notice_kind?: string }; Returns: Json }
+      consume_letter_quota: {
+        Args: { certificate_id: string; worker: string }
+        Returns: boolean
+      }
       correct_payment: {
         Args: {
           amount_minor: number
@@ -363,6 +423,14 @@ export type Database = {
       }
       delete_my_account: { Args: never; Returns: Json }
       export_my_data: { Args: never; Returns: Json }
+      find_letter: {
+        Args: {
+          certificate_id: string
+          letter_language: string
+          letter_purpose: string
+        }
+        Returns: Json
+      }
       heartbeat: { Args: never; Returns: string }
       invite_witness: { Args: { display_name: string }; Returns: string }
       issue_certificate: {
@@ -444,7 +512,12 @@ export type Database = {
         Args: { decision: string; seen_hash: string; version_id: string }
         Returns: string
       }
+      review_letter: { Args: { id: string }; Returns: string }
       revoke_certificate: { Args: { id: string }; Returns: string }
+      store_letter: {
+        Args: { draft: Json; replace_existing: boolean; worker: string }
+        Returns: Json
+      }
       update_profile: {
         Args: { locale: string; name: string; time_zone: string }
         Returns: {
