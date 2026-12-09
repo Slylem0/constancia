@@ -74,3 +74,101 @@ test('AC-19/22 offers the export to a signed-in visitor before profile setup', a
   await downloadButton.click()
   await expect((await downloadEvent).failure()).resolves.toBeNull()
 })
+
+test('AC-1/2/3/4/22: explains deletion, allows cancellation, checks the code, and shows the receipt', async ({ page }, testInfo) => {
+  const user = { id: 'deletion-owner', email: 'deletion@example.test' }
+  const tokenClaims = Buffer.from(JSON.stringify({ sub: user.id, exp: 4102444800 })).toString('base64url')
+  let codesSent = 0
+  let deletionAttempts = 0
+  let submittedCode = ''
+  await page.route(/\/(auth|rest)\//, route => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1)!
+    if (name === 'send-verification-otp') codesSent++
+    const replies: Record<string, unknown> = {
+      'get-session': { user, session: { id: 'session', userId: user.id, token: 'session',
+        expiresAt: '2099-01-01T00:00:00Z' } },
+      token: { token: `eyJhbGciOiJIUzI1NiJ9.${tokenClaims}.mock` },
+      my_profile: [{ user_id: user.id, name: 'Marisol', locale: 'en', time_zone: 'America/Bogota' }],
+      consume_account_notices: { worker_deleted: false, witness_deleted: false },
+      link: [],
+      payment: [],
+    }
+    return route.fulfill({ json: replies[name] ?? {} })
+  })
+  await page.route('**/api/account/delete', route => {
+    deletionAttempts++
+    submittedCode = route.request().postDataJSON().code
+    if (deletionAttempts === 1) return route.fulfill({ status: 400, json: { error: 'invalid_code' } })
+    if (deletionAttempts === 2) return route.fulfill({ status: 500, json: { error: 'deletion_failed' } })
+    return route.fulfill({ json: { deletion_id: 'test-deletion-reference', deleted_at: '2026-12-09T12:00:00Z' } })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  await expect(page.getByRole('heading', { name: 'Delete your account?' })).toBeVisible()
+  await expect(page.getByText("This can't be undone.")).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('delete-confirmation.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  expect(codesSent).toBe(0)
+  expect(deletionAttempts).toBe(0)
+  await page.getByRole('button', { name: 'Your data', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  expect(codesSent).toBe(1)
+  expect(deletionAttempts).toBe(0)
+  const code = page.getByLabel(/6-digit.*code/i)
+  await code.fill('123456')
+  await page.screenshot({ path: testInfo.outputPath('delete-email-code.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Confirm deletion' }).click()
+  await expect(page.getByText(/code.*(invalid|expired)|expired.*code/i)).toBeVisible()
+  expect(submittedCode).toBe('123456')
+  await page.getByRole('button', { name: 'Confirm deletion' }).click()
+  await expect(page.getByText(/couldn't delete your account/i)).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm deletion' }).click()
+  await expect(page.getByText(/Your account was deleted on .*Reference: test-deletion-reference/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Profile', exact: true })).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('delete-receipt.png'), fullPage: true })
+})
+
+test('AC-12/13/26: former witnesses are numbered and deletion notices are shown once', async ({ page }) => {
+  const user = { id: 'surviving-worker', email: 'surviving@example.test' }
+  const claims = Buffer.from(JSON.stringify({ sub: user.id, exp: 4102444800 })).toString('base64url')
+  const seen = new Set<string>()
+  await page.route(/\/(auth|rest)\//, route => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1)!
+    if (name === 'consume_account_notices') {
+      const kind: string = route.request().postDataJSON().notice_kind
+      const show = !seen.has(kind)
+      seen.add(kind)
+      return route.fulfill({ json: { worker_deleted: show && kind === 'worker_deleted',
+        witness_deleted: show && kind === 'witness_deleted' } })
+    }
+    const replies: Record<string, unknown> = {
+      'get-session': { user, session: { id: 'session', userId: user.id, token: 'session',
+        expiresAt: '2099-01-01T00:00:00Z' } },
+      token: { token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` },
+      my_profile: [{ user_id: user.id, name: 'Marisol', locale: 'en', time_zone: 'America/Bogota',
+        worker_deleted_notice: !seen.has('worker_deleted'), witness_deleted_notice: !seen.has('witness_deleted') }],
+      link: ['2026-12-02T00:00:00Z', '2026-12-01T00:00:00Z'].map((created_at, index) => ({
+        id: `closed-${index}`, worker_id: user.id, witness_id: null, display_name: 'Former witness',
+        status: 'closed', created_at, accepted_at: null,
+      })),
+      payment: [],
+    }
+    return route.fulfill({ json: replies[name] ?? {} })
+  })
+
+  await page.goto('/')
+  await expect(page.getByText('One of your witnesses deleted their account.', { exact: false })).toBeVisible()
+  expect(seen.has('worker_deleted')).toBe(false)
+  await page.getByRole('button', { name: 'My witnesses' }).click()
+  await expect(page.getByText('A link was closed because the other person deleted their account.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Former witness (account deleted)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Former witness 2 (account deleted)', { exact: true })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'My witnesses' }).click()
+  await expect(page.getByText('Former witness 2 (account deleted)', { exact: true })).toBeVisible()
+  await expect(page.getByText('One of your witnesses deleted their account.', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('A link was closed because the other person deleted their account.', { exact: false })).toHaveCount(0)
+})

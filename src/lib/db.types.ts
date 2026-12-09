@@ -21,7 +21,7 @@ export type Database = {
           revoked_at: string | null
           token_hash: string
           withdrawn_at: string | null
-          worker_id: string
+          worker_id: string | null
         }
         Insert: {
           content?: string | null
@@ -32,7 +32,7 @@ export type Database = {
           revoked_at?: string | null
           token_hash: string
           withdrawn_at?: string | null
-          worker_id: string
+          worker_id?: string | null
         }
         Update: {
           content?: string | null
@@ -43,7 +43,7 @@ export type Database = {
           revoked_at?: string | null
           token_hash?: string
           withdrawn_at?: string | null
-          worker_id?: string
+          worker_id?: string | null
         }
         Relationships: []
       }
@@ -248,6 +248,8 @@ export type Database = {
           name: string
           time_zone: string
           user_id: string
+          witness_deleted_notice: boolean
+          worker_deleted_notice: boolean
         }
         Insert: {
           certificate_closed_at?: string | null
@@ -258,6 +260,8 @@ export type Database = {
           name: string
           time_zone?: string
           user_id?: string
+          witness_deleted_notice?: boolean
+          worker_deleted_notice?: boolean
         }
         Update: {
           certificate_closed_at?: string | null
@@ -268,6 +272,8 @@ export type Database = {
           name?: string
           time_zone?: string
           user_id?: string
+          witness_deleted_notice?: boolean
+          worker_deleted_notice?: boolean
         }
         Relationships: []
       }
@@ -308,7 +314,13 @@ export type Database = {
         Args: { notice_version: string; token: string }
         Returns: string
       }
+      account_deletion_identity: { Args: never; Returns: Json }
+      authorize_account_deletion: {
+        Args: { code_digest: string; user_id: string }
+        Returns: undefined
+      }
       confirmacion_abierta: { Args: { version_id: string }; Returns: undefined }
+      consume_account_notices: { Args: { notice_kind?: string }; Returns: Json }
       correct_payment: {
         Args: {
           amount_minor: number
@@ -339,6 +351,8 @@ export type Database = {
           name: string
           time_zone: string
           user_id: string
+          witness_deleted_notice: boolean
+          worker_deleted_notice: boolean
         }
         SetofOptions: {
           from: "*"
@@ -347,6 +361,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_my_account: { Args: never; Returns: Json }
       export_my_data: { Args: never; Returns: Json }
       heartbeat: { Args: never; Returns: string }
       invite_witness: { Args: { display_name: string }; Returns: string }
@@ -377,6 +392,8 @@ export type Database = {
           name: string
           time_zone: string
           user_id: string
+          witness_deleted_notice: boolean
+          worker_deleted_notice: boolean
         }[]
         SetofOptions: {
           from: "*"
@@ -385,6 +402,8 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      operator_delete_account: { Args: { user_id: string }; Returns: Json }
+      pending_auth_deletions: { Args: never; Returns: string[] }
       prepare_certificate: {
         Args: {
           from_date: string
@@ -429,6 +448,8 @@ export type Database = {
           name: string
           time_zone: string
           user_id: string
+          witness_deleted_notice: boolean
+          worker_deleted_notice: boolean
         }
         SetofOptions: {
           from: "*"

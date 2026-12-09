@@ -5,6 +5,7 @@ import type { Locale } from '../i18n/catalogs'
 import { PilotBackend, recordConfirmationOpened } from '../lib/api'
 import type { Currency, Decision, Method, Payment, PaymentValues, Profile, Version, WitnessLink } from '../lib/api'
 import { Button, Field, interpolate, Notice, ScreenTitle, ShareLink, type MessageKey, type Messages, type Task } from './core-controls'
+import { formerWitnessLabel } from './data-rights'
 import { amountMinor, currencies, currentVersion, majorAmount, methods, money, paymentDate, paymentStatus, todayIn } from './payment-values'
 
 function Status({ version, t }: { version: Version; t: Messages }) {
@@ -14,8 +15,8 @@ function Status({ version, t }: { version: Version; t: Messages }) {
   </span>
 }
 
-export function PaymentList({ t, locale, profile, payments, active, record, detail, invite }: {
-  t: Messages; locale: Locale; profile: Profile; payments: Payment[]; active: boolean
+export function PaymentList({ t, locale, profile, payments, links, active, record, detail, invite }: {
+  t: Messages; locale: Locale; profile: Profile; payments: Payment[]; links: WitnessLink[]; active: boolean
   record: () => void; detail: (id: string) => void; invite: () => void
 }) {
   const entries = payments.flatMap(payment => {
@@ -34,7 +35,7 @@ export function PaymentList({ t, locale, profile, payments, active, record, deta
       {entries.map(({ payment, version }) => <li key={payment.id} className={`receipt ${paymentStatus(version)}`}>
         <button className="receipt-link" onClick={() => detail(payment.id)}>
           <strong className="amount">{money(version.amount_minor, version.currency, locale)}</strong>
-          <span>{payment.link.display_name}</span>
+          <span>{formerWitnessLabel(t, payment.link, links)}</span>
           <time dateTime={version.payment_date}>{paymentDate(version.payment_date, locale)}</time>
           <Status version={version} t={t} />
         </button>
@@ -109,14 +110,15 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
   </>
 }
 
-function Author({ author, payment, id, t }: { author: string; payment: Payment; id: string; t: Messages }) {
-  if (author === id) return t.authorYou
-  if (author === payment.link.worker_id) return payment.link.worker?.name ?? t.workerRole
-  return payment.link.display_name
+function Author({ author, payment, id, t, links }: { author: string; payment: Payment; id: string; t: Messages; links: WitnessLink[] }) {
+  const role = id === payment.link.worker_id ? 'worker' : 'witness'
+  if (author === role || author === id) return t.authorYou
+  if (author === 'worker' || author === payment.link.worker_id) return payment.link.worker?.name ?? t.workerRole
+  return formerWitnessLabel(t, payment.link, links)
 }
 
-function VersionHistory({ payment, version, t, locale, id, zone }: {
-  payment: Payment; version: Version; t: Messages; locale: Locale; id: string; zone: string
+function VersionHistory({ payment, version, t, locale, id, zone, links }: {
+  payment: Payment; version: Version; t: Messages; locale: Locale; id: string; zone: string; links: WitnessLink[]
 }) {
   const formatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })
   const versions = [...payment.payment_version].sort((a, b) => a.version_number - b.version_number)
@@ -135,22 +137,22 @@ function VersionHistory({ payment, version, t, locale, id, zone }: {
         {past.id !== version.id && <strong className="replaced">{t.replaced}</strong>}
         <p>{money(past.amount_minor, past.currency, locale)} · {paymentDate(past.payment_date, locale)} · {t[past.method]}</p>
         <dl className="facts">
-          <div><dt>{t.author}</dt><dd><Author author={past.author_id} payment={payment} id={id} t={t} /></dd></div>
+          <div><dt>{t.author}</dt><dd><Author author={past.author_id} payment={payment} id={id} t={t} links={links} /></dd></div>
           <div><dt>{t.recordedAt}</dt><dd>{formatter.format(new Date(past.created_at))}</dd></div>
           <div><dt>{t.changes}</dt><dd>{changes || t.noChanges}</dd></div>
         </dl>
         <h4>{t.confirmations}</h4>
         <ul>{past.confirmation.map(confirmation => <li key={confirmation.role}>
-          <Author author={confirmation.signer_id} payment={payment} id={id} t={t} /> · {t[confirmation.decision]} · {formatter.format(new Date(confirmation.created_at))}
+          <Author author={confirmation.signer_id} payment={payment} id={id} t={t} links={links} /> · {t[confirmation.decision]} · {formatter.format(new Date(confirmation.created_at))}
         </li>)}</ul>
       </li>
     })}</ol>
   </details>
 }
 
-export function PaymentDetail({ payment, profile, t, locale, run, busy, respond, correct, shared, animate }: {
+export function PaymentDetail({ payment, profile, t, locale, links, run, busy, respond, correct, shared, animate }: {
   payment: Payment; profile: Profile & { medicion_investigacion?: boolean }; t: Messages; locale: Locale
-  run: Task; busy: boolean; shared: boolean
+  links: WitnessLink[]; run: Task; busy: boolean; shared: boolean
   respond: (version: Version, decision: Decision) => Promise<void>; correct: (version: Version, values: PaymentValues) => Promise<void>
   animate: boolean
 }) {
@@ -161,9 +163,11 @@ export function PaymentDetail({ payment, profile, t, locale, run, busy, respond,
   const worker = id === payment.link.worker_id
   const witness = id === payment.link.witness_id && !worker
   const active = payment.link.status === 'active'
-  const answered = version?.confirmation.some(confirmation => confirmation.signer_id === id)
+  const role = worker ? 'worker' : 'witness'
+  const ownVersion = version?.author_id === role || version?.author_id === id
+  const answered = version?.confirmation.some(confirmation => confirmation.role === role)
   const status = version && paymentStatus(version)
-  const canRespond = active && version?.author_id !== id && !answered && status === 'declared'
+  const canRespond = active && !ownVersion && !answered && status === 'declared'
   const openedVersion = witness && canRespond && profile.medicion_investigacion ? version?.id : undefined
   useEffect(() => {
     if (backend?.url && backend.key && openedVersion) {
@@ -179,10 +183,10 @@ export function PaymentDetail({ payment, profile, t, locale, run, busy, respond,
       <strong className="amount">{money(version.amount_minor, version.currency, locale)}</strong>
       <Status version={version} t={t} />
       <dl className="facts">
-        <div><dt>{t.witness}</dt><dd>{payment.link.display_name}</dd></div>
+        <div><dt>{t.witness}</dt><dd>{formerWitnessLabel(t, payment.link, links)}</dd></div>
         <div><dt>{t.date}</dt><dd><time dateTime={version.payment_date}>{paymentDate(version.payment_date, locale)}</time></dd></div>
         <div><dt>{t.method}</dt><dd>{t[version.method]}</dd></div>
-        <div><dt>{t.author}</dt><dd><Author author={version.author_id} payment={payment} id={id} t={t} /></dd></div>
+        <div><dt>{t.author}</dt><dd><Author author={version.author_id} payment={payment} id={id} t={t} links={links} /></dd></div>
       </dl>
       <p className="metadata">{interpolate(t.version, { number: version.version_number })}</p>
     </article>
@@ -206,9 +210,9 @@ export function PaymentDetail({ payment, profile, t, locale, run, busy, respond,
         {witness && canRespond ? t.doesntMatch : t.correctPayment}
       </Button>}
       {witness && canRespond && <Button secondary disabled={busy} onClick={() => setMode('dispute')}>{t.unrecognised}</Button>}
-      {worker && active && status === 'declared' && version.author_id === id &&
+      {worker && active && status === 'declared' && ownVersion &&
         <ShareLink t={t} path={`/confirm#p=${encodeURIComponent(payment.id)}`} />}
     </div>}
-    <VersionHistory payment={payment} version={version} t={t} locale={locale} id={id} zone={profile.time_zone} />
+    <VersionHistory payment={payment} version={version} t={t} locale={locale} id={id} zone={profile.time_zone} links={links} />
   </>
 }

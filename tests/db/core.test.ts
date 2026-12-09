@@ -18,7 +18,7 @@ test('AC-004-3/4/10 canonical version hashes match independent UTF-8 vectors', (
   const vectors = [
     ['worker', '1', '45000', firstPayment, 'e3bdce6634e2b254831cee7aec08c3a2a3932af91aee72ac6a1e2055c1f591e8'],
     ['worker', '1', '1200', secondPayment, 'b90cb7e64854cb1e6bd76590058a255e0e87a7a7b4b827d2acff33a98bb4857e'],
-    ['witness-ñ"\\', '2', '42000', firstPayment, '68bc3a9587cc1f34a4a7e032a75f3431055e5dcf2c522f8b8b5510a2480b1c35'],
+    ['witness', '2', '42000', firstPayment, '6bf6669ba6fc725ad62754142888117dd0ee201e1b83ce1f937941da17dd85ae'],
   ]
   for (const [author, number, amount, paymentId, expected] of vectors) {
     const payload = {

@@ -4,13 +4,16 @@ import type { Certificate } from '../verifier/certificate'
 import { canonicalize, fingerprint } from '../verifier/integrity'
 
 export type BackendConfig = { url: string; key: string; operator?: string }
-export type Profile = { user_id: string; name: string; locale: Locale; time_zone: string }
+export type Profile = {
+  user_id: string; name: string; locale: Locale; time_zone: string
+  worker_deleted_notice?: boolean; witness_deleted_notice?: boolean
+}
 export type WitnessLink = {
   id: string
   worker_id: string
   witness_id: string | null
   display_name: string
-  status: 'invited' | 'active' | 'inactive'
+  status: 'invited' | 'active' | 'inactive' | 'closed'
   created_at: string
   accepted_at: string | null
   worker?: { name: string } | null
@@ -69,6 +72,7 @@ const errorMessages = {
   certificate_content_mismatch: 'certificate.changed', invalid_certificate_selection: 'certificate.invalidPeriod',
   certificate_not_active: 'certificate.notActive',
   invalid_timezone: 'invalidZone', adult_required: 'ageRequired', consent_required: 'consentRequired',
+  account_deleted: 'dataRights.locked',
   '42501': 'accessDenied',
 } as const
 
@@ -115,6 +119,30 @@ export function createApi(client: ReturnType<typeof createClient>) {
     },
     async signOut() {
       unwrap({ data: null, ...await client.auth.signOut() })
+    },
+    async sendDeletionCode() {
+      const session = unwrap(await client.auth.getSession())?.session
+      if (!session?.user.email) throw new Error('dataRights.failed')
+      unwrap(await client.auth.emailOtp.sendVerificationOtp({ email: session.user.email }))
+    },
+    async deleteAccount(code: string) {
+      const session = unwrap(await client.auth.getSession())?.session
+      if (!session) throw new Error('dataRights.failed')
+      const response = await fetch('/api/account/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ code }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error === 'invalid_code' ? 'invalidCode'
+        : result.error === 'account_deleted' ? 'dataRights.locked' : 'dataRights.failed')
+      await client.auth.signOut().catch(() => undefined)
+      return result as { deletion_id: string; deleted_at: string }
+    },
+    async accountNotices(kind: 'worker_deleted' | 'witness_deleted') {
+      return unwrap(await client.rpc('consume_account_notices', { notice_kind: kind })) as {
+        worker_deleted: boolean; witness_deleted: boolean
+      }
     },
     async exportData() {
       const data = unwrap(await client.rpc('export_my_data'))

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import type { Invitation, WitnessLink } from '../lib/api'
 import { Button, Field, interpolate, PrivacyLink, ScreenTitle, ShareLink, type Messages, type Task } from './core-controls'
+import { formerWitnessLabel } from './data-rights'
 import { validWitness } from './payment-values'
 
 export function InviteForm({ t, busy, run, invite }: {
@@ -59,7 +60,7 @@ export function Witnesses({ t, locale, links, id, openInvite, leave, run, busy }
   const [leaving, setLeaving] = useState<string>()
   const own = links.filter(link => link.worker_id === id)
   const others = links.filter(link => link.witness_id === id)
-  const status = { invited: t.invited, active: t.active, inactive: t.inactive }
+  const status = { invited: t.invited, active: t.active, inactive: t.inactive, closed: t.inactive }
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
   return <>
     <ScreenTitle>{t.myWitnesses}</ScreenTitle>
@@ -67,7 +68,7 @@ export function Witnesses({ t, locale, links, id, openInvite, leave, run, busy }
     <Button onClick={openInvite}>{t.inviteWitness}</Button>
     {own.length > 0 && <ul className="receipt-list">
       {own.map(link => <li className="receipt" key={link.id}>
-        <strong>{link.display_name}</strong><p>{status[link.status]} · {date.format(new Date(link.accepted_at ?? link.created_at))}</p>
+        <strong>{formerWitnessLabel(t, link, own)}</strong><p>{status[link.status]} · {date.format(new Date(link.accepted_at ?? link.created_at))}</p>
       </li>)}
     </ul>}
     {others.length > 0 && <>

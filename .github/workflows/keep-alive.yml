@@ -26,3 +26,13 @@ jobs:
             -H 'Content-Type: application/json' \
             --data '{}'
           printf '\n'
+
+      - name: Finish pending account deletions
+        env:
+          CONSTANCIA_APP_URL: ${{ vars.CONSTANCIA_APP_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$CONSTANCIA_APP_URL"
+          curl --fail-with-body --silent --show-error \
+            -X POST "${CONSTANCIA_APP_URL%/}/api/account/finish-deletions"
+          printf '\n'

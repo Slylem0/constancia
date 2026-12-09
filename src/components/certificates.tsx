@@ -14,7 +14,8 @@ const validities: Validity[] = [7, 30, 90]
 const locales = Object.keys(catalogs) as Locale[]
 
 export function selectableLinks(links: WitnessLink[], id: string) {
-  return links.filter(link => link.worker_id === id && link.status !== 'invited')
+  // The shared certificate renderer still expects a closing date for former witnesses.
+  return links.filter(link => link.worker_id === id && (link.status === 'active' || link.status === 'inactive'))
 }
 
 export function defaultPeriod(today: string) {

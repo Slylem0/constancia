@@ -6,10 +6,10 @@ import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
 import { LanguageSwitch } from '../i18n/language-switch'
 import { connect, type Api, type BackendConfig, type CertificateRow, type Decision, type Invitation, type Payment, type PaymentValues, type Profile, type Version, type WitnessLink } from '../lib/api'
 import { downloadDataExport } from '../lib/api/data-rights'
-import { YourData } from './data-rights'
+import { DeleteAccount, privacyEmail, YourData } from './data-rights'
 import { ProfileForm, SignIn } from './account'
 import { CertificateList, IssueCertificate } from './certificates'
-import { Button, Notice, ScreenTitle, type MessageKey } from './core-controls'
+import { Button, interpolate, Notice, ScreenTitle, type MessageKey } from './core-controls'
 import { PaymentDetail, PaymentForm, PaymentList } from './payments'
 import { todayIn } from './payment-values'
 import { InvitationScreen, InviteForm, Witnesses } from './witnesses'
@@ -37,6 +37,10 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
   const [locale, setLocale] = useState<Locale>(defaultLocale)
   const [screen, setScreen] = useState<Screen>(config.key && config.url ? 'loading' : 'signIn')
   const [profile, setProfile] = useState<Profile>()
+  const [deletion, setDeletion] = useState<'disclosure' | 'code'>()
+  const [receipt, setReceipt] = useState<{ deletion_id: string; deleted_at: string }>()
+  const [witnessDeleted, setWitnessDeleted] = useState(false)
+  const [workerDeleted, setWorkerDeleted] = useState(false)
   const [rightsSignedIn, setRightsSignedIn] = useState(false)
   const [links, setLinks] = useState<WitnessLink[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
@@ -74,6 +78,16 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
       await action()
     } catch (cause) {
       const key = cause instanceof Error ? cause.message : ''
+      if (key === 'dataRights.locked') {
+        setProfile(undefined)
+        setLinks([])
+        setPayments([])
+        setPayment(null)
+        setCertificates([])
+        setRightsSignedIn(false)
+        setDeletion(undefined)
+        setScreen('signIn')
+      }
       setError(navigator.onLine && Object.hasOwn(catalogs.en, key) ? key as MessageKey :
         navigator.onLine ? 'requestFailed' : 'offline')
     } finally {
@@ -127,6 +141,10 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
     if (next.locale === 'en' || next.locale === 'es-CO') setLocale(next.locale)
     setScreen('unavailable')
     await loadEntry(client, user.id)
+    if (entry === 'home' && next.witness_deleted_notice) {
+      const notices = await client.accountNotices('witness_deleted').catch(() => null)
+      if (notices?.witness_deleted) setWitnessDeleted(true)
+    }
   }, [loadEntry, getApi, entry])
 
   useEffect(() => {
@@ -216,6 +234,27 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
 
   const download = () => void run(async () => downloadDataExport(await api().exportData()))
 
+  const openDeletion = () => {
+    setError(undefined)
+    setDeletion('disclosure')
+  }
+  const deletionScreen = deletion && <DeleteAccount t={t} stage={deletion} busy={busy}
+    cancel={() => { setError(undefined); setDeletion(undefined) }}
+    send={() => void run(async () => { await api().sendDeletionCode(); setDeletion('code') })}
+    submit={code => void run(async () => {
+      const next = await api().deleteAccount(code)
+      setProfile(undefined)
+      setLinks([])
+      setPayments([])
+      setPayment(null)
+      setCertificates([])
+      setRightsSignedIn(false)
+      setDeletion(undefined)
+      setReceipt(next)
+    })} />
+  const deletionError = error && <Notice error>{error === 'dataRights.failed'
+    ? interpolate(t[error], { email: privacyEmail }) : t[error]}</Notice>
+
   return <>
     <header className="site-header core-header">
       <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
@@ -228,7 +267,14 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
       }} />
     </header>
     <main className="sheet core">
-      {entry === 'privacy' ? <>
+      {receipt ? <Notice>{interpolate(t['dataRights.receipt'], {
+        date: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: profile?.time_zone ?? 'America/Bogota' })
+          .format(new Date(receipt.deleted_at)),
+        reference: receipt.deletion_id,
+      })}</Notice> : deletionScreen ? <>
+        {deletionError}
+        {deletionScreen}
+      </> : entry === 'privacy' ? <>
         <ScreenTitle>{t.privacyTitle}</ScreenTitle>
         <Notice>{t.privacyDraft}</Notice>
         <p>{t.privacyLaw}</p>
@@ -237,17 +283,25 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
           <Link href={`/your-data?lang=${locale}`}>{t['dataRights.title']}</Link>
         </footer>
       </> : entry === 'rights' ? <>
-        {error && <Notice error>{t[error]}</Notice>}
-        <YourData t={t} busy={busy} download={rightsSignedIn ? download : undefined} />
+        {deletionError}
+        <YourData t={t} busy={busy} download={rightsSignedIn ? download : undefined}
+          erase={rightsSignedIn ? openDeletion : undefined} />
       </> : <>
         {offline && <Notice>{t.offline}</Notice>}
-        {error && <Notice error>{t[error]}</Notice>}
+        {deletionError}
         {feedback && <Notice>{t[feedback]}</Notice>}
         {profile && entry === 'home' && <nav aria-label={t.navigation} className="core-nav">
           <button disabled={busy} aria-current={screen === 'myPayments' ? 'page' : undefined} onClick={showPayments}>{t.myPayments}</button>
           <button disabled={busy} aria-current={screen === 'myWitnesses' ? 'page' : undefined} onClick={() => {
             navigate('myWitnesses')
-            void run(async () => setLinks(await api().links()))
+            void run(async () => {
+              const client = api()
+              setLinks(await client.links())
+              const current = await client.profile()
+              const notices = current?.worker_deleted_notice
+                ? await client.accountNotices('worker_deleted').catch(() => null) : null
+              setWorkerDeleted(notices?.worker_deleted === true)
+            })
           }}>{t.myWitnesses}</button>
           <button disabled={busy} aria-current={screen === 'myCertificates' || screen === 'issueCertificate' ? 'page' : undefined}
             onClick={showCertificates}>{t['certificate.title']}</button>
@@ -272,11 +326,14 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
             setProfile({ ...profile, time_zone: zone })
             setFeedback('profileSaved')
           }} />}
+        {profile && witnessDeleted && <Notice>{t['dataRights.witnessDeleted']}</Notice>}
+        {profile && workerDeleted && screen === 'myWitnesses' && <Notice>{t['dataRights.workerDeleted']}</Notice>}
         {profile && screen === 'profile' && <div className="core-footer">
           <Button secondary disabled={busy} onClick={() => navigate('yourData')}>{t['dataRights.title']}</Button>
           <Button secondary disabled={busy} onClick={download}>{t['dataRights.download']}</Button>
+          <Button secondary disabled={busy} onClick={openDeletion}>{t['dataRights.delete']}</Button>
         </div>}
-        {profile && screen === 'yourData' && <YourData t={t} busy={busy} download={download} />}
+        {profile && screen === 'yourData' && <YourData t={t} busy={busy} download={download} erase={openDeletion} />}
         {screen === 'invitation' && invitation && <InvitationScreen t={t} locale={locale} invitation={invitation}
           run={run} busy={busy} accept={async () => {
             await api().accept(fragment('i'))
@@ -285,7 +342,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
             setFeedback('accepted')
           }} />}
         {screen === 'accepted' && <Link className="action" href="/">{t.homeLink}</Link>}
-        {profile && screen === 'myPayments' && <PaymentList t={t} locale={locale} profile={profile} payments={payments}
+        {profile && screen === 'myPayments' && <PaymentList t={t} locale={locale} profile={profile} payments={payments} links={links}
           active={links.some(link => link.worker_id === profile.user_id && link.status === 'active')}
           record={() => navigate('recordPayment')} invite={() => navigate('inviteWitness')}
           detail={id => void run(async () => { setAnimate(false); await loadPayment(id) })} />}
@@ -318,7 +375,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
             setFeedback('recorded')
           }} />}
         {profile && screen === 'paymentDetails' && (payment ? <PaymentDetail key={payment.id} payment={payment}
-          profile={profile} t={t} locale={locale} run={run} busy={busy} shared={entry === 'payment'} animate={animate}
+          profile={profile} t={t} locale={locale} links={links} run={run} busy={busy} shared={entry === 'payment'} animate={animate}
           respond={(version: Version, decision: Decision) => updatePayment(
             () => api().respond(version.id, version.hash, decision), decision === 'confirm' ? 'confirmedMessage' : 'disputedMessage',
           )}
@@ -330,6 +387,8 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
         {(profile || screen === 'setupProfile') && screen !== 'accepted' && <footer className="core-footer">
           <Button secondary disabled={busy} onClick={() => void run(async () => {
             await api().signOut()
+            setWitnessDeleted(false)
+            setWorkerDeleted(false)
             setProfile(undefined)
             setLinks([])
             setPayments([])

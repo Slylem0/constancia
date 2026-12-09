@@ -199,3 +199,21 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
 - `my_data_export_identity()` (authenticated) reads the current account's email, signup time
   and consent records for the export. It takes no account parameter. The export omits party
   account IDs, certificate token hashes, and invitation secrets.
+
+### Account deletion
+
+- `account_deletion_identity()` resolves the caller from the Data API's verified JWT.
+- `authorize_account_deletion(user_id, code_digest)` is server-only (`service_role`). After
+  verifying a fresh email OTP for the same subject, the server registers a digest with a
+  one-minute lifetime. The raw proof is sent only from the server to the Data API.
+- `delete_my_account()` is executable by `authenticated`. It requires and consumes the proof
+  from the `X-Constancia-Deletion-Proof` header in the same transaction as app data erasure.
+  It returns `deletion_id` and `deleted_at`. A normal authenticated request cannot bypass
+  email verification. The server then deletes the managed auth user.
+- `operator_delete_account(user_id)` is `service_role` only and performs the same data erasure
+  and lock for verified email requests. Repeated calls do not duplicate the erasure record.
+- `pending_auth_deletions()` is `service_role` only. It claims at most 20 pending IDs per
+  ten-minute interval. The public sweep route reports only the number finished.
+- `consume_account_notices(notice_kind)` supplies and clears anonymous notices for the caller.
+  The app consumes worker-deletion notices when opening My Witnesses and witness-deletion
+  notices when opening the app.
