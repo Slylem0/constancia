@@ -1,4 +1,4 @@
-# Brief: certificate-ui — frontend engineer (Codex)
+# Brief: certificate-ui — frontend engineer (Claude)
 
 Read first and follow: `AGENTS.md`, `docs/team/roles/frontend-engineer.md`, `DESIGN.md`, `design/prototypes/certificate.html`, specs 005 and 006, `docs/api/rpc.md` (certificate RPCs), `src/lib/api/`.
 
