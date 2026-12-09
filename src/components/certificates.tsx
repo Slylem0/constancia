@@ -3,19 +3,19 @@
 import { useState } from 'react'
 import { catalogs, type Locale } from '../i18n/catalogs'
 import type { CertificateRow, CertificateSelection, IssuedCertificate as Issued, Validity, WitnessLink } from '../lib/api'
-import { displayDate, type Certificate } from '../lib/verifier/certificate'
+import { certificateWitnessLabel, displayDate, type Certificate } from '../lib/verifier/certificate'
 import { CertificateDetails } from '../lib/verifier/certificate-details'
 import { verifierMessages } from '../lib/verifier/messages'
 import { PrintableCertificate, defaultValidityDays, verificationQr } from '../lib/verifier/printable'
 import { Button, Field, interpolate, Notice, ScreenTitle, type MessageKey, type Messages, type Task } from './core-controls'
+import { formerWitnessLabel } from './data-rights'
 import '../app/v/verifier.css'
 
 const validities: Validity[] = [7, 30, 90]
 const locales = Object.keys(catalogs) as Locale[]
 
 export function selectableLinks(links: WitnessLink[], id: string) {
-  // The shared certificate renderer still expects a closing date for former witnesses.
-  return links.filter(link => link.worker_id === id && (link.status === 'active' || link.status === 'inactive'))
+  return links.filter(link => link.worker_id === id && link.status !== 'invited')
 }
 
 export function defaultPeriod(today: string) {
@@ -77,7 +77,7 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
         {choices.map(link => <label className="check" key={link.id}>
           <input type="checkbox" checked={chosen.includes(link.id)} onChange={event => setChosen(current =>
             event.target.checked ? [...current, link.id] : current.filter(value => value !== link.id))} />
-          <span>{link.display_name}{link.status === 'inactive' ? ` · ${t.inactive}` : ''}</span>
+          <span>{formerWitnessLabel(t, link, choices)}{link.status === 'inactive' ? ` · ${t.inactive}` : ''}</span>
         </label>)}
       </fieldset>
       <fieldset className="choice-group">
@@ -184,8 +184,8 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
   const [revoking, setRevoking] = useState<string>()
   const v = verifierMessages(locale)
   const date = (value: string) => displayDate(value, locale)
-  const witnesses = (row: CertificateRow) => row.witnesses?.map(witness => 'closed_on' in witness
-    ? v('formerWitness', { date: date(witness.closed_on) }) : witness.display_name).join(', ') || t['certificate.contentRemoved']
+  const witnesses = (row: CertificateRow) => row.witnesses?.map(witness =>
+    certificateWitnessLabel(witness, locale)).join(', ') || t['certificate.contentRemoved']
   return <>
     <ScreenTitle>{t['certificate.title']}</ScreenTitle>
     {certificates.some(row => row.witness_withdrawal) && <Notice>{t['verifier.withdrawalNotice']}</Notice>}

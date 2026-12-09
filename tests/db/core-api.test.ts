@@ -69,7 +69,7 @@ test('AC-001-3/6/8/9/12/15/17/20 and AC-004-1/8 real accounts, RLS and concurren
     expect(error).toBeNull()
     expect(versions).toMatchObject([
       { seq: 1, prev_hash: 'GENESIS', amount_minor: 11_000_000, currency: 'COP', method: 'cash',
-        author_id: ids[0], paid_on: '2026-01-01', number: 1 },
+        author_id: 'worker', paid_on: '2026-01-01', number: 1 },
       { seq: 2, prev_hash: versions?.[0].hash },
     ])
     expect((await outsider.from('payment').select('id').eq('link_id', links[0])).data).toEqual([])

@@ -87,6 +87,8 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
     declare
       owned uuid;
       owned_payment uuid;
+      declared_payment uuid;
+      declared_version public.payment_version;
       surviving uuid;
       other uuid;
       pay uuid;
@@ -96,6 +98,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       independent_payment uuid;
       certificate jsonb;
       unaffected jsonb;
+      replacement jsonb;
       snapshot text;
       original_hash text;
       deleted_fixture text;
@@ -114,6 +117,9 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       insert into public.link(worker_id,witness_id,display_name,status,accepted_at)
         values ('erasure-worker','erasure-independent','Independent witness','active',now()) returning id into independent;
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
+      declared_payment := public.record_payment(surviving, 900,'COP',current_date,'cash');
+      declared_version := private.current_version_for_payment(declared_payment);
+      assert (select s.status = 'declared' from public.payment_status s where s.payment_id = declared_payment);
       pay := public.record_payment(surviving, 1200,'COP',current_date,'cash');
       version := private.current_version_for_payment(pay);
       insert into private.pilot_event values ('confirmacion_abierta',version.id,now());
@@ -153,6 +159,23 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       end;
       assert (select l.witness_id is null and l.status = 'closed' from public.link l where id = surviving);
       assert (select l.witness_id is null and l.status = 'closed' from public.link l where id = other);
+      perform set_config('request.jwt.claims','{"sub":"erasure-mixed"}',true);
+      begin
+        perform public.respond_to_version(declared_version.id, declared_version.hash, 'confirm');
+        raise exception 'former witness could confirm a declared payment';
+      exception when insufficient_privilege then
+        assert sqlerrm = 'active_party_link_required';
+      end;
+      perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
+      begin
+        perform public.correct_payment(declared_payment, declared_version.hash, 950,'COP',current_date,'cash');
+        raise exception 'closed link accepted a correction';
+      exception when insufficient_privilege then
+        assert sqlerrm = 'active_party_link_required';
+      end;
+      assert (select s.status = 'declared' and s.hash = declared_version.hash
+        from public.payment_status s where s.payment_id = declared_payment);
+      assert (select count(*) = 1 from public.confirmation where version_id = declared_version.id);
       assert (select s.status = 'confirmed' and s.hash = version.hash from public.payment_status s where s.payment_id = pay);
       assert (select c.status = 'intact' and c.invalid_confirmations = '{}' from private.verify_chain(surviving) c);
       assert not exists (select from private.pilot_event where version_id = version.id);
@@ -161,8 +184,13 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       assert public.verify_certificate(certificate->>'token')->'content' is null;
       assert public.verify_certificate(unaffected->>'token')->>'status' = 'active';
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      assert public.prepare_certificate(current_date,current_date,array[surviving],7)
-        ->'witnesses'->0 = '{"former_witness":"true"}';
+      snapshot := private.certificate_jcs(public.prepare_certificate(current_date,current_date,array[surviving],7));
+      assert snapshot::jsonb->'witnesses' = '[{"former_witness":"true"}]';
+      replacement := public.issue_certificate(current_date,current_date,array[surviving],7,snapshot,
+        encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
+      assert public.verify_certificate(replacement->>'token')->>'chain_intact' = 'true';
+      assert (public.verify_certificate(replacement->>'token')->>'content')::jsonb->'witnesses'
+        = '[{"former_witness":"true"}]';
       assert (select hash from public.payment_version where id = version.id) = original_hash;
       for relation in select schemaname, tablename from pg_tables where schemaname in ('public','private') loop
         foreach deleted_fixture in array array['erasure-mixed','Name Erasure Mixed','Identity Mixed Witness',
@@ -243,11 +271,13 @@ test('AC-2/4/24: the server consumes a real OTP and the sweep finishes a deferre
     expect(await result.json()).toHaveProperty('deletion_id')
     expect(query(`select user_id from public.profile where user_id = '${userId}'`)).toEqual([])
     expect(query(`select user_id from private.erased_account where user_id = '${userId}'`)).toHaveLength(1)
+    scanIdentityResidue(userId, email, 'Deferred Erasure', true)
     expect(await (await finishDeletions()).json()).toEqual({ count: 0 })
     query(`update private.auth_deletion_sweep set started_at = now() - interval '11 minutes';`)
     expect(await (await finishDeletions()).json()).toEqual({ count: 1 })
     expect(query(`select user_id from private.erased_account where user_id = '${userId}'`)).toEqual([])
     expect(query(`select id from auth."user" where id = '${userId}'`)).toEqual([])
+    scanIdentityResidue(userId, email, 'Deferred Erasure', false)
   } finally {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
@@ -255,8 +285,9 @@ test('AC-2/4/24: the server consumes a real OTP and the sweep finishes a deferre
   }
 })
 
-function scanIdentityResidue(id: string, email: string, name: string, allowLock: boolean) {
+function scanIdentityResidue(id: string, email: string, name: string, allowLock: boolean, labels: string[] = []) {
   // Each argument is generated by this test and contains no SQL metacharacters.
+  const terms = [id, email, name, ...labels].map(term => `'${term}'`).join(', ')
   query(`do $$
     declare
       relation record;
@@ -264,7 +295,7 @@ function scanIdentityResidue(id: string, email: string, name: string, allowLock:
       value text;
     begin
       for relation in select schemaname, tablename from pg_tables where schemaname in ('public','private') loop
-        foreach value in array array['${id}', '${email}', '${name}'] loop
+        foreach value in array array[${terms}] loop
           if ${allowLock} and relation.schemaname = 'private' and relation.tablename = 'erased_account'
             and value = '${id}' then continue;
           end if;
@@ -275,4 +306,175 @@ function scanIdentityResidue(id: string, email: string, name: string, allowLock:
       end loop;
     end;
     $$;`)
+}
+
+test.each(['worker first', 'witness first'] as const)(
+  'AC-24/25: scan every application column after erasure with %s',
+  async (order) => {
+    const { endpoint } = localSettings()
+    const admin = createServerAdmin({ baseUrl: `${endpoint}/auth` })
+    const service = createClient(endpoint, { awsCredentialsProvider: async () => {
+      throw new Error('Local service client should use placeholder credentials')
+    } })
+    const accounts: { id: string; email: string; name: string }[] = []
+    const suffix = randomUUID()
+
+    try {
+      for (const role of ['Erased Worker', 'Erased Witness', 'Surviving Worker']) {
+        const email = `${role.toLowerCase().replaceAll(' ', '-')}-${suffix}@example.test`
+        const name = `${role} ${suffix}`
+        const created = await admin.createUser({ email, name, data: { emailVerified: true } })
+        expect(created.error).toBeNull()
+        const id = created.data.user!.id
+        expect(id).toMatch(/^[a-zA-Z0-9_-]+$/)
+        accounts.push({ id, email, name })
+      }
+      const [worker, witness, survivor] = accounts
+      const firstLink = randomUUID()
+      const secondLink = randomUUID()
+      const firstLabel = 'Household Aloe ' + suffix.replace(/[0-9-]/g, '').slice(0, 12)
+      const secondLabel = 'Household Fern ' + suffix.replace(/[0-9-]/g, '').slice(0, 12)
+      query(`
+        insert into public.profile(user_id, name, medicion_investigacion) values
+          ('${worker.id}', '${worker.name}', false),
+          ('${witness.id}', '${witness.name}', true),
+          ('${survivor.id}', '${survivor.name}', false);
+        insert into private.consent(user_id, consent_type, notice_version) values
+          ('${worker.id}', 'signup', '2026-12-07'), ('${witness.id}', 'signup', '2026-12-07');
+        insert into private.quota_usage(user_id, action, quota_date) values
+          ('${worker.id}', 'letter', current_date), ('${witness.id}', 'letter', current_date);
+      `)
+      // Separate transactions give each link its own server timestamps.
+      seedConfirmedLink(worker.id, witness.id, firstLink, firstLabel, 4300, 1)
+      seedConfirmedLink(survivor.id, witness.id, secondLink, secondLabel, 6800, 3)
+
+      if (order === 'witness first') {
+        expect(linkColumnMatches(firstLink, secondLink)).toEqual(expect.arrayContaining([
+          expect.objectContaining({ first_table: 'link', first_column: 'witness_id',
+            second_table: 'link', second_column: 'witness_id' }),
+        ]))
+      }
+      const deletionOrder = order === 'worker first' ? [worker, witness] : [witness, worker]
+      let workerDeleted = false
+      for (const deleted of deletionOrder) {
+        const result = await service.rpc('operator_delete_account', { user_id: deleted.id })
+        expect(result.error).toBeNull()
+        expect(result.data).toHaveProperty('deletion_id')
+        expect((await admin.deleteUser({ userId: deleted.id })).error).toBeNull()
+        expect(query(`select id from auth."user" where id = '${deleted.id}'`)).toEqual([])
+        scanIdentityResidue(deleted.id, deleted.email, deleted.name, false,
+          deleted === witness ? [firstLabel, secondLabel] : [])
+        if (order === 'witness first' && deleted === witness) {
+          expect(linkColumnMatches(firstLink, secondLink)).toEqual([])
+        }
+        workerDeleted ||= deleted === worker
+        expect(query(`select id from public.link where id in ('${firstLink}', '${secondLink}') order by id`))
+          .toEqual((workerDeleted ? [secondLink] : [firstLink, secondLink].sort()).map(id => ({ id })))
+        expect(query(`
+          select l.id from public.link l cross join lateral private.verify_chain(l.id) proof
+          where proof.status <> 'intact' or cardinality(proof.invalid_confirmations) <> 0
+        `)).toEqual([])
+      }
+
+      scanIdentityResidue(worker.id, worker.email, worker.name, false)
+      scanIdentityResidue(witness.id, witness.email, witness.name, false, [firstLabel, secondLabel])
+    } finally {
+      for (const account of accounts) {
+        await service.rpc('operator_delete_account', { user_id: account.id })
+        await admin.deleteUser({ userId: account.id })
+      }
+    }
+  },
+  45_000,
+)
+
+function seedConfirmedLink(worker: string, witness: string, link: string, label: string, amount: number, day: number) {
+  query(`do $$
+    declare
+      paid date := (now() at time zone 'America/Bogota')::date - ${day};
+      payment_id uuid;
+      version public.payment_version;
+      payload text;
+    begin
+      insert into public.link(id, worker_id, witness_id, display_name, status, accepted_at)
+        values ('${link}', '${worker}', '${witness}', '${label}', 'active', now());
+      insert into private.consent(user_id, consent_type, notice_version, link_id)
+        values ('${witness}', 'witness_link', '2026-12-07', '${link}');
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', '${worker}')::text, true);
+      payment_id := public.record_payment('${link}', ${amount}, 'COP', paid, 'cash');
+      version := private.current_version_for_payment(payment_id);
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', '${witness}')::text, true);
+      perform public.confirmacion_abierta(version.id);
+      perform public.confirmacion_abierta(version.id);
+      if clock_timestamp() < timestamptz '2027-03-01 00:00 America/Bogota' then
+        assert (select count(*) = 1 from private.pilot_event e where e.version_id = version.id);
+      end if;
+      perform public.respond_to_version(version.id, version.hash, 'confirm');
+      perform public.correct_payment(payment_id, version.hash, ${amount + 100}, 'COP', paid, 'cash');
+      version := private.current_version_for_payment(payment_id);
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', '${worker}')::text, true);
+      perform public.respond_to_version(version.id, version.hash, 'confirm');
+      payload := private.certificate_jcs(public.prepare_certificate(paid, paid, array['${link}'::uuid], 7));
+      perform public.issue_certificate(paid, paid, array['${link}'::uuid], 7, payload,
+        encode(sha256(convert_to(payload, 'UTF8')), 'hex'));
+    end;
+    $$;`)
+}
+
+function linkColumnMatches(first: string, second: string) {
+  // Flatten complete rows, so newly added columns participate automatically.
+  // Exclude only documented constants and counters in their expected columns.
+  return query(`
+    with pair(id) as (values ('${first}'::uuid), ('${second}'::uuid)),
+    ledger_rows as (
+      select keys.id, rows.kind, rows.body
+      from pair keys
+      cross join lateral (
+        select 'link', to_jsonb(l) from public.link l where l.id = keys.id
+        union all select 'payment', to_jsonb(p) from public.payment p where p.link_id = keys.id
+        union all select 'payment_version', to_jsonb(v) from public.payment_version v where v.link_id = keys.id
+        union all select 'confirmation', to_jsonb(c) from public.confirmation c
+          join public.payment_version v on v.id = c.version_id where v.link_id = keys.id
+        union all select 'invitation', to_jsonb(i) from private.invitation i where i.link_id = keys.id
+        union all select 'consent', to_jsonb(c) from private.consent c where c.link_id = keys.id
+        union all select 'pilot_event', to_jsonb(e) from private.pilot_event e
+          join public.payment_version v on v.id = e.version_id where v.link_id = keys.id
+        union all select 'pilot_link_label', to_jsonb(p) from private.pilot_link_label p where p.link_id = keys.id
+        union all select 'certificate_link', to_jsonb(cl) from private.certificate_link cl where cl.link_id = keys.id
+      ) rows(kind, body)
+    ), cells as (
+      select r.id, r.kind, cell.key, cell.value
+      from ledger_rows r cross join lateral jsonb_each(r.body) cell
+    ), constants(kind, key, value) as (
+      values
+        ('link', 'display_name', '"Former witness"'::jsonb),
+        ('link', 'status', '"closed"'),
+        ('link', 'witness_id', 'null'),
+        ('link', 'accepted_at', 'null'),
+        ('link', 'witness_closed_at', 'null'),
+        ('link', 'last_seq', '2'),
+        ('payment_version', 'author_id', '"worker"'),
+        ('payment_version', 'author_id', '"witness"'),
+        ('payment_version', 'prev_hash', '"GENESIS"'),
+        ('payment_version', 'currency', '"COP"'),
+        ('payment_version', 'method', '"cash"'),
+        ('payment_version', 'origin', '"manual"'),
+        ('payment_version', 'seq', '1'),
+        ('payment_version', 'seq', '2'),
+        ('payment_version', 'number', '1'),
+        ('payment_version', 'number', '2'),
+        ('confirmation', 'decision', '"confirm"'),
+        ('confirmation', 'role', '"worker"'),
+        ('confirmation', 'role', '"witness"'),
+        ('confirmation', 'signer_id', '"worker"'),
+        ('confirmation', 'signer_id', '"witness"')
+    ), identifying_cells as (
+      select * from cells
+      except
+      select c.id, c.kind, c.key, c.value from cells c join constants k using (kind, key, value)
+    )
+    select a.kind as first_table, a.key as first_column, b.kind as second_table, b.key as second_column, a.value
+    from identifying_cells a join identifying_cells b using (value)
+    where a.id = '${first}' and b.id = '${second}'
+  `)
 }

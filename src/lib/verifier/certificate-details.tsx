@@ -1,5 +1,5 @@
 import type { Locale } from '../../i18n/catalogs'
-import { displayAmount, displayDate, type Certificate } from './certificate'
+import { certificateWitnessLabel, displayAmount, displayDate, type Certificate } from './certificate'
 import { verifierMessages } from './messages'
 
 export function CertificateDetails({ certificate, locale }: { certificate: Certificate; locale: Locale }) {
@@ -43,8 +43,8 @@ export function CertificateDetails({ certificate, locale }: { certificate: Certi
         <ul>
           {certificate.witnesses.map((witness, index) => (
             <li key={index}>
-              {'closed_on' in witness ? t('formerWitness', { date: date(witness.closed_on) }) : <>
-                <strong>{witness.display_name}</strong>
+              <strong>{certificateWitnessLabel(witness, locale)}</strong>
+              {'signed_up_on' in witness && <>
                 <div>{t('signedUp', { date: date(witness.signed_up_on) })}</div>
                 {witness.new_account === 'true' && <div>{t('newAccount')}</div>}
               </>}

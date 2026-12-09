@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 test('AC-22 opens Your data from the privacy notice without signing in', async ({ page }, testInfo) => {
@@ -171,4 +172,62 @@ test('AC-12/13/26: former witnesses are numbered and deletion notices are shown 
   await expect(page.getByText('Former witness 2 (account deleted)', { exact: true })).toBeVisible()
   await expect(page.getByText('One of your witnesses deleted their account.', { exact: false })).toHaveCount(0)
   await expect(page.getByText('A link was closed because the other person deleted their account.', { exact: false })).toHaveCount(0)
+})
+
+test('AC-17: issue and verify a certificate with a former witness and no account dates', async ({ page }, info) => {
+  const user = { id: 'demo-former-owner', email: 'demo-former@example.test' }
+  const claims = Buffer.from(JSON.stringify({ sub: user.id, exp: 4102444800 })).toString('base64url')
+  const token = 'a'.repeat(42) + 'A'
+  const snapshot = {
+    demo: 'true', worker_name: 'Demo Worker', from_date: '2026-11-01', to_date: '2026-12-01',
+    issued_on: '2026-12-01', expires_on: '2027-01-01', declared_count: '1', disputed_count: '0',
+    witness_count: '1', witnesses: [{ former_witness: 'true' }],
+    months: [{ month: '2026-12', confirmed_count: '1', totals_minor: { COP: '10000' } }],
+  }
+  let issuedContent = ''
+  await page.route(/\/(auth|rest)\//, async route => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1)!
+    if (name === 'prepare_certificate') {
+      expect(route.request().postDataJSON().link_ids).toEqual(['former-link'])
+      return route.fulfill({ json: snapshot })
+    }
+    if (name === 'issue_certificate') {
+      issuedContent = route.request().postDataJSON().content
+      expect(JSON.parse(issuedContent)).toEqual(snapshot)
+      return route.fulfill({ json: { id: 'cert', token, expires_at: '2027-01-01T00:00:00Z' } })
+    }
+    if (name === 'verify_certificate') {
+      return route.fulfill({ json: { status: 'active', content: issuedContent, chain_intact: true,
+        digest: createHash('sha256').update(issuedContent).digest('hex') } })
+    }
+    const replies: Record<string, unknown> = {
+      'get-session': { user, session: { id: 'session', userId: user.id, token: 'session',
+        expiresAt: '2099-01-01T00:00:00Z' } },
+      token: { token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` },
+      my_profile: [{ user_id: user.id, name: 'Demo Worker', locale: 'en', time_zone: 'America/Bogota', demo: true }],
+      link: [{ id: 'former-link', worker_id: user.id, witness_id: null, display_name: 'Former witness',
+        status: 'closed', created_at: '2026-11-01T00:00:00Z', accepted_at: null }],
+      list_certificates: [],
+      payment: [],
+    }
+    return route.fulfill({ json: replies[name] ?? {} })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'My certificates' }).click()
+  await page.getByRole('button', { name: 'Issue a certificate' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Former witness (account deleted)' })).toBeChecked()
+  await page.getByRole('button', { name: 'Preview certificate' }).click()
+  await expect(page.getByText('Former witness (account deleted)', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Issue certificate', exact: true }).click()
+  await expect(page.getByText('Former witness (account deleted)', { exact: true }).first()).toBeVisible()
+  await page.goto('/v#t=' + token)
+  const witnesses = page.locator('.verifier-witnesses li')
+  await expect(page.locator('main > :first-child')).toHaveText("Demo data: not a real person's payments")
+  await expect(witnesses).toHaveText(['Former witness (account deleted)'])
+  await page.screenshot({ path: info.outputPath('former-witness-en.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Español' }).click()
+  await expect(page.locator('main > :first-child')).toHaveText('Datos de demostración: no son pagos de una persona real')
+  await expect(witnesses).toHaveText(['Testigo anterior (cuenta eliminada)'])
+  await page.screenshot({ path: info.outputPath('former-witness-es.png'), fullPage: true })
 })

@@ -188,7 +188,7 @@ test('AC-002-1/2/3/4/5/7/8/9/10/11/12/13 and AC-003-1/2/3/4/5/6/7/8/9/10/11/12 l
     payment_key := public.record_payment(link_key, 10000, 'COP', today, 'cash');
     assert payment_key <> public.record_payment(link_key, 10000, 'COP', today, 'cash');
     select * into strict v1 from public.payment_version where payment_id = payment_key;
-    assert v1.number = 1 and v1.author_id = 'ledger-worker' and v1.created_at = now();
+    assert v1.number = 1 and v1.author_id = 'worker' and v1.created_at = now();
     assert (select recorded_at from public.payment where id = payment_key) = now();
     assert (select status from public.payment_status where version_id = v1.id) = 'declared';
     begin
@@ -208,7 +208,7 @@ test('AC-002-1/2/3/4/5/7/8/9/10/11/12/13 and AC-003-1/2/3/4/5/6/7/8/9/10/11/12 l
     assert (select status from public.payment_status where version_id = v1.id) = 'confirmed';
     perform public.correct_payment(payment_key, v1.hash, 20000, 'COP', today, 'cash');
     select * into strict v2 from public.payment_version where payment_id = payment_key and number = 2;
-    assert v2.author_id = 'ledger-witness';
+    assert v2.author_id = 'witness';
     assert (select status from public.payment_status where version_id = v1.id) = 'superseded';
     assert (select status from public.payment_status where version_id = v2.id) = 'declared';
     perform set_config('request.jwt.claims', '{"sub":"ledger-worker"}', true);

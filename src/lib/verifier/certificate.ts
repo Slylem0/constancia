@@ -1,4 +1,5 @@
-import type { Locale } from '../../i18n/catalogs'
+import { catalogs, type Locale } from '../../i18n/catalogs'
+import { verifierMessages } from './messages'
 
 export type Certificate = {
   demo?: 'true'
@@ -11,7 +12,18 @@ export type Certificate = {
   disputed_count: string
   witness_count: string
   months: { month: string; confirmed_count: string; totals_minor: Record<string, string> }[]
-  witnesses: ({ display_name: string; signed_up_on: string; new_account: 'true' | 'false' } | { closed_on: string })[]
+  witnesses: CertificateWitness[]
+}
+
+export type CertificateWitness =
+  | { display_name: string; signed_up_on: string; new_account: 'true' | 'false' }
+  | { former_witness: 'true' }
+  | { closed_on: string }
+
+export function certificateWitnessLabel(witness: CertificateWitness, locale: Locale) {
+  if ('former_witness' in witness) return catalogs[locale]['dataRights.formerWitness']
+  if ('closed_on' in witness) return verifierMessages(locale)('formerWitness', { date: displayDate(witness.closed_on, locale) })
+  return witness.display_name
 }
 
 export function displayDate(value: string, locale: Locale, month = false) {
