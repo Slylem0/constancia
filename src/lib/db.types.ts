@@ -11,13 +11,381 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      certificate: {
+        Row: {
+          content: string
+          digest: string
+          expires_at: string
+          id: string
+          issued_at: string
+          revoked_at: string | null
+          token_hash: string
+          worker_id: string
+        }
+        Insert: {
+          content: string
+          digest: string
+          expires_at: string
+          id?: string
+          issued_at?: string
+          revoked_at?: string | null
+          token_hash: string
+          worker_id: string
+        }
+        Update: {
+          content?: string
+          digest?: string
+          expires_at?: string
+          id?: string
+          issued_at?: string
+          revoked_at?: string | null
+          token_hash?: string
+          worker_id?: string
+        }
+        Relationships: []
+      }
+      confirmation: {
+        Row: {
+          created_at: string
+          decision: string
+          id: string
+          role: string
+          seen_hash: string
+          signer_id: string
+          version_id: string
+        }
+        Insert: {
+          created_at?: string
+          decision: string
+          id?: string
+          role: string
+          seen_hash: string
+          signer_id: string
+          version_id: string
+        }
+        Update: {
+          created_at?: string
+          decision?: string
+          id?: string
+          role?: string
+          seen_hash?: string
+          signer_id?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "confirmation_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "payment_status"
+            referencedColumns: ["version_id"]
+          },
+          {
+            foreignKeyName: "confirmation_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "payment_version"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      link: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          display_name: string
+          id: string
+          last_hash: string
+          last_seq: number
+          status: string
+          witness_id: string | null
+          worker_id: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          display_name: string
+          id?: string
+          last_hash?: string
+          last_seq?: number
+          status?: string
+          witness_id?: string | null
+          worker_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          last_hash?: string
+          last_seq?: number
+          status?: string
+          witness_id?: string | null
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "link_witness_id_fkey"
+            columns: ["witness_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "link_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      payment: {
+        Row: {
+          id: string
+          link_id: string
+          recorded_at: string
+        }
+        Insert: {
+          id?: string
+          link_id: string
+          recorded_at?: string
+        }
+        Update: {
+          id?: string
+          link_id?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "link"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_version: {
+        Row: {
+          amount_minor: number
+          author_id: string
+          created_at: string
+          currency: string
+          hash: string
+          id: string
+          link_id: string
+          method: string
+          number: number
+          origin: string
+          paid_on: string
+          payment_id: string
+          prev_hash: string
+          seq: number
+        }
+        Insert: {
+          amount_minor: number
+          author_id: string
+          created_at?: string
+          currency: string
+          hash: string
+          id?: string
+          link_id: string
+          method: string
+          number: number
+          origin?: string
+          paid_on: string
+          payment_id: string
+          prev_hash: string
+          seq: number
+        }
+        Update: {
+          amount_minor?: number
+          author_id?: string
+          created_at?: string
+          currency?: string
+          hash?: string
+          id?: string
+          link_id?: string
+          method?: string
+          number?: number
+          origin?: string
+          paid_on?: string
+          payment_id?: string
+          prev_hash?: string
+          seq?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_version_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "link"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_version_payment_id_link_id_fkey"
+            columns: ["payment_id", "link_id"]
+            isOneToOne: false
+            referencedRelation: "payment"
+            referencedColumns: ["id", "link_id"]
+          },
+        ]
+      }
+      profile: {
+        Row: {
+          created_at: string
+          locale: string
+          name: string
+          time_zone: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          locale?: string
+          name: string
+          time_zone?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          locale?: string
+          name?: string
+          time_zone?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      payment_status: {
+        Row: {
+          amount_minor: number | null
+          author_id: string | null
+          created_at: string | null
+          currency: string | null
+          display_name: string | null
+          hash: string | null
+          link_id: string | null
+          method: string | null
+          number: number | null
+          origin: string | null
+          paid_on: string | null
+          payment_id: string | null
+          recorded_at: string | null
+          seq: number | null
+          status: string | null
+          version_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_version_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "link"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
-      [_ in never]: never
+      accept_invitation: {
+        Args: { notice_version: string; token: string }
+        Returns: string
+      }
+      correct_payment: {
+        Args: {
+          amount_minor: number
+          currency: string
+          current_hash: string
+          method: string
+          origin?: string
+          paid_on: string
+          payment_id: string
+        }
+        Returns: string
+      }
+      create_profile: {
+        Args: {
+          data_consent: boolean
+          is_adult: boolean
+          locale?: string
+          name: string
+          notice_version: string
+          time_zone?: string
+        }
+        Returns: {
+          created_at: string
+          locale: string
+          name: string
+          time_zone: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profile"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      heartbeat: { Args: never; Returns: string }
+      invite_witness: { Args: { display_name: string }; Returns: string }
+      leave_link: { Args: { link_id: string }; Returns: string }
+      my_profile: {
+        Args: never
+        Returns: {
+          created_at: string
+          locale: string
+          name: string
+          time_zone: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profile"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      preview_invitation: {
+        Args: { token: string }
+        Returns: {
+          display_name: string
+          expires_at: string
+          worker_name: string
+        }[]
+      }
+      record_payment: {
+        Args: {
+          amount_minor: number
+          currency: string
+          link_id: string
+          method: string
+          origin?: string
+          paid_on: string
+        }
+        Returns: string
+      }
+      respond_to_version: {
+        Args: { decision: string; seen_hash: string; version_id: string }
+        Returns: string
+      }
+      update_profile: {
+        Args: { locale: string; name: string; time_zone: string }
+        Returns: {
+          created_at: string
+          locale: string
+          name: string
+          time_zone: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profile"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never

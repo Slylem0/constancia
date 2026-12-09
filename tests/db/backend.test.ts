@@ -1,30 +1,10 @@
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { expect, test } from 'vitest'
 
-function localSettings() {
-  try {
-    const { local } = JSON.parse(readFileSync('amplify.local.json', 'utf8'))
-    const endpoint = new URL(local.endpoint)
-    const mail = new URL(local.mail_url)
-    for (const url of [endpoint, mail]) {
-      if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)) {
-        throw new Error('Expected loopback URLs')
-      }
-    }
-    return { endpoint: endpoint.origin, mail: mail.origin }
-  } catch (error) {
-    throw new Error('Start the local Amplify backend with npm run dev before running the DB tests.', { cause: error })
-  }
-}
+import { deleteUser, localSettings, query, signIn } from './local'
 
-function query(sql: string) {
-  execFileSync('aws', ['amplifygen3', 'local', 'db', 'query', sql], { stdio: 'pipe' })
-}
-
-test('AC-4/5: Mailpit OTP yields a user JWT and the Data API enforces RLS and RPC grants', async () => {
+test('AC-001-1/5: Mailpit OTP yields a user JWT and the Data API enforces RLS and RPC grants', async () => {
   const { endpoint, mail } = localSettings()
   const id = randomUUID().replaceAll('-', '')
   const name = `harness_${id}`
@@ -33,34 +13,7 @@ test('AC-4/5: Mailpit OTP yields a user JWT and the Data API enforces RLS and RP
   const anon = createClient(endpoint, 'hpk_v1.local')
 
   try {
-    const sent = await user.auth.emailOtp.sendVerificationOtp({ email })
-    expect(sent.error).toBeNull()
-
-    let otp: string | undefined
-    await expect.poll(async () => {
-      const search = new URL('/api/v1/search', mail)
-      search.searchParams.set('query', `to:${email}`)
-      const inbox = await fetch(search, { signal: AbortSignal.timeout(3_000) })
-      expect(inbox.ok).toBe(true)
-      const { messages } = await inbox.json()
-      const message = messages?.[0]
-      if (!message) return
-      const detail = await fetch(new URL(`/api/v1/message/${message.ID}`, mail), {
-        signal: AbortSignal.timeout(3_000),
-      })
-      expect(detail.ok).toBe(true)
-      const { Text, Subject } = await detail.json()
-      otp = `${Text} ${Subject}`.match(/\b\d{6}\b/)?.[0]
-      return Boolean(otp)
-    }, { timeout: 8_000 }).toBe(true)
-    if (!otp) throw new Error('Mailpit did not receive a six-digit sign-in code.')
-
-    const signedIn = await user.auth.signIn.emailOtp({ email, otp })
-    expect(signedIn.error).toBeNull()
-    const session = signedIn.data?.session
-    expect(session?.access_token).toBeTruthy()
-    const owner = session?.user.id
-    if (!owner || !/^[a-zA-Z0-9_-]+$/.test(owner)) throw new Error('Unexpected test user ID.')
+    const owner = await signIn(user, email, mail)
 
     // These objects exist only in the local stack for this test run.
     query(`
@@ -93,13 +46,7 @@ test('AC-4/5: Mailpit OTP yields a user JWT and the Data API enforces RLS and RP
     try {
       query(`drop function if exists public.${name}(); drop table if exists public.${name};`)
     } finally {
-      const existingUser = execFileSync('aws', [
-        'amplifygen3', 'local', 'db', 'query',
-        `select 1 from auth."user" where email = '${email}'`,
-      ], { encoding: 'utf8' })
-      if (JSON.parse(existingUser).length > 0) {
-        execFileSync('aws', ['amplifygen3', 'local', 'backend', 'user', 'delete', '--email', email, '--yes'])
-      }
+      deleteUser(email)
     }
   }
 })

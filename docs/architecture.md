@@ -135,147 +135,169 @@ Neither `.secrets/`, nor `amplify.local.json`, nor `.amplify/` enter the repo.
 
 ```mermaid
 erDiagram
-  perfil ||--o{ vinculo : "trabajadora_id"
-  perfil ||--o{ vinculo : "testigo_id"
-  vinculo ||--o{ invitacion : ""
-  vinculo ||--o{ pago : ""
-  pago ||--|{ version_pago : "versions (1..n)"
-  version_pago ||--o{ confirmacion : "max. 1 per role"
-  perfil ||--o{ constancia : "trabajadora_id"
-  constancia }o--o{ vinculo : "witnesses included in the content"
+  profile ||--o{ link : "worker_id"
+  profile ||--o{ link : "witness_id"
+  link ||--o| invitation : ""
+  link ||--o{ consent : "witness consent"
+  link ||--o{ payment : ""
+  payment ||--|{ payment_version : "versions (1..n)"
+  payment_version ||--o{ confirmation : "max. 1 per role"
+  profile ||--o{ certificate : "worker_id"
+  certificate }o--o{ link : "witnesses included in the content"
 ```
 
-- **perfil** — an Auth account with a display name. The link determines whether a person is a worker or witness (spec 001).
-- **vinculo** — the worker–witness relationship. States are `invitado`, `activo`, and `inactivo`.
-- **invitacion** (`private` schema) — stores the token hash, expiration, and whether the token was used.
-- **pago** — stable payment identity, without amounts.
-- **version_pago** — amount, currency, date, method, author, and hash. **Never modified.** A correction creates version n+1. Confirmations for version n do not carry over (spec 003, AC-6).
-- **confirmacion** — an account’s decision (`confirma` / `no_reconoce`) on **a specific version**, with the hash shown to that account. There is one per role and version. Creating a version also records the author’s confirmation (spec 002, AC-1 and spec 003, AC-5).
-- **constancia** — frozen aggregate content (canonical JSON text), its digest, expiration, and revocation. This is all the verifier sees.
-- **uso_cuota** (`private` schema) — daily counters that limit abuse and AI spending.
+- **profile** — an Auth account with a display name. The link determines whether a person is a worker or witness (spec 001).
+- **link** — the worker–witness relationship. States are `invited`, `active`, and `inactive`.
+- **invitation** (`private` schema) — stores the token hash, expiration, and whether the token was used.
+- **payment** — stable payment identity, without amounts.
+- **payment_version** — amount, currency, date, method, author, and hash. **Never modified.** A correction creates version n+1. Confirmations for version n do not carry over (spec 003, AC-6).
+- **confirmation** — an account’s decision (`confirm` / `unrecognized`) on **a specific version**, with the hash shown to that account. There is one per role and version. Creating a version also records the author’s confirmation (spec 002, AC-1 and spec 003, AC-5).
+- **certificate** — frozen aggregate content (canonical JSON text), its digest, expiration, and revocation. This is all the verifier sees.
+- **consent** (`private` schema) — stores the notice version, consent type, account and server timestamp.
+- **quota_usage** (`private` schema) — daily counters that limit abuse and AI spending.
 - **letter** (only if the letter is approved, §6): final text, model and tokens. Reading only for the owner.
 
-The payment status (`declarado`, `confirmado`, `en desacuerdo`, `reemplazada`) **is not saved**: it is calculated by view `estado_pago` (spec 003).
+The payment status (`declared`, `confirmed`, `disputed`, `superseded`) **is not saved**: it is calculated by view `payment_status` (spec 003).
 
-### 3.2 Base migration (draft; implement with TDD)
+### 3.2 Base schema
 
 ```sql
--- migrations/20261210000000_base_schema.sql (created by `aws amplifygen3 local migration create`)
 create schema if not exists private;
 
-create table public.perfil (
-  user_id    text primary key default auth.uid(),          -- text, same type as auth.uid()
-  nombre     text not null check (char_length(nombre) between 1 and 80),
-  creado_en  timestamptz not null default now()
+create table public.profile (
+  user_id    text primary key default auth.uid(),
+  name     text not null check (char_length(btrim(name)) between 1 and 80),
+  locale     text not null default 'en' check (locale in ('en', 'es-CO')),
+  time_zone text not null default 'America/Bogota',
+  created_at  timestamptz not null default now()
 );
 
-create table public.vinculo (
+create table public.link (
   id             uuid primary key default gen_random_uuid(),
-  trabajadora_id text not null references public.perfil(user_id),
-  testigo_id     text references public.perfil(user_id),
-  nombre_visible text not null check (char_length(nombre_visible) between 1 and 60), -- "Sra. Patricia"
-  estado         text not null default 'invitado' check (estado in ('invitado','activo','inactivo')),
-  creado_en      timestamptz not null default now(),
-  aceptado_en    timestamptz,
-  ultimo_seq     bigint not null default 0,      -- chain counter (see 3.3)
-  ultimo_hash    text   not null default 'GENESIS',
-  check (testigo_id is null or testigo_id <> trabajadora_id)        -- spec 001 AC-4
+  worker_id text not null references public.profile(user_id),
+  witness_id     text references public.profile(user_id),
+  display_name text not null check (char_length(btrim(display_name)) between 1 and 40 and display_name !~ '[[:digit:]@]'),
+  status         text not null default 'invited' check (status in ('invited','active','inactive')),
+  created_at      timestamptz not null default now(),
+  accepted_at    timestamptz,
+  last_seq     bigint not null default 0,
+  last_hash    text   not null default 'GENESIS',
+  check (witness_id is null or witness_id <> worker_id),
+  check ((status = 'invited') = (witness_id is null and accepted_at is null)),
+  check ((witness_id is null) = (accepted_at is null))
 );
-create index on public.vinculo (trabajadora_id);
-create index on public.vinculo (testigo_id);
+create index on public.link (worker_id);
+create index on public.link (witness_id);
 
-create table private.invitacion (
-  token_hash  text primary key,                   -- sha256 hex del token; the token appears only in the link
-  vinculo_id  uuid not null references public.vinculo(id),
-  expira_en   timestamptz not null,               -- now() + 7 days (spec 001 AC-2)
-  usada_en    timestamptz
+create table private.invitation (
+  token_hash  text primary key,
+  link_id  uuid not null unique references public.link(id) on delete cascade,
+  expires_at   timestamptz not null,
+  used_at    timestamptz
 );
 
-create table public.pago (
+create table public.payment (
   id          uuid primary key default gen_random_uuid(),
-  vinculo_id  uuid not null references public.vinculo(id),
-  declarado_en timestamptz not null default now() -- server timestamp (spec 002 AC-11)
+  link_id  uuid not null references public.link(id),
+  recorded_at timestamptz not null default now(),
+  unique (id, link_id)
 );
 
-create table public.version_pago (
+create table public.payment_version (
   id            uuid primary key default gen_random_uuid(),
-  pago_id       uuid not null references public.pago(id),
-  vinculo_id    uuid not null references public.vinculo(id), -- denormalized for the chain
-  numero        int  not null check (numero >= 1),           -- payment version
-  seq           bigint not null,                             -- position in the link chain
-  importe_min   bigint not null check (importe_min > 0),     -- ISO 4217 minor units (cents; CLP has no fractional units)
-  moneda        text not null check (moneda in ('PEN','MXN','COP','CLP','ARS','USD')),
-  fecha_pago    date not null,
-  metodo        text not null check (metodo in ('efectivo','billetera','transferencia','otro')),
-  origen        text not null default 'manual' check (origen in ('manual','sugerido_ia')),
-  autor_id      text not null,
-  creado_en     timestamptz not null default now(),
-  hash_anterior text not null,
+  payment_id       uuid not null,
+  link_id    uuid not null references public.link(id),
+  number        int  not null check (number >= 1),
+  seq           bigint not null check (seq > 0),
+  amount_minor   bigint not null check (amount_minor > 0),
+  currency        text not null check (currency in ('PEN','MXN','COP','CLP','ARS','USD')),
+  paid_on    date not null,
+  method        text not null check (method in ('cash','wallet','transfer','other')),
+  origin        text not null default 'manual' check (origin in ('manual','ai_suggested')),
+  author_id      text not null,
+  created_at     timestamptz not null default now(),
+  prev_hash text not null,
   hash          text not null,
-  unique (pago_id, numero),
-  unique (vinculo_id, seq),
-  unique (vinculo_id, hash_anterior)            -- linear chain (spec 004 AC-8)
+  foreign key (payment_id, link_id) references public.payment(id, link_id),
+  unique (payment_id, number),
+  unique (link_id, seq),
+  unique (link_id, prev_hash)
 );
 
-create table public.confirmacion (
+create table public.confirmation (
   id           uuid primary key default gen_random_uuid(),
-  version_id   uuid not null references public.version_pago(id),
-  firmante_id  text not null,
-  rol          text not null check (rol in ('trabajadora','testigo')),
-  decision     text not null check (decision in ('confirma','no_reconoce')),
-  hash_visto   text not null,                   -- hash of the version shown (spec 004 AC-7)
-  creado_en    timestamptz not null default now(),
-  unique (version_id, rol)                      -- idempotency (spec 003 AC-4)
+  version_id   uuid not null references public.payment_version(id),
+  signer_id  text not null,
+  role          text not null check (role in ('worker','witness')),
+  decision     text not null check (decision in ('confirm','unrecognized')),
+  seen_hash   text not null,
+  created_at    timestamptz not null default now(),
+  unique (version_id, role)
 );
 
-create table public.constancia (
+create table public.certificate (
   id              uuid primary key default gen_random_uuid(),
-  trabajadora_id  text not null,
-  token_hash      text not null unique,          -- sha256 hex del token del enlace/QR
-  contenido       text not null,                 -- canonical RFC 8785 JSON, exact bytes
+  worker_id  text not null,
+  token_hash      text not null unique,
+  content       text not null,
   digest          text not null check (digest ~ '^[0-9a-f]{64}$'),
-  emitida_en      timestamptz not null default now(),
-  expira_en       timestamptz not null,
-  revocada_en     timestamptz                    -- only column that changes, once
+  issued_at      timestamptz not null default now(),
+  expires_at       timestamptz not null,
+  revoked_at     timestamptz
 );
 
-create table private.uso_cuota (
-  user_id text not null, accion text not null, dia date not null, n int not null default 0,
-  primary key (user_id, accion, dia)
+create table private.quota_usage (
+  user_id text not null, action text not null, quota_date date not null, used_count int not null default 0,
+  primary key (user_id, action, quota_date)
 );
+
+create table private.consent (
+  id bigint generated always as identity primary key,
+  user_id text not null,
+  consent_type text not null check (consent_type in ('signup', 'witness_link')),
+  notice_version text not null,
+  created_at timestamptz not null default now(),
+  link_id uuid references public.link(id),
+  check ((consent_type = 'witness_link') = (link_id is not null))
+);
+
+create index on public.payment (link_id);
+create index on public.certificate (worker_id);
+create index on private.consent (link_id);
+create index on private.invitation (expires_at) where used_at is null;
 ```
 
 `gen_random_uuid()` and `sha256()` are native to PostgreSQL 13+ and 11+. `pgcrypto` is unnecessary (spec 004 mentions it as an option).
 
 ### 3.3 Version hash and per-link chain (spec 004)
 
-A `BEFORE INSERT` trigger on `version_pago` computes the hash in the database. Every write path, including a future function with a bug, must store a hash with the version.
+A `BEFORE INSERT` trigger on `payment_version` computes the hash in the database. Every write path, including a future function with a bug, must store a hash with the version.
 
-**Canonical serialization.** Use RFC 8785 JSON (JCS) **restricted to string values** with keys in a fixed order, sorted in code. Strings avoid numeric canonicalization and let SQL (`to_json(text)::text` escapes as JSON) and TypeScript (`canonicalize`) produce exactly the same text. Test vectors in `docs/specs/004-vectores.json` verify that they match.
+**Canonical serialization.** Use RFC 8785 JSON (JCS) **restricted to string values** with keys in a fixed order, sorted in code. Strings avoid numeric canonicalization and let SQL (`to_json(text)::text` escapes as JSON) and TypeScript (`canonicalize`) produce exactly the same text. The [payment version test vectors](../tests/db/core.test.ts) check both implementations against fixed COP digests.
 
 ```text
-{"autor_id":"…","creado_en":"2027-01-09T23:00:00.000000Z","fecha_pago":"2027-01-09",
- "hash_anterior":"GENESIS|<hex>","importe_min":"45000","metodo":"efectivo","moneda":"PEN",
- "numero":"1","pago_id":"…","v":"constancia/version_pago/1"}
-hash = hex(sha256(utf8(texto)))
+{"amount_minor":"45000","author_id":"worker","created_at":"2027-01-09T23:00:00.000000Z",
+ "currency":"COP","method":"cash","number":"1","paid_on":"2027-01-09",
+ "payment_id":"…","prev_hash":"GENESIS","v":"constancia/payment_version/1"}
+hash = hex(sha256(utf8(payload)))
 ```
 
-- `creado_en` is formatted in UTC with microseconds: `to_char(creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.
+- `created_at` is formatted in UTC with microseconds: `to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.
 
-**Concurrency (spec 004, AC-8).** The trigger uses `select … from vinculo where id = new.vinculo_id for update`, reads `ultimo_seq` and `ultimo_hash`, assigns `seq = ultimo_seq + 1` and `hash_anterior = ultimo_hash`, calculates `hash`, and updates the link. The row lock serializes writes to the same link. `unique (vinculo_id, seq)` and `unique (vinculo_id, hash_anterior)` protect that invariant even if the trigger is bypassed.
+**Concurrency (spec 004, AC-8).** The trigger uses `select … from link where id = new.link_id for update`, reads `last_seq` and `last_hash`, assigns `seq = last_seq + 1` and `prev_hash = last_hash`, calculates `hash`, and updates the link. The row lock serializes writes to the same link. `unique (link_id, seq)` and `unique (link_id, prev_hash)` protect that invariant even if the trigger is bypassed.
 
 **Immutability (spec 004, AC-1 and AC-2):**
 - `authenticated` and `anon` **have no grant** of `insert/update/delete` on these tables.
-- A `BEFORE UPDATE OR DELETE` trigger on `version_pago` and `confirmacion` always raises an exception. On `constancia`, it raises an exception except for the transition `revocada_en: null → now()`.
+- A `BEFORE UPDATE OR DELETE` trigger on `payment`, `payment_version` and `confirmation` always raises an exception. On `certificate`, it raises an exception except for the transition `revoked_at: null → now()`.
 - Triggers also run for the table owner, `amplify_admin`. That role can disable them (`alter table … disable trigger`), a **stated limit**. Chain verification and especially the printed digest help detect tampering.
 
-**Verification:**  `private.verificar_cadena(vinculo_id)` recalculates each hash in order of `seq` and returns `('integra', n)` or `('rota', seq)` (spec 004, AC-5 and AC-6). It also marks as invalid a confirmation whose `hash_visto` does not match the recalculated hash (AC-7).
+**Verification.** `private.verify_chain(link_id)` recalculates each hash in order. It returns `status` (`intact` or `broken`), `seq` (count checked or first broken sequence), and `invalid_confirmations` (confirmation IDs whose `seen_hash` fails verification).
 
 ### 3.4 What the hash contributes
 
 *Unforged* (Builder Center, 02/10/2026) already published a hash-chained ledger with KMS-signed receipts (`docs/product/ideation/r2-originalidad-c.md`). Constancia uses the chain for three specific purposes.
 
-1. **Binds both confirmations to the same bytes.** Each confirmation stores `hash_visto`. Changing the amount changes the hash, so the earlier confirmation no longer applies. This implements the Codex critique’s requirement for "two confirmations tied to an immutable version."
+1. **Binds both confirmations to the same bytes.** Each confirmation stores `seen_hash`. Changing the amount changes the hash, so the earlier confirmation no longer applies. This implements the Codex critique’s requirement for "two confirmations tied to an immutable version."
 2. **Detects silent edits** below the application layer, for example by a privileged role that disables a trigger. Verification identifies the exact version.
 3. **The certificate digest is the external anchor.** The landlord has a printed copy (specs 005 and 006). If someone rewrites the database and recomputes the chain, the content the system serves no longer matches the paper code. Describe it in the README as **evidence of tampering relative to copies already delivered**. Avoid claims that the system is "unchangeable."
 
@@ -284,55 +306,59 @@ Constancia’s distinctive feature is the **protocol**: both parties confirm eac
 ### 3.5 Certificate content and digest (spec 005)
 
 Issuance without SSR:
-1. The client calls `rpc/preparar_constancia(desde, hasta, vinculos[], vigencia_dias)`. It returns `jsonb` aggregates with each month’s count of confirmed payments and totals by currency, witnesses with display names and registration dates, and counts of reported and disputed payments.
+1. The client calls `rpc/prepare_certificate(from_date, to_date, link_ids[], validity_days)`. It returns `jsonb` aggregates with each month’s count of confirmed payments and totals by currency, witnesses with display names and registration dates, and counts of reported and disputed payments.
 2. The client serializes it with JCS and calculates the SHA-256 with Web Crypto.
-3. The client calls `rpc/emitir_constancia(…, contenido text, digest text)`. The function **recalculates the aggregates** and requires `contenido::jsonb = agregados` and `encode(sha256(convert_to(contenido,'UTF8')),'hex') = digest`. It then generates the token (2 × `gen_random_uuid()` in base64url, more than 240 random bits), saves only its hash and returns the token **once**.
+3. The client calls `rpc/issue_certificate(…, content text, digest text)`. The function **recalculates the aggregates** and requires `content::jsonb = aggregates` and `encode(sha256(convert_to(content,'UTF8')),'hex') = digest`. It then generates the token (2 × `gen_random_uuid()` in base64url, more than 240 random bits), saves only its hash and returns the token **once**.
 
 The database accepts content only if it matches the aggregates it calculates, preventing inflated totals. It also independently recalculates the digest over the content bytes. The content excludes email addresses, internal IDs, and individual payments (spec 005, AC-9).
 
 ## 4. Permissions: Grants, RLS and Functions
 
-Baseline from the guide. Enable RLS on every table, grant nothing by default, use `(select auth.uid())` in policies and `text` owner columns, and use `security_invoker` views. `security definer` functions use `set search_path = `, check `auth.uid()`, and return only data the caller is allowed to see.
+Baseline from the guide. Enable RLS on every table, grant nothing by default, use `(select auth.uid())` in policies and `text` owner columns, and use `security_invoker` views. `security definer` functions use `set search_path = ''`, check `auth.uid()`, and return only data the caller is allowed to see.
 — https://docs.aws.amazon.com/amplify/latest/userguide/backend-rls.md
 
-**Chosen pattern.** Tables permit only **reads**, governed by RLS. **All writes** go through `security definer` functions in `public` (exposed at `/rest/rpc/<nombre>`), with `execute` granted only to roles that need it. Each invariant, such as no self-witnessing, current version, displayed hash, and quotas, has one implementation and test location. This applies the guide’s "Public counts over private rows" pattern to writes.
+**Chosen pattern.** Tables permit only **reads**, governed by RLS. **All writes** go through `security definer` functions in `public` (exposed at `/rest/rpc/<function_name>`), with `execute` granted only to roles that need it. Each invariant, such as no self-witnessing, current version, displayed hash, and quotas, has one implementation and test location. This applies the guide’s "Public counts over private rows" pattern to writes.
 — https://docs.aws.amazon.com/amplify/latest/userguide/backend-data-api-rpc.md
 
-Helper (in `private`, to avoid policy recursion): `private.mis_vinculos() returns setof uuid` returns the links where `trabajadora_id = auth.uid()` or `testigo_id = auth.uid()`.
+Helper (in `private`, to avoid policy recursion): `private.my_links() returns setof uuid` returns the links where `worker_id = auth.uid()` or `witness_id = auth.uid()`.
 
 ### 4.1 Read access matrix (RLS)
 
 | Table or view | Worker (authenticated) | Witness (authenticated) | Verifier (`anon`) |
 |---|---|---|---|
-| `perfil` | Own profile and witnesses’ profiles (only `nombre` and `creado_en`) | Own profile and linked workers’ profiles | None (no grant) |
-| `vinculo` | Where `trabajadora_id = uid` | Where `testigo_id = uid` | Nothing. |
-| `pago`, `version_pago`, `confirmacion` | For `vinculo_id in mis_vinculos()` | Same (only their links; spec 001 AC-7) | Nothing (spec 006 AC-8) |
-| `estado_pago` (view, `security_invoker = true`) | Same as above | Same as above | None |
-| `constancia` | Yours (`trabajadora_id = uid`) | Nothing. | **Nothing direct**: only `rpc/ver_constancia(token)` |
+| `profile` | Own profile and witnesses’ profiles (`user_id`, `name` and `created_at`) | Own profile and linked workers’ profiles (same columns) | None (no grant) |
+| `link` | Where `worker_id = uid` | Where `witness_id = uid` | Nothing. |
+| `payment`, `payment_version`, `confirmation` | For `link_id in my_links()` | Same (only their links; spec 001 AC-7) | Nothing (spec 006 AC-8) |
+| `payment_status` (view, `security_invoker = true`) | Same as above | Same as above | None |
+| `certificate` | Yours (`worker_id = uid`) | Nothing. | **Nothing direct**: only `rpc/verify_certificate(token)` |
 | `private.*` | Not exposed by Data API | Not exposed | Not exposed |
 
 Example of policy:
 
 ```sql
-create policy version_pago_select on public.version_pago for select to authenticated
-  using (vinculo_id in (select private.mis_vinculos()));
-grant select on public.version_pago to authenticated;      -- sin insert/update/delete
+create policy payment_version_select on public.payment_version for select to authenticated
+  using (link_id in (select private.my_links()));
+grant select on public.payment_version to authenticated;
 ```
 
-### 4.2 Functions for writes and anonymous reads
+### 4.2 RPCs
+
+The [core RPC contract](api/rpc.md) lists parameter defaults, response shapes and errors. Certificate RPCs are planned for specs 005 and 006.
 
 | `public` function | Grant `execute` to | Checks |
 |---|---|---|
-| `crear_perfil(nombre)` | authenticated | One profile per account |
-| `invitar_testigo(nombre_visible)` → token | authenticated | Quota: 5 invitations/day, max. 10 non-inactive links |
-| `aceptar_invitacion(token)` | authenticated | Token valid and unused; `auth.uid()` other than the worker and `auth.email()` other than her mail; `(auth.jwt()->>'email_verified')::boolean` is true (spec 001 AC-3 to AC-6) |
-| `abandonar_vinculo(vinculo_id)` | authenticated | Only the witness; link to `inactivo` (spec 001 AC-8) |
-| `registrar_pago(vinculo_id, importe_min, moneda, fecha, metodo, origen)` | authenticated | Active link; the caller is the worker; date ≤ today in `America/Bogota` (or the profile time zone); quota of 60 versions/day; insert version 1 and author's confirmation (spec 002) |
-| `corregir_pago(pago_id, hash_vigente, …)` | authenticated | The caller is one of the parties and the link is active; `hash_vigente` matches the current version (AC-9); inserts the n+1 version and the confirmation of its author (spec 003 AC-5 and AC-11) |
-| `responder_version(version_id, hash_visto, decision)` | authenticated | The caller is the **other** party; the version is the current version; `hash_visto = hash` (spec 003 AC-2, 3, 4, 8 and 9) |
-| `preparar_constancia(…)` / `emitir_constancia(…)` / `revocar_constancia(id)` | authenticated | Only the owner; period ≤ 12 months; at least one confirmed payment (spec 005) |
-| `ver_constancia(token)` | **anon**, authenticated | `sha256(token)`; if it does not exist or is malformed, it returns the same generic response; if it is expired or revoked, only the date; if it is valid, `contenido`, `digest`, dates and `cadena_integra` of the links included (spec 006) |
-| `latido()` | anon | Returns `now()`. It is used by keep-alive (§6) |
+| `create_profile(name, data_consent, is_adult, notice_version, locale, time_zone)` | authenticated | One profile per account and explicit consent |
+| `my_profile()` / `update_profile(name, locale, time_zone)` | authenticated | The caller’s profile and settings |
+| `invite_witness(display_name)` → token | authenticated | Quota: 5 invitations/day, max. 10 non-inactive links |
+| `preview_invitation(token)` | authenticated | Live token and a verified account distinct from the worker |
+| `accept_invitation(token, notice_version)` | authenticated | Same checks as preview, plus a profile and the notice version accepted by the witness |
+| `leave_link(link_id)` | authenticated | Only the witness; link to `inactive` (spec 001 AC-8) |
+| `record_payment(link_id, amount_minor, currency, paid_on, method, origin)` | authenticated | Active link; the caller is the worker; date ≤ today in the profile time zone; quota of 60 versions per Bogotá calendar day; insert version 1 and author's confirmation (spec 002) |
+| `correct_payment(payment_id, current_hash, amount_minor, currency, paid_on, method, origin)` | authenticated | The caller is one of the parties and the link is active; `current_hash` matches the current version (AC-9); inserts the n+1 version and the confirmation of its author (spec 003 AC-5 and AC-11) |
+| `respond_to_version(version_id, seen_hash, decision)` | authenticated | The caller is the **other** party; the version is the current version; `seen_hash = hash` (spec 003 AC-2, 3, 4, 8 and 9) |
+| `prepare_certificate(…)` / `issue_certificate(…)` / `revoke_certificate(id)` | authenticated | Only the owner; period ≤ 12 months; at least one confirmed payment (spec 005) |
+| `verify_certificate(token)` | **anon**, authenticated | `sha256(token)`; if it does not exist or is malformed, it returns the same generic response; if it is expired or revoked, only the date; if it is valid, `content`, `digest`, dates and `chain_intact` of the links included (spec 006) |
+| `heartbeat()` | anon | Returns `now()`. It is used by keep-alive (§6) |
 
 Useful limits. Queries time out after **3 s** as `anon` and **8 s** as `authenticated`. A read returns up to 1,000 rows.
 — https://docs.aws.amazon.com/amplify/latest/userguide/quotas-chapter.md
