@@ -14,7 +14,7 @@ and what changes. Move answered questions to the Decisions made section of `agen
 | 2026-12-07 | PM / UX research | Pilot with Pablo's mother, 2 employers, and 1 landlord starting December 14 | His mother works informally in Colombia (occupation to confirm) | Caregiving ✅ · witnesses to confirm |
 | 2026-12-07 | Architect | Approve ADR-002 (D1–D9) and resolve D4. AI reference letter or screenshot reading (spec 007)? | Approve | ✅ Approved |
 | 2026-12-07 | DevOps | Access to the AWS account, update AWS CLI for Gen 3, and install the Amplify skill | Needed for the spike | ✅ Authorized on the free plan. Confirm before spending or making an irreversible deletion. |
-| 2026-12-08 | Legal / PM | Who is the data controller for the pilot? | Pablo, with a dedicated mailbox | ✅ Pablo (mailbox address still to be created) |
+| 2026-12-08 | Legal / PM | Who is the data controller for the pilot? | Pablo, with a dedicated mailbox | ✅ Pablo; contact: his personal email (2026-12-08) |
 | 2026-12-08 | PM | Does the pilot worker use email on her phone (OTP sign-in)? | — | ✅ Yes, email OTP stays |
 | 2026-12-08 | PM / Legal | R1 labor exposure of client households | Honest notice in the witness flow + Colombian labor lawyer reads it before Dec 14 | ✅ Approved (Pablo arranges the lawyer) |
 | 2026-12-08 | PM | Keep the "new witness account" flag even though every pilot witness will show it | Keep | ✅ Keep |

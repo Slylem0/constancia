@@ -6,7 +6,7 @@
 > each clause: `docs/legal/risks.md`.
 
 - Version: 0.1 (draft) · Effective from: [DATE]
-- Operator: **Pablo Nicolás Marín** (individual) · Contact: **<PRIVACY_EMAIL>** (mailbox pending)
+- Operator: **Pablo Nicolás Marín** (individual) · Contact: **pnicolasmarin2007@gmail.com** (mailbox pending)
 
 ---
 
@@ -134,7 +134,7 @@ If you don't agree, you can delete your account.
 ## 13. Law and contact
 
 These terms follow the laws of Colombia. [LAWYER: confirm governing law and forum given where the
-operator is established.] Questions: **<PRIVACY_EMAIL>**.
+operator is established.] Questions: **pnicolasmarin2007@gmail.com**.
 
 ---
 
@@ -150,5 +150,5 @@ operator is established.] Questions: **<PRIVACY_EMAIL>**.
   general ("may be a crime"); we are not qualifying anyone's conduct.
 - Never use in this text or its translation: verified income, official, employer, salary,
   certificado laboral, certificación de ingresos (see `risks.md` §2).
-- Replace `<PRIVACY_EMAIL>` with a working mailbox before publication; controller contact details
+- Replace pnicolasmarin2007@gmail.com with a working mailbox before publication; controller contact details
   still need counsel's review (privacy notice, section 13 team notes).
