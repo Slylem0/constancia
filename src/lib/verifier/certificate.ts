@@ -1,6 +1,7 @@
 import type { Locale } from '../../i18n/catalogs'
 
 export type Certificate = {
+  demo?: 'true'
   worker_name: string
   from_date: string
   to_date: string

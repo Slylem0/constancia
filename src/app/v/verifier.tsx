@@ -93,6 +93,9 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
     <main className="sheet verifier">
       {verification.status === 'active' ? (
         <>
+          {verification.certificate.demo === 'true' && (
+            <p className="verifier-seal"><strong>{catalogs[locale]['demo.banner']}</strong></p>
+          )}
           <PaperCheck digest={verification.digest} locale={locale} />
           <h1>{t('title')}</h1>
           <CertificateDetails certificate={verification.certificate} locale={locale} />

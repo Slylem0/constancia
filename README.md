@@ -4,6 +4,20 @@ Constancia is a payment history confirmed by both parties for people paid by rec
 
 Work in progress — hackathon build, Dec 2026.
 
+## Try it
+
+Open the judge demo certificate: `<DEMO_CERTIFICATE_URL>`. It shows a synthetic
+payment history with the Demo data banner. No sign-in is required.
+
+After deploy, generate the link with the team's dedicated demo inboxes:
+
+```bash
+node scripts/seed-demo.mjs production https://constancia.amplify.app \
+  "$DEMO_WORKER_EMAIL" "$DEMO_WITNESS_ALBA_EMAIL" "$DEMO_WITNESS_LUZ_EMAIL"
+```
+
+See the [demo runbook](docs/ops/demo.md) for setup and verification.
+
 ## How it works
 
 1. The worker records who paid, the amount, date and payment method. A declaration alone is not counted as confirmed.

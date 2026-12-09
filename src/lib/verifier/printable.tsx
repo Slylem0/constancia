@@ -1,4 +1,4 @@
-import type { Locale } from '../../i18n/catalogs'
+import { catalogs, type Locale } from '../../i18n/catalogs'
 import { displayDate, type Certificate } from './certificate'
 import { CertificateDetails } from './certificate-details'
 import { shortCode, verificationPath } from './integrity'
@@ -29,6 +29,7 @@ export function PrintableCertificate({ certificate, locale, token, origin, diges
 
   return (
     <article lang={locale} className={styles.document}>
+      {certificate.demo === 'true' && <p><strong>{catalogs[locale]['demo.banner']}</strong></p>}
       <h1>{t('title')}</h1>
       <CertificateDetails certificate={certificate} locale={locale} />
       <section className={styles.verification} aria-label={t('link')}>

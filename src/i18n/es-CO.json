@@ -1,4 +1,6 @@
 {
+  "demo.banner": "Datos de demostración: no son pagos de una persona real",
+  "demo.linkMismatch": "Las cuentas de demostración no se pueden vincular con cuentas reales",
   "brand": "constancia",
   "languageSwitch": "English",
   "homeDescription": "Un registro de pagos confirmados por quienes pagaron y quienes recibieron el dinero.",

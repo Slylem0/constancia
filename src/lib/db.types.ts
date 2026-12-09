@@ -242,7 +242,9 @@ export type Database = {
         Row: {
           certificate_closed_at: string | null
           created_at: string
+          demo: boolean
           locale: string
+          medicion_investigacion: boolean
           name: string
           time_zone: string
           user_id: string
@@ -250,7 +252,9 @@ export type Database = {
         Insert: {
           certificate_closed_at?: string | null
           created_at?: string
+          demo?: boolean
           locale?: string
+          medicion_investigacion?: boolean
           name: string
           time_zone?: string
           user_id?: string
@@ -258,7 +262,9 @@ export type Database = {
         Update: {
           certificate_closed_at?: string | null
           created_at?: string
+          demo?: boolean
           locale?: string
+          medicion_investigacion?: boolean
           name?: string
           time_zone?: string
           user_id?: string
@@ -302,6 +308,7 @@ export type Database = {
         Args: { notice_version: string; token: string }
         Returns: string
       }
+      confirmacion_abierta: { Args: { version_id: string }; Returns: undefined }
       correct_payment: {
         Args: {
           amount_minor: number
@@ -326,7 +333,9 @@ export type Database = {
         Returns: {
           certificate_closed_at: string | null
           created_at: string
+          demo: boolean
           locale: string
+          medicion_investigacion: boolean
           name: string
           time_zone: string
           user_id: string
@@ -353,12 +362,16 @@ export type Database = {
       }
       leave_link: { Args: { link_id: string }; Returns: string }
       list_certificates: { Args: never; Returns: Json }
+      m3_piloto: { Args: { worker_ids: string[] }; Returns: Json }
+      metricas_piloto: { Args: { worker_ids: string[] }; Returns: Json }
       my_profile: {
         Args: never
         Returns: {
           certificate_closed_at: string | null
           created_at: string
+          demo: boolean
           locale: string
+          medicion_investigacion: boolean
           name: string
           time_zone: string
           user_id: string
@@ -408,7 +421,9 @@ export type Database = {
         Returns: {
           certificate_closed_at: string | null
           created_at: string
+          demo: boolean
           locale: string
+          medicion_investigacion: boolean
           name: string
           time_zone: string
           user_id: string

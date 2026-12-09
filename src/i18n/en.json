@@ -1,4 +1,6 @@
 {
+  "demo.banner": "Demo data: not a real person's payments",
+  "demo.linkMismatch": "Demo accounts can't be linked with real accounts",
   "brand": "constancia",
   "languageSwitch": "Español",
   "homeDescription": "A record of payments confirmed by the people who paid and the people who received them.",

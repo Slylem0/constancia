@@ -154,3 +154,29 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
 | `42501` | `sign_in_required`, `profile_required`, `owned_witness_link_required`, `owned_certificate_required` |
 | `22023` | `invalid_certificate_selection`, `certificate_worker_name_required`, `no_confirmed_payments`, `certificate_content_mismatch`, `certificate_not_active` |
 | `PT429` | `certificate_daily_limit` |
+
+## Pilot instrumentation
+
+- `confirmacion_abierta(version_id: uuid)` is an authenticated, best-effort write. Call it
+  once when the witness's payment version renders. Start it without awaiting it in the
+  view or confirmation workflow, and catch transport and API failures. The server checks
+  witness ownership and current research consent. It stores only the event type, version
+  ID and server timestamp. No event is recorded on the verifier.
+- Invitation acceptance can return `42501 / demo_link_mismatch`. Map it to
+  `demo.linkMismatch` in the app catalog.
+- A demo certificate includes `"demo":"true"` in its canonical content and digest. Render
+  `demo.banner` first on the verifier and printable certificate, and in the provenance
+  block of any letter derived from that snapshot. Ordinary certificates omit this field.
+- `metricas_piloto(worker_ids uuid[])` and `m3_piloto(worker_ids uuid[])` return JSON
+  objects with `rows` and `summary`. Run them through the branch's administrative SQL
+  connection as `amplify_admin`. The Data API roles have no execute permission.
+- Pass UUID subjects as-is. For an opaque Better Auth subject, use
+  `private.pilot_worker_uuid(subject)` in the operator SQL session to obtain its report UUID.
+  M2 uses version 1's timestamp and the first dual confirmation of any version. Recent
+  payments are reported separately. M3 matches the latest preceding event for each witness
+  response, excludes automatic author acknowledgments, and reports `n` and `no_event`.
+- The team sets `profile.medicion_investigacion` from signed research consent. The existing
+  `private.withdraw_account_certificates(account_id)` hook also purges events associated
+  with the closing account. Call it before changing the account's links or profile.
+  The daily heartbeat purges all remaining events on the first run starting March 1,
+  2027 in Bogotá. New event writes end at that boundary.
