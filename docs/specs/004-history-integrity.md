@@ -29,7 +29,7 @@ date: 2026-12-09
 >   never an account id. Identity stays in unhashed columns that deletion can erase.
 > - AC-7 changed: a confirmation stores the signer's role, not an account id.
 > - AC-11 changed: the purge also erases the certificate's owner reference.
-> - AC-12 changed: the hard delete runs inside `suprimir_mi_cuenta()` when the **worker** deletes,
+> - AC-12 changed: the hard delete runs inside `delete_my_account()` when the **worker** deletes,
 >   not in a maintenance job for links both parties left.
 > - AC-2, AC-4 and AC-13 adjusted to match.
 > - Already built: the core ledger migration hashes `auth.uid()`. It must be changed and the
@@ -67,7 +67,7 @@ judges reading the repo and the article, and by the tests.
 - **AC-2 (changed in rev. 4: exceptions added):** Given the database role the application uses
   (not a superuser), when it runs an UPDATE or DELETE directly in SQL on those tables, then the
   database rejects it (by permissions or by trigger), except when the statement runs inside
-  `suprimir_mi_cuenta()` (spec 009) and matches AC-11 or AC-12.
+  `delete_my_account()` (spec 009) and matches AC-11 or AC-12.
 - **AC-3 (changed in rev. 4: note removed; rev. 5: author role):** Given a new version, when it is
   saved, then its `hash` is the SHA-256 (lowercase hex) of the UTF-8 bytes of the RFC 8785 (JCS)
   canonical JSON of: a format tag (`v`), payment id, version number, amount in minor units,
@@ -101,14 +101,14 @@ judges reading the repo and the article, and by the tests.
 - **AC-10:** Given the database migrations, when they are applied, then they do not require the
   `pgcrypto` extension: the hash uses Postgres's native `sha256()` function.
 - **AC-11 (new, rev. 4) Exception 1, certificate purge:** Given a certificate that is being
-  withdrawn or revoked as part of an account deletion (spec 009), when `suprimir_mi_cuenta()`
+  withdrawn or revoked as part of an account deletion (spec 009), when `delete_my_account()`
   runs, then (a) the certificate's `contenido` is set to null while `token_hash`, `digest`, issue,
   expiry, `revocada_en`/`retirada_en` and status are kept, (b) every letter (`carta`, spec 008)
   of that certificate is deleted, and (c, rev. 5) when the deleting account is the certificate's
   owner, its owner reference is set to null. No other column of `constancia` changes. The same
   UPDATEs, or a DELETE on `carta`, attempted outside that function fail (test).
 - **AC-12 (changed in rev. 5) Exception 2, worker's link:** Given a worker who deletes her account
-  (spec 009 AC-11), when `suprimir_mi_cuenta()` runs, then it hard-deletes the `pago`,
+  (spec 009 AC-11), when `delete_my_account()` runs, then it hard-deletes the `pago`,
   `version_pago` and `confirmacion` rows of every link where she is the worker, whole chains
   only. It never deletes rows of a link where the deleting account is only the witness (test:
   a witness's deletion leaves every version and confirmation of her links in place).

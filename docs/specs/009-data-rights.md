@@ -10,6 +10,9 @@ date: 2026-12-09
 
 > New in rev. 4 (2026-12-07). Source: `docs/legal/risks.md` R3, R15, R17 and §3 (deletion design).
 >
+> **Rev. 6 (2026-12-09): AC-3, AC-4, AC-24 and design notes amended per ADR-003 (accepted by
+> Pablo): two-step deletion, database transaction then auth user, with a retried sweep.**
+>
 > **Rev. 5 (2026-12-09): amended per Pablo 2026-12-09** (`docs/team/pending-decisions.md`).
 > Trigger: `docs/legal/legal-opinion.md` gate 3 and Q4. A Terms clause does not safely justify
 > keeping a linkable pseudonymous ledger, and "pseudonymous" is not "anonymous" when the other
@@ -55,7 +58,8 @@ gates, and this spec closes gate 3 on the product side.
 
 ## Scope
 - Includes:
-  - "Delete my account" in Profile, self-service, completed immediately;
+  - "Delete my account" in Profile, self-service, completed immediately (sign-in account within
+    24 hours if the auth service fails at that moment, ADR-003);
   - what happens to each kind of data when a worker or a witness deletes;
   - "Download my data" as a JSON file (access right);
   - a "Your data" screen with the rights-request email and the legal deadlines;
@@ -97,13 +101,21 @@ gates, and this spec closes gate 3 on the product side.
   a fresh 6-digit email code (spec 001 AC-1) and deletes nothing until a valid code is entered.
   With a wrong or expired code it shows the spec 001 AC-2 message and nothing changes. "Cancel"
   changes nothing.
-- **AC-3:** Given a valid code, when deletion runs, then `suprimir_mi_cuenta()` does it in one
-  transaction. If any step fails, nothing is deleted and they see "We couldn't delete your
-  account. Nothing was changed. Try again or write to {privacy email}."
+- **AC-3 (amended by ADR-003):** Given a valid code, when deletion runs, then `delete_my_account()`
+  erases and anonymizes all application data in **one database transaction** and locks the
+  account. If that transaction fails, nothing is deleted and they see "We couldn't delete your
+  account. Nothing was changed. Try again or write to {privacy email}." The sign-in account is
+  then deleted through the Amplify auth admin API (ADR-003). That step is idempotent and retried
+  automatically, and the locked account can read or change nothing in the meantime.
 - **AC-4:** Given a completed deletion, when it ends, then the session is closed and they see
-  "Your account was deleted on {date}. Reference: {deletion id}." Their auth user, email, sessions
-  and pending sign-in codes no longer exist. Signing in with the same email creates a brand-new
-  account with no access to any earlier data (test).
+  "Your account was deleted on {date}. Reference: {deletion id}." (Amended by ADR-003.) Their auth
+  user, email, sessions and sign-in accounts are deleted immediately, or, if the auth service fails
+  at that moment, within 24 hours, during which the account is locked (every request returns
+  `account_deleted`, and signing in shows "Your account is being deleted"). The code used to
+  confirm deletion is consumed. Any other pending code expires within its lifetime (10 minutes)
+  and can only open a brand-new account. Signing in with the same email after deletion creates a
+  brand-new account with no access to any earlier data (test, including a run where the auth step
+  is forced to fail and the sweep completes it).
 - **AC-5 (changed in rev. 5: no account id kept):** Given a completed deletion, when the records
   are inspected, then exactly one deletion record exists with a random `deletion id` (not derived
   from the account), server time, role(s) held, counts of what was erased per kind, and the
@@ -167,6 +179,9 @@ gates, and this spec closes gate 3 on the product side.
   when T deletes and then W deletes (and, in a second run, W first then T), then a scan of every
   table and column in `public` and `private` finds no occurrence of T's or W's account id,
   email, name or display name. Chain verification on every remaining link returns `intact`.
+  (ADR-003) The scan runs after the sign-in account step. A second run forces that step to fail.
+  The scan then finds the deleted account's id only in `private.erased_account`, and finds nothing
+  after the sweep runs.
 - **AC-25 (new, rev. 5) Cross-link unlinkability:** Given witness W confirmed payments on links
   of two different workers A and B, when W deletes, then the rows of A's link and B's link share
   no value except constants (role labels, statuses, currencies, methods). Nothing left in the
@@ -227,15 +242,17 @@ gates, and this spec closes gate 3 on the product side.
 - **Why not a per-link random party id.** It would also work, but adds a table and gains nothing
   over the role, because a link never changes parties. The role is the smallest design that
   satisfies AC-24 and AC-25.
-- `suprimir_mi_cuenta()` is a `security definer` function. It is the only path allowed to use the
-  spec 004 AC-11 and AC-12 exceptions. Deleting the managed Better Auth user is
-  **[NOT CONFIRMED]**: the architect must check that the Amplify-managed auth exposes user
-  deletion. If it doesn't, this spec is blocked and Pablo is told.
+- `delete_my_account()` is a `security definer` function. It is the only path allowed to use the
+  spec 004 AC-11 and AC-12 exceptions. Deleting the auth user is confirmed
+  (ADR-003): Amplify Gen 3 deletes users only through the CLI or `createServerAdmin` from server
+  code, so deletion is two steps: the database transaction (erasure, deletion record and lock),
+  then `deleteUser` from the `/api/account/delete` route, with a daily retry sweep.
 - Display names typed for unaccepted invitations are also purged on a schedule (spec 001 AC-19).
 - Research events (spec 010 AC-9) are deleted in the same transaction.
 - Email requests (process, not code): Pablo (or the named controller) answers from the privacy
   mailbox. For a deletion request by email, he verifies the sender controls the account's email,
-  runs the same function through an operator path, and replies with the deletion reference. Each
+  runs `operator_delete_account(user_id)` (service_role only), then the sweep or
+  `aws amplifygen3 backend user delete --env production --id <id> --yes`, and replies with the deletion reference. Each
   request is logged outside the repo with received date, type and due date, and that log is the
   only place the deletion id meets an email. It is kept for the legal claim period and then
   erased.
@@ -276,11 +293,12 @@ be truncated and re-seeded.
 5. **Worker deletion.** Delete, in order: `certificate_link` rows of her certificates, letters,
    confirmations, versions, payments, consent rows of her links, invitations, links. Then purge
    certificate content and set `certificate.worker_id` to null (nullable column; the
-   `guard_certificate` trigger must allow only this transition inside `suprimir_mi_cuenta()`).
+   `guard_certificate` trigger must allow only this transition inside `delete_my_account()`).
 6. **Both roles.** Delete `profile`, `quota_usage`, `consent` rows (after copying versions and
-   dates into the deletion record), research events, then the Better Auth user.
+   dates into the deletion record), research events, then insert the tombstone.
+   The route deletes the auth user (ADR-003).
 7. **Guards.** The immutability triggers stay. Allow the exceptions only when a transaction-local
-   setting set by `suprimir_mi_cuenta()` is present, and test that the same statements fail
+   setting set by `delete_my_account()` is present, and test that the same statements fail
    outside it (spec 004 AC-11, AC-12).
 8. **Tests to write first:** AC-24 (whole-schema residue scan for ids, emails and names, in both
    deletion orders), AC-25, spec 004 AC-13 (`intact` after witness deletion), AC-3 (atomic

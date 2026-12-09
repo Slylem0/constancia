@@ -158,6 +158,10 @@ When you delete your account, we **erase** the data that identifies you, or make
 it can no longer be connected to you. We do not keep identifying data because of a sentence in the
 Terms. **[DO NOT PUBLISH THIS AS A WORKING FEATURE UNTIL SPEC 009 IS IMPLEMENTED AND TESTED.]**
 
+**When:** immediately. If our sign-in service has a temporary failure at that moment, your sign-in
+account is removed within 24 hours; your other data is already erased and your account is locked
+in the meantime.
+
 **Always erased:** your email, sign-in, name, language and time zone, your consent records (see
 the deletion record in section 8), your summaries' contents, your AI letters, your usage counters
 and any research events.

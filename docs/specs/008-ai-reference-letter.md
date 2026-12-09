@@ -76,7 +76,7 @@ on WhatsApp or prints it together with the certificate link or QR.
   prompt version (or null), input and output tokens, and the final text. The database rejects a
   row whose `constancia_digest` differs from that certificate's digest. Letter rows are
   append-only: update and delete are rejected for every role (same mechanism as spec 004).
-  **Changed in rev. 4:** the one exception is deletion through `suprimir_mi_cuenta()` (spec 004
+  **Changed in rev. 4:** the one exception is deletion through `delete_my_account()` (spec 004
   AC-11(b), spec 009).
 - **AC-4 (changed in rev. 4: "withdrawn" added):** Given an expired, revoked or withdrawn
   certificate, when the worker requests a letter for it,

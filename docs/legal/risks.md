@@ -113,7 +113,7 @@ Applies to UI (both locales), the certificate, the AI letter, README, article, v
 ### 3.2 Concrete design ("Delete my account", new spec 009)
 
 Self-service button in Profile, plus the privacy email as an alternative channel. Executed by one
-`security definer` function `suprimir_mi_cuenta()` (plus a privileged maintenance job), completed
+`security definer` function `delete_my_account()` (plus a privileged maintenance job), completed
 immediately in the app and confirmed to the requester within the legal deadline.
 
 **A. When the worker deletes her account**
@@ -160,7 +160,7 @@ Amplify Basic plan; the architect must state it.
   Without the salt, the commitment reveals nothing, and the chain still verifies. Update the test
   vectors. Same for `confirmacion.motivo` (move to a redactable table; not hashed today).
 - **Spec 004 (AC-1/AC-2):** add two documented exceptions to immutability, each allowed only
-  through `suprimir_mi_cuenta()` or the maintenance job: (1) `constancia.contenido → purged` when
+  through `delete_my_account()` or the maintenance job: (1) `constancia.contenido → purged` when
   revoked/withdrawn; (2) hard delete of a link whose parties have all deleted their accounts.
 - **Spec 005/006:** new status "withdrawn" with neutral text (different from "revoked by its
   holder", which would be false when the witness triggered it).
