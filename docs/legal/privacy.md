@@ -1,10 +1,12 @@
 # Constancia privacy notice and data policy
 
 > **DRAFT. Not reviewed by a lawyer.** Written in plain English as the source text. Before the
-> pilot it needs: (1) a working privacy mailbox and the controller's required contact details,
+> pilot it needs: (1) a monitored privacy mailbox and the controller's domicile, address and phone,
 > (2) a full Spanish
 > (es-CO) translation, which is the version pilot users will read, and (3) review by a Colombian
-> data-protection lawyer. Legal basis and open questions: `docs/legal/risks.md`.
+> data-protection review (a free consultorio jurídico if paid counsel is unavailable). Do not publish
+> this draft or collect real data while the contact, deletion and backup placeholders below remain.
+> Legal analysis and launch gates: `docs/legal/legal-opinion.md`.
 >
 > Writing rule: short sentences, common words, one idea per line. Target: a person who reads
 > WhatsApp every day but not contracts.
@@ -12,6 +14,8 @@
 - Version: 0.1 (draft) · Effective from: [DATE]
 - Who is responsible for your data: **Pablo Nicolás Marín** (individual controller)
 - Contact for anything about your data: **pnicolasmarin2007@gmail.com**
+- Domicile: **[CONFIRM BEFORE PUBLICATION]** · Address: **[CONFIRM BEFORE PUBLICATION]** · Phone: **[CONFIRM BEFORE PUBLICATION]**
+- Rights requests are handled by: **Pablo Nicolás Marín** via the address above **[CONFIRM THAT THE MAILBOX IS MONITORED]**.
 
 ---
 
@@ -25,7 +29,7 @@ Constancia helps a person who is paid by several clients keep a record of those 
 
 ## 2. Who is who
 
-- **Worker**: the person who gets paid and records payments. She owns her history.
+- **Worker**: the person who gets paid and records payments. She controls which summaries she shares; both parties have rights in their own personal data.
 - **Witness**: the person who paid and confirms the payments.
 - **Verifier**: the person who opens a shared summary, like a landlord. Verifiers don't have an
   account.
@@ -39,22 +43,25 @@ One account can be a worker in one place and a witness in another.
 | Your email | You | To send you a sign-in code. To tell you about your account. |
 | Your name (as you want it shown) | You | So the other person knows who you are. |
 | Language and time zone | You | To show the app in your language and with the right dates. |
-| The name the worker uses for a witness (for example "Mrs. Patricia") | The worker types it; the witness accepts it | To show who confirmed. |
-| Payments: amount, currency, date, method (cash, Nequi or Daviplata, transfer, other) and a short note | The worker or the witness | This is the record itself. |
+| The witness's chosen or approved display name (for example "Mrs. Patricia") | The witness, after authorization **[requires spec 001 amendment]** | To show who confirmed. |
+| Payments: amount, currency, date and method (cash, digital wallet, transfer or other); no free-text note | The worker or the witness | This is the record itself. |
 | Confirmations: who confirmed, or said "doesn't match", and when | The witness or the worker | This is what makes a payment "confirmed by both parties". |
 | Shared summaries (certificates): months, number of confirmed payments, totals, witness names and the date each witness joined | Made by the app when the worker asks | So a verifier can check it. |
 | Reference letters written with AI | Made by the app when the worker asks | So the worker can attach a letter. |
 | Your consent: what you accepted and when | Made by the app | We must be able to prove you agreed. |
 | Technical data: sign-in sessions, browser type, IP address, page requests | Your phone sends it | To keep your account safe and the service working. |
 
-**What we never ask for:** your ID number (cédula), phone number, address, bank details, photos,
-health information, or anything about the people you care for.
+**We do not request in payment records:** your ID number (cédula), phone number, address, bank
+details, health information or information about people you care for. If optional screenshot
+reading is enabled, the image may incidentally contain another person's details (see below).
 
-**Please don't write** health details, full names or ID numbers in notes.
+There is no free-text payment note or rejection reason in the approved pilot design.
 
 **Screenshots (if this feature is on):** if you upload a screenshot of a payment, we send it to an
 AI service to read the amount, date and method. We **do not keep** the image. It may show the
-payer's name or phone, so crop those out if you can.
+payer's name or phone, so crop those out before uploading. Do not upload a third person's
+identifying details without an appropriate basis. This optional feature must remain off for
+the real pilot until that risk is resolved.
 
 ## 4. Who can see what
 
@@ -78,8 +85,15 @@ payer's name or phone, so crop those out if you can.
 4. **Only during the pilot, and only if you agree separately:** to measure how the app is used
    (for example, how long confirming takes) and to talk with you about your experience.
 
+If you agree to research measurements, an event can record which payment version you opened and
+when. It is linkable to your account. You can withdraw this **optional** permission by writing to
+our data contact without deleting your account; future measurement stops and your research events
+are erased **[IMPLEMENTATION TO VERIFY BEFORE PILOT]**. Video, voice and article use require a
+different, optional authorization. Refusing either optional use does not stop you using the app.
+
 We **do not** sell your data. We **do not** use it for ads. We **do not** give you a credit
-score. We **do not** send your data to DIAN, UGPP, banks or landlords on our own.
+score. We **do not** routinely send your data to DIAN, UGPP, banks or landlords on our own;
+section 7 explains legally required disclosure, and section 4 explains links you choose to share.
 
 ## 6. Where your data is stored
 
@@ -88,8 +102,9 @@ Your data is stored and processed by **Amazon Web Services (AWS)** in the **Unit
 sign-in emails and the AI service (Amazon Bedrock). AWS says it does not keep the text or images
 we send to the AI service and does not use them to train its models.
 
-The Colombian data protection authority (SIC) lists the United States as a country with an
-adequate level of data protection. You also authorize this when you sign up.
+Before launch we must check the applicable international-processing arrangements with AWS and
+explain this use at sign-up. Naming a country in the sign-up text does not by itself establish
+that all processor contracts and protections are in place.
 
 ## 7. When we may have to share data
 
@@ -106,14 +121,15 @@ what kind of relationship you have. We don't give legal or tax advice.
 | Data | How long |
 |---|---|
 | Your account and history | While you use Constancia |
-| Pilot accounts | We will ask you at the end of the hackathon judging (28 Feb 2027) if you want to continue. If you don't answer or say no, we delete your account as in section 10. [PROPOSAL, PABLO TO CONFIRM] |
-| Accounts with no sign-in for 24 months | We email you; if you don't sign in within 30 days, we delete the account. [PROPOSAL] |
+| Pilot accounts | At the pilot review on 28 Feb 2027 we will decide, with notice to users, whether to continue or close the service. **[SET AND IMPLEMENT A DEFINITE END-OF-PILOT RULE BEFORE PUBLICATION]** |
+| Accounts with no sign-in for 24 months | Proposed: email advance notice; delete after 30 more days. **[IMPLEMENTATION AND PURPOSE REVIEW REQUIRED]** |
 | Shared summaries | They stop working after 7, 30 or 90 days, or when the worker cancels them |
 | Sign-in codes | 10 minutes |
-| Invitations not accepted | Expire after 7 days; the name typed for the witness is deleted 30 days later |
+| Invitations not accepted | Expire after 7 days; the pilot should not store an invited person's identifying name without authorization **[SPEC 001 AMENDMENT REQUIRED]** |
 | Server logs | 14 days |
-| Proof of your consent and of deletion requests | Kept after deletion, without your email, to show we followed the law. [PERIOD TO BE SET WITH A LAWYER] |
-| Backups | Deleted data may stay in backups for up to [N] days, then disappears. [TO CONFIRM] |
+| Optional research events | Erase when research consent is withdrawn, the account is deleted, or at the 28 Feb 2027 pilot review **[VERIFY JOB]** |
+| Proof of your consent and of deletion requests | Retain only minimal proof for a justified, documented period with access restricted; it may remain linkable. **[PERIOD AND FIELDS TO SET]** |
+| Backups | Deleted data may remain until backup rotation; **[MEASURE ACTUAL PERIOD BEFORE PUBLICATION]** |
 
 ## 9. Your rights
 
@@ -127,7 +143,9 @@ Under Colombian law (Ley 1581 de 2012) you can:
 - **Complain** to the Superintendencia de Industria y Comercio (SIC), after you have first asked
   us (Ley 1581, art. 16).
 
-**How:** use "Delete my account" in your profile, or write to **pnicolasmarin2007@gmail.com**. It is free.
+**How:** write to **pnicolasmarin2007@gmail.com**; the proposed “Delete my account” profile action
+is an additional route only after it is built and tested. Rights requests are free. We may need
+to verify that you are the person concerned before disclosing or deleting account data.
 
 **How long we take:** questions, up to 10 business days. Requests to correct or delete, up to 15
 business days. If we need more time, we tell you why, and we never take more than 5 (questions) or
@@ -135,27 +153,36 @@ business days. If we need more time, we tell you why, and we never take more tha
 
 ## 10. What happens when you delete your account
 
-**We delete:** your email, your sign-in, your name, your notes and comments, your summaries
-(they will show "withdrawn" to anyone who opens them), and your AI letters.
+**The proposed account-deletion design removes:** your email, sign-in, name, summaries and AI
+letters. There are no payment notes or comments in the approved pilot design. Shared links to
+affected summaries will no longer show their contents, but a paper copy cannot be recalled.
+**[DO NOT PUBLISH THIS AS A WORKING FEATURE UNTIL IMPLEMENTED AND TESTED.]**
 
-**What stays, and why:** a payment is shared by two people. The other person keeps a record of the
-payments you both took part in: amount, date and status, **without your name**. It stays only while
-they still use Constancia. When neither of you has an account, we delete it completely.
+**Proposed retained data — unresolved:** a payment is about two people. The current design would
+keep the amount, date and confirmation status in the other person's account, without your display
+name, while that person uses Constancia. They may still know it was you. This is **not anonymous**;
+you can ask us to review or erase that linkable data at our contact address. We will explain any
+specific legal or contractual reason for refusing a request; a sentence in the Terms alone is not
+a guarantee that we may retain it. **[RESOLVE BEFORE LIVE USE; SEE `legal-opinion.md` Q4.]**
 
 **Paper copies** of a summary that you already gave to someone can't be recalled by us.
 
-If you are a **witness** and you delete your account: the worker keeps the payments you confirmed,
-shown as "Former witness", without your name. Any summary that showed your name stops working.
+If you are a **witness**, the current design would show earlier confirmations as “Former witness”
+to the worker, and summaries that named you would stop showing data. You may still be identifiable
+from the shared history. **[SUBJECT TO THE SAME UNRESOLVED ERASURE REVIEW.]**
 
 ## 11. Children
 
 Constancia is for people 18 or older.
+Do not invite a child or include a child's personal information. Contact us if you think such
+information was added so we can assess and remove it promptly.
 
 ## 12. Security
 
 - Sign-in with a one-time code, no passwords.
 - Each person only sees their own data. This is enforced in the database itself.
-- Payments cannot be edited or deleted quietly: every change is a new version both people see.
+- A correction creates a new version both people can see; account-deletion rights may require
+  restricted deletion of the older record rather than indefinite retention.
 - Summary links are long random codes that we store only in scrambled form (hashed).
 
 No system is perfect. If we learn of a security problem that affects your data, we will tell you

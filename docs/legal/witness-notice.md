@@ -1,21 +1,21 @@
 # Witness invitation notice (English and es-CO)
 
-> **DRAFT. Not reviewed by a lawyer.** Colombian labor counsel must review both versions before the December 14 pilot. This is proposed copy, not a change to the approved spec.
+> **DRAFT. AI-assisted; not reviewed by a lawyer.** Proposed copy only. Do not substitute it for approved spec 001 AC-8 without an amendment. The December 14, 2026 real-data pilot is conditional on the gates in `legal-opinion.md`.
 
 ## Placement
 
-On the invitation acceptance page (`docs/specs/001-accounts-and-link.md`, AC-8), after the witness signs in with a verified email and before the “Accept and continue” button. Show the display name exactly as it will appear on shared summaries. Link the privacy notice beside the accept action. Acceptance records the notice version and server time (AC-8, AC-20). The approved AC-8 quotes longer English text verbatim; implementation needs a spec amendment before substituting this shorter copy.
+On the invitation acceptance page (`docs/specs/001-accounts-and-link.md`, AC-8), before the “Accept and continue” button. The invited adult should select or approve the display name after a privacy explanation; do not store a worker-entered identifying label before that person's authorization. Show the exact label that may appear on shared summaries and obtain a distinct, affirmative choice for that disclosure. Link the full privacy policy. Store the exact notice version, selected name, choice and server time. Email collection needs an earlier notice/authorization step; see `legal-opinion.md` question 3. The approved AC-8 mandates different copy and must be amended before implementation.
 
-## English (75 words)
+## English (proposed source copy)
 
-> {worker} asks you to confirm payments she records. Check each amount and date before you confirm or say it does not match. Confirming does not itself sign a contract. It creates a record of payments she can share with others, showing “{display name}”; it could be evidence about work she does for you. Past confirmations stay in her record if you leave or delete your account. You can leave at any time. Unsure about obligations? Ask a professional.
+> {worker} asks you to confirm payments she records. Check each amount and date before you respond. Confirming does not itself create or rule out an employment relationship. It creates a record that you paid her; she can share a summary, showing “{display name}”, with people she chooses. The record could be used as evidence about work. Leaving the link stops future confirmations; earlier ones may remain in the shared history, subject to your data rights. This app does not settle your labor or social-security duties. If unsure, seek advice before accepting.
 
 Actions (outside notice): **Accept and continue** · **Read the privacy notice**
 
-## Español (es-CO; 78 words)
+## Español (es-CO; proposed pilot copy)
 
-> {worker} te invita a confirmar los pagos que registra. Revisa el valor y la fecha de cada pago antes de confirmarlo o indicar que no coincide. Confirmar no equivale por sí solo a firmar un contrato. Crea un registro de pagos que ella puede compartir con otras personas, con el nombre “{display name}”; podría servir como prueba del trabajo que hace para ti. Tus confirmaciones anteriores permanecen en su historial aunque salgas o elimines tu cuenta. Puedes salir cuando quieras. ¿Tienes dudas sobre tus obligaciones? Consulta a un profesional.
+> {worker} te invita a confirmar los pagos que registra. Revisa el valor y la fecha antes de responder. Confirmar no crea ni descarta por sí solo una relación laboral. Deja un registro de lo que pagaste; ella puede compartir un resumen, con el nombre “{display name}”, con quien elija. El registro podría servir como prueba del trabajo. Si sales del vínculo, no confirmas pagos nuevos; los anteriores podrían permanecer en el historial compartido, sin perjuicio de tus derechos sobre tus datos. La aplicación no determina tus obligaciones laborales ni de seguridad social. Si tienes dudas, consulta antes de aceptar.
 
 Actions (outside notice): **Aceptar y continuar** · **Leer el aviso de privacidad**
 
-The notice is a disclosure, not a determination of anyone's legal relationship. Labor-law implications require counsel's review (Código Sustantivo del Trabajo, arts. 23–24; source: `docs/legal/risks.md` §6).
+The notice is a disclosure, not a determination of the relationship. It must be offered in es-CO to pilot participants and cannot substitute for labor compliance. See `legal-opinion.md` questions 1–4 (CST arts. 22–24; Ley 2466 de 2025 art. 33; Ley 1581 de 2012 arts. 8–9).

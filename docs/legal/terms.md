@@ -1,12 +1,13 @@
 # Constancia terms of use
 
 > **DRAFT. Not reviewed by a lawyer.** Plain-English source text. Before the pilot it needs: the
-> working contact mailbox, a full Spanish (es-CO) translation (the version pilot users
-> read), and review by a Colombian lawyer (consumer, labor and data protection). Reasons behind
-> each clause: `docs/legal/risks.md`.
+> monitored contact mailbox, a full Spanish (es-CO) translation (the version pilot users
+> read), and review through free official help if paid counsel is unavailable. Do not use this
+> draft with real users until the unresolved retention basis and implementation gates in
+> `docs/legal/legal-opinion.md` are addressed. Reasons behind each clause: `docs/legal/risks.md`.
 
 - Version: 0.1 (draft) · Effective from: [DATE]
-- Operator: **Pablo Nicolás Marín** (individual) · Contact: **pnicolasmarin2007@gmail.com** (mailbox pending)
+- Operator: **Pablo Nicolás Marín** (individual) · Contact: **pnicolasmarin2007@gmail.com** (confirm monitored before publication)
 
 ---
 
@@ -51,14 +52,14 @@ date**. That is all.
 It does **not** mean:
 - that we checked anyone's identity;
 - that we checked the money moved, or where it came from;
-- that anyone is an employer or an employee;
-- that the summary is valid before any authority, bank or court.
+- what kind of legal relationship the parties have or what obligations they owe;
+- that any authority, bank or court must accept the summary or reach a particular conclusion.
 
-**For witnesses, please read this:** confirming is not signing a contract. It does create a
-record that you paid this person on those dates, and that record could be used as evidence about
-the work she does for you, for example in a dispute. Constancia does not decide what kind of
-relationship you have. If you have doubts about your obligations when you pay someone for regular
-work, ask a professional. We don't give legal or tax advice.
+**For witnesses, please read this before accepting:** confirming does not itself create or rule
+out an employment relationship. It creates a record that you paid this person on those dates;
+it may be used as evidence about work, including in a dispute. Your duties, if any, depend on
+the actual arrangement, not this app's labels. If unsure about labor or social-security duties,
+seek advice before confirming. We don't give legal or tax advice.
 
 ## 5. Your promises
 
@@ -79,13 +80,17 @@ these rules.
 
 - A recorded payment is never edited. A correction creates a **new version** that both people must
   confirm again. Old versions stay visible to both, marked "replaced", and never count.
-- **Confirmations are lasting statements.** When you confirm a payment, it becomes part of the
-  worker's history, and the worker can use it in summaries. If you leave or delete your account,
-  your past confirmations stay, **without your name** (shown as "Former witness"). Any summary
-  that showed your name stops working.
-- If the worker deletes her account, the witness keeps a record of the payments they both took
-  part in, **without the worker's name**, only while the witness still uses Constancia.
-- Details: privacy notice, section 10.
+- A confirmation records what your account stated about a payment. Leaving a link ends future
+  confirmations, but does not automatically erase earlier ones. Past versions and confirmations
+  could have evidentiary value; a correction is marked as a new version.
+- **Proposed deletion design, not yet resolved:** when either account closes, the other person's
+  history would retain amount, date and status without the closed account's display name, while
+  the other account remains. The other person may still know who it was. We do not claim this is
+  anonymous or that accepting these Terms alone creates a legal duty to retain it. You may request
+  review, correction or erasure at the privacy contact. We will explain any specific reason for
+  retaining linkable data and respond within the applicable legal deadline.
+- A shared summary naming a deleted account would stop showing its contents; paper copies already
+  given to others cannot be recalled. See privacy notice, sections 9–10.
 
 ## 7. Shared summaries (certificates)
 
@@ -124,7 +129,8 @@ days before, so you can save what you need. [PROPOSAL]
 ## 11. Your data
 
 How we use your data, where it is stored (Amazon Web Services, United States) and your rights
-are in the **privacy notice**. You can delete your account from your profile at any time.
+are in the **privacy notice**. Write to the privacy contact to request deletion or object to
+retention. The proposed profile action must not be advertised as available until implemented.
 
 ## 12. Changes
 
@@ -143,9 +149,9 @@ operator is established.] Questions: **pnicolasmarin2007@gmail.com**.
 - Section 4 "For witnesses" must also appear, shorter, on the invitation screen
   (`risks.md` §4.1). Spec 001 AC-8's current text "This is not a contract." is not enough on its
   own.
-- Section 6 is the "contractual duty to remain" relied on by the deletion design (Decreto 1377 de
-  2013 art. 9). Witnesses must accept it **before** their first confirmation: on the invitation
-  screen, not buried here. [ASK A LAWYER] whether it holds.
+- Section 6 discloses the proposed shared record but expressly does not assert that its wording
+  establishes the "contractual duty to remain" exception in Decreto 1377 de 2013 art. 9. The
+  retention and objection design must be resolved before real data is collected.
 - Section 5 crime references: Código Penal (Ley 599 de 2000) arts. 246 and 289. Keep the wording
   general ("may be a crime"); we are not qualifying anyone's conduct.
 - Never use in this text or its translation: verified income, official, employer, salary,
