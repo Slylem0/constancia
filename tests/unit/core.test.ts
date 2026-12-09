@@ -54,6 +54,30 @@ test('001 AC-1: the fallback follows the backend’s advertised authentication m
     .mockResolvedValueOnce({ data: { magicLink: true }, error: null })
     .mockResolvedValueOnce({ data: { magicLink: false }, error: null })
   const api = createApi({ auth: { getMethods } } as unknown as Parameters<typeof createApi>[0])
-  await expect(api.supportsMagicLink()).resolves.toBe(true)
-  await expect(api.supportsMagicLink()).resolves.toBe(false)
+  await expect(api.signInMethods()).resolves.toMatchObject({ magicLink: true })
+  await expect(api.signInMethods()).resolves.toMatchObject({ magicLink: false })
+})
+
+test('001 AC-21: Google is available only when advertised by Amplify', async () => {
+  const getMethods = vi.fn()
+    .mockResolvedValueOnce({ data: { social: [{ id: 'google', name: 'Google' }] }, error: null })
+    .mockResolvedValueOnce({ data: { social: [{ id: 'github', name: 'GitHub' }] }, error: null })
+    .mockResolvedValueOnce({ data: null, error: { message: 'Unavailable' } })
+  const api = createApi({ auth: { getMethods } } as unknown as Parameters<typeof createApi>[0])
+  await expect(api.signInMethods()).resolves.toMatchObject({ google: true })
+  await expect(api.signInMethods()).resolves.toMatchObject({ google: false })
+  await expect(api.signInMethods()).resolves.toMatchObject({ google: false })
+})
+
+test('001 AC-22/23: delegates identity to Amplify and passes the complete callback', async () => {
+  const callbackURL = 'https://app.example.test/join#i=invitation'
+  const user = { id: 'existing-user', emailVerified: true }
+  const social = vi.fn().mockResolvedValue({ data: { url: 'https://accounts.google.com/mock' }, error: null })
+  const getSession = vi.fn().mockResolvedValue({ data: { session: { user } }, error: null })
+  const api = createApi({ auth: { signIn: { social }, getSession } } as unknown as Parameters<typeof createApi>[0])
+  await expect(api.signInWithGoogle(callbackURL)).resolves.toBe('https://accounts.google.com/mock')
+  expect(social).toHaveBeenCalledWith({ provider: 'google', callbackURL })
+  await expect(api.session()).resolves.toBe(user)
+  social.mockResolvedValueOnce({ data: { url: null }, error: null })
+  await expect(api.signInWithGoogle(callbackURL)).rejects.toThrow('requestFailed')
 })

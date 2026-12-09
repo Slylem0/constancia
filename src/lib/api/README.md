@@ -46,3 +46,12 @@ Amplify is configured to issue six-digit codes with a ten-minute expiry and to e
 The sign-up and invitation screens currently show draft notice version `0.1-draft`.
 Set `CONSTANCIA_OPERATOR_NAME` once the controller is named and publish the reviewed
 bilingual notice before pilot use.
+
+Google appears when Amplify advertises `google` in `/auth/methods`.
+The Google OAuth client ID lives in `env.production.backend.auth` in `amplify.jsonc`; the secret is
+Amplify resolves `GOOGLE_CLIENT_SECRET` from the deployment
+environment's BACKEND secret store. Amplify requires that secret to apply this auth
+configuration. Register the backend's `/auth/callback/google` URL as an
+authorized redirect URI in Google Cloud. In token mode, the SDK exchanges the OAuth
+result at the app root before continuing to the original route and fragment.
+The application uses the user ID Amplify returns for the verified account.

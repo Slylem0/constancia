@@ -1,14 +1,16 @@
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import type { Api, Profile } from '../lib/api'
 import { Button, Field, interpolate, Notice, PrivacyLink, ScreenTitle, type Messages, type Task } from './core-controls'
+import { isEmbeddedBrowser } from './google-browser'
 import { todayIn } from './payment-values'
 
-export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled }: {
+export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, googleEnabled }: {
   t: Messages; api: () => Api; afterSignIn: () => Promise<void>; run: Task; busy: boolean
-  entry: 'home' | 'invite' | 'payment'; magicEnabled: boolean
+  entry: 'home' | 'invite' | 'payment'; magicEnabled: boolean; googleEnabled: boolean
 }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -58,6 +60,15 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled }: 
       <Button secondary disabled={busy} onClick={() => setSent(false)}>{t.changeEmail}</Button>
     </form>}
     {magicSent && <Notice>{t.magicSent}</Notice>}
+    {googleEnabled && (isEmbeddedBrowser(navigator.userAgent)
+      ? <Notice>{t.googleBrowserNotice}</Notice>
+      : <Button secondary className="google-sign-in" disabled={busy} onClick={() => void run(async () => {
+        // Amplify restores the original URL, including the invitation or payment fragment.
+        window.location.assign(await api().signInWithGoogle(window.location.href))
+      })}>
+        <Image src="/google-g.png" alt="" width={20} height={20} unoptimized />
+        {t.continueWithGoogle}
+      </Button>)}
   </>
 }
 

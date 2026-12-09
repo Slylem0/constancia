@@ -97,9 +97,17 @@ export function createApi(client: ReturnType<typeof createClient>) {
       const result = unwrap(await client.auth.signIn.emailOtp({ email, otp: code }))
       if (!result.session) throw new Error('invalidCode')
     },
-    async supportsMagicLink() {
+    async signInMethods() {
       const { data } = await client.auth.getMethods()
-      return data?.magicLink === true
+      return {
+        magicLink: data?.magicLink === true,
+        google: data?.social?.some(provider => provider.id === 'google') === true,
+      }
+    },
+    async signInWithGoogle(callbackURL: string) {
+      const result = unwrap(await client.auth.signIn.social({ provider: 'google', callbackURL }))
+      if (!result?.url) throw new Error('requestFailed')
+      return result.url
     },
     async sendMagicLink(email: string, callbackURL: string) {
       unwrap(await client.auth.signIn.magicLink({ email, callbackURL }))

@@ -44,7 +44,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
   const [error, setError] = useState<MessageKey>()
   const [busy, setBusy] = useState(false)
   const [offline, setOffline] = useState(false)
-  const [magicEnabled, setMagicEnabled] = useState(false)
+  const [signInMethods, setSignInMethods] = useState({ magicLink: false, google: false })
   const [animate, setAnimate] = useState(false)
   const lock = useRef(false)
   const starting = useRef(false)
@@ -109,7 +109,6 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
     if (!user) {
       setProfile(undefined)
       setScreen('signIn')
-      void client.supportsMagicLink().then(setMagicEnabled).catch(() => setMagicEnabled(false))
       return
     }
     const next = await client.profile()
@@ -134,6 +133,15 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
     retry.current = () => restore(initial)
     void run(retry.current)
   }, [config, entry, restore, run])
+
+  useEffect(() => {
+    if (screen !== 'signIn' || !config.key || !config.url) return
+    let active = true
+    void getApi(locale).signInMethods()
+      .catch(() => ({ magicLink: false, google: false }))
+      .then(methods => { if (active) setSignInMethods(methods) })
+    return () => { active = false }
+  }, [config, getApi, locale, screen])
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -231,7 +239,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
           <button disabled={busy} aria-current={screen === 'profile' ? 'page' : undefined} onClick={() => navigate('profile')}>{t.profile}</button>
         </nav>}
         {screen === 'signIn' && <SignIn t={t} api={api} run={run} busy={busy} entry={entry}
-          magicEnabled={magicEnabled} afterSignIn={async () => {
+          magicEnabled={signInMethods.magicLink} googleEnabled={signInMethods.google} afterSignIn={async () => {
             retry.current = () => restore(locale)
             setScreen('unavailable')
             await restore(locale)

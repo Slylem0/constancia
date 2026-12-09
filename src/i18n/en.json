@@ -5,6 +5,8 @@
   "verifierTitle": "Verify a document",
   "verifierDescription": "Document verification will be available here.",
   "homeLink": "Back to Constancia",
+  "continueWithGoogle": "Continue with Google",
+  "googleBrowserNotice": "Open in Chrome/Safari to use Google",
   "signIn": "Sign in",
   "email": "Email address",
   "sendCode": "Send code",

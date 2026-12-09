@@ -10,9 +10,10 @@ const run = vi.fn()
 
 test('001 AC-1/5: invitation sign-in renders the email field without a password', () => {
   const markup = renderToStaticMarkup(createElement(SignIn, {
-    t, run, entry: 'invite', busy: false, magicEnabled: false, api: vi.fn(), afterSignIn: vi.fn(),
+    t, run, entry: 'invite', busy: false, magicEnabled: false, googleEnabled: false, api: vi.fn(), afterSignIn: vi.fn(),
   }))
   expect(markup).toContain(t.inviteSignIn)
+  expect(markup).not.toContain(t.continueWithGoogle)
   expect(markup).toContain('type="email"')
   expect(markup).not.toContain('type="password"')
 })

@@ -1,7 +1,33 @@
 {
   "name": "constancia",
   "env": {
-    "production": {},
+    "production": {
+      // Production adds Google sign-in. The local stack reads only the root auth block,
+      // so local development and tests run without the Google client secret.
+      "backend": {
+        "auth": {
+          "emailAndPassword": {
+            "enabled": false
+          },
+          "socialProviders": {
+            "google": {
+              // Public OAuth client ID (Google Cloud project cool-reality-342015, client "Constancia web").
+              "clientId": "92505010892-9ooiticgaugtrteniikjvkgip3droai1.apps.googleusercontent.com",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
+          },
+          "plugins": {
+            "emailOtp": {
+              "enabled": true,
+              "expiresIn": 600
+            },
+            "magicLink": {
+              "enabled": true
+            }
+          }
+        }
+      }
+    },
     "preview": {}
   },
   "deploy": {

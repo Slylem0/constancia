@@ -18,6 +18,9 @@ date: 2026-12-07
 > AC-17 to AC-20 (age, display-name validation, purge of unaccepted display names, notice
 > version). Nothing of this spec is built yet, so no code or test changes.
 
+>
+> Rev. 5 (amended per Pablo 2026-12-09): Google sign-in alongside the existing email-code flow.
+
 ## Problem
 A co-signature is only worth something if **another account**, different from the worker's,
 confirms it. If she could open the link and confirm her own payments, the certificate would be
@@ -34,7 +37,7 @@ with the worker.
 
 ## Scope
 - Includes:
-  - passwordless sign-up and sign-in: 6-digit email code (primary) and magic link (fallback);
+  - passwordless sign-up and sign-in: 6-digit email code, Google when configured, and the existing magic link fallback;
   - data-processing authorization (Ley 1581 de 2012) and an 18+ declaration at sign-up;
   - language choice (English or Spanish es-CO), saved per user;
   - single-use invitation link;
@@ -75,8 +78,8 @@ with the worker.
   apellidos, teléfonos ni números de cédula."), and she gets a link with an unpredictable token
   (≥ 128 bits of entropy) that expires after 7 days, and a "Share on WhatsApp" button.
 - **AC-5:** Given a valid invitation link opened without a session, when the visitor tries to
-  accept it, then the system asks her to sign in with her email and code first, in the same tab,
-  and does not create the link until then.
+  accept it, then the system asks her to sign in first and does not create the link until
+  then. She can use the email code in the same tab or choose Google where AC-21 allows it.
 - **AC-6:** Given an invitation created by worker T, when account T (or any account with the same
   email as T) tries to accept it, then the system rejects it with "You can't be your own witness"
   and does not create the link.
@@ -139,6 +142,19 @@ with the worker.
   `2026-12-07`), when a user accepts AC-3 or AC-8, then the stored record holds the account id,
   the consent type (`signup` or `witness_link`), the notice version shown and server time. If the
   notice version changes, existing records are not modified.
+- **AC-21 (rev. 5):** When Amplify advertises Google as configured, the worker sign-in,
+  `/join` and `/confirm` show an accessible “Continue with Google” button (es-CO:
+  “Continuar con Google”) with the official Google logo. Without Google configuration, the
+  button is hidden. The 6-digit email code stays available.
+- **AC-22 (rev. 5):** When a verified Google email matches a verified email-code account,
+  Amplify Auth returns the same user ID, preserving the account's profile and history.
+- **AC-23 (rev. 5):** After Google sign-in, the visitor returns to the original entry and
+  retains the invitation or payment fragment. New accounts still complete AC-3 and AC-17.
+  Invitation visitors still review and explicitly accept the AC-8 notice.
+- **AC-24 (rev. 5):** In detected embedded browsers such as WhatsApp, configured Google
+  sign-in is replaced with “Open in Chrome/Safari to use Google” (localized in es-CO) and
+  the same-tab email code stays available.
+
 ## Design and technical notes
 - Platform: ADR-001 and ADR-002 (both accepted). Passwordless auth in `production`: `emailOtp`
   (6 digits, 10 min) primary and `magicLink` fallback. The code keeps the session in WhatsApp's
@@ -147,6 +163,10 @@ with the worker.
   per day per account; Spanish templates available or via the `X-AmplifyGen3-Locale` header). The
   first code sign-in verifies the email. Invitations are **not** app emails: the worker shares the
   link on WhatsApp, so they don't use that quota.
+- Google sign-in uses Amplify's managed OAuth and verified-email account linking, with the
+  Google secret resolved by Amplify. This gives pilot users a second sign-in path, uses the
+  existing backend within the Basic plan, keeps consent steps visible in the demo, and
+  preserves the two independent accounts behind a co-confirmed record.
 - Invitation link format: `/join#i=<token>` (static page; `docs/architecture.md` §5.1).
 - One account can be a worker in one link and a witness in another. The role depends on the link,
   not the account.

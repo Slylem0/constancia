@@ -5,6 +5,8 @@
   "verifierTitle": "Verifica un documento",
   "verifierDescription": "Aquí podrás verificar un documento.",
   "homeLink": "Volver a Constancia",
+  "continueWithGoogle": "Continuar con Google",
+  "googleBrowserNotice": "Abre el enlace en Chrome o Safari para usar Google",
   "signIn": "Inicia sesión",
   "email": "Correo electrónico",
   "sendCode": "Enviar código",

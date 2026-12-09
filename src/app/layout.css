@@ -265,3 +265,27 @@ p {
   .site-header, .core-nav, .core-footer, .core > .notice, .core > h2, .core > p, .no-print { display: none !important; }
   .sheet.core { padding: 0; max-width: none; box-shadow: none; border: 0; }
 }
+
+@font-face {
+  font-family: "Google Sans";
+  src: url("/google-sans-medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+.action.secondary.google-sign-in {
+  margin-block-start: var(--space-4);
+  justify-content: flex-start;
+  gap: 10px;
+  padding-inline: 12px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px/20px "Google Sans", Arial, sans-serif;
+}
+
+.action.secondary.google-sign-in:hover:not(:disabled) {
+  background: #f8f9fa;
+}

@@ -20,12 +20,14 @@ async function mock(page: Page, options: {
   signedIn?: typeof worker
   newProfile?: boolean
   magicLink?: boolean
+  googleUser?: typeof worker
   locale?: string
   rpcError?: Record<string, string>
   receipt?: typeof payment
   links?: (Omit<typeof link, 'witness_id' | 'accepted_at'> & { witness_id: string | null; accepted_at: string | null })[]
 } = {}) {
   let user = options.signedIn
+  let googleCallback: string | undefined
   let hasProfile = !options.newProfile
   let locale = options.locale ?? 'en'
   const writes: { name: string; body: Record<string, unknown> }[] = []
@@ -41,11 +43,44 @@ async function mock(page: Page, options: {
     const url = new URL(request.url())
     const name = url.pathname.split('/').at(-1)!
     const body = request.postDataJSON() as Record<string, unknown> | null
-    const reply = (json: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(json) })
+    const origin = request.headers().origin
+    const cors = origin ? {
+      'access-control-allow-origin': origin,
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-expose-headers': 'X-AmplifyGen3-Set-Session',
+    } : undefined
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    const reply = (json: unknown, status = 200, headers?: Record<string, string>) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(json), headers: { ...cors, ...headers } })
     const error = options.rpcError?.[name]
     if (error) return reply({ message: error }, 400)
     switch (name) {
-      case 'methods': return reply({ magicLink: options.magicLink === true, emailOtp: true })
+      case 'methods': return reply({
+        magicLink: options.magicLink === true, emailOtp: true,
+        social: options.googleUser ? [{ id: 'google', name: 'Google' }] : [],
+      })
+      case 'social': {
+        expect(body?.provider).toBe('google')
+        const callback = new URL(String(body?.callbackURL))
+        googleCallback = callback.href
+        return reply({ url: new URL('/auth/mock-google', url).href }, 200, body?.amplifygen3Resume ? {
+          'X-AmplifyGen3-Set-Session': JSON.stringify(['amplifygen3.state=mock-state; Path=/; HttpOnly']),
+        } : undefined)
+      }
+      case 'mock-google': {
+        const callback = new URL(googleCallback!)
+        if (callback.origin !== url.origin) callback.searchParams.set('amplifygen3_resume', 'mock-handle')
+        else user = options.googleUser
+        return route.fulfill({ status: 302, headers: { location: callback.href } })
+      }
+      case 'resume':
+        expect(body?.handle).toBe('mock-handle')
+        expect(request.headers()['x-amplifygen3-session']).toContain('amplifygen3.state=mock-state')
+        user = options.googleUser
+        return reply({ redirectTo: googleCallback }, 200, {
+          'X-AmplifyGen3-Set-Session': JSON.stringify(['amplifygen3.session_token=mock-session; Path=/; HttpOnly']),
+        })
       case 'get-session': return reply(session())
       case 'token': {
         if (!user) return reply(null, 401)
@@ -354,4 +389,104 @@ test('001 AC-1: the configured email link is an alternative to the OTP', async (
     callbackURL: new URL(`/join#i=${token}`, page.url()).href,
   })
   await expect(page.getByText('Check your email for the sign-in link. It may open in another browser.')).toBeVisible()
+})
+
+for (const [path, heading] of [
+  ['/', 'My payments'],
+  [`/join#i=${token}`, 'Marisol asks you to confirm the payments you make to her.'],
+  ['/confirm#p=payment', 'Review payment'],
+] as const) {
+  test(`001 AC-21/23: Google returns to ${path}`, async ({ page }, info) => {
+    const writes = await mock(page, { googleUser: path === '/' ? worker : witness })
+    await page.goto(path)
+    const google = page.getByRole('button', { name: 'Continue with Google' })
+    await expect(google).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send code', exact: true })).toBeVisible()
+    await screenshot(page, 'google-' + (path.split('#')[0].slice(1) || 'worker'), info.project.name)
+    await google.click()
+    await expect(page).toHaveURL(url => url.pathname + url.hash === path)
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+    expect(writes).toEqual([])
+  })
+}
+
+test('001 AC-21: Google stays hidden when disabled and translates when enabled', async ({ page }) => {
+  await mock(page, { magicLink: true })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Email me a sign-in link' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0)
+  await mock(page, { googleUser: worker })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Español' }).click()
+  await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
+})
+
+test('001 AC-22: Google resumes the same verified worker profile as email code', async ({ page }) => {
+  const writes = await mock(page, { googleUser: worker })
+  await page.goto('/')
+  await page.getByLabel('Email address').fill(worker.email)
+  await page.getByRole('button', { name: 'Send code', exact: true }).click()
+  await page.getByLabel('6-digit code').fill('123456')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByText('Declared', { exact: true })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  const googlePayments = page.waitForRequest(request =>
+    new URL(request.url()).pathname === '/rest/payment')
+  await page.getByRole('button', { name: 'Continue with Google' }).click()
+  await expect(page.getByText('Declared', { exact: true })).toBeVisible()
+  expect(new URL((await googlePayments).url()).searchParams.get('link.worker_id')).toBe('eq.worker')
+  expect(writes.filter(({ name }) => name === 'create_profile')).toEqual([])
+})
+
+test('001 AC-23: Google still requires profile consent and explicit invitation acceptance', async ({ page }) => {
+  const writes = await mock(page, { googleUser: witness, newProfile: true })
+  await page.goto(`/join#i=${token}`)
+  await page.getByRole('button', { name: 'Continue with Google' }).click()
+  await page.getByLabel('Your name').fill('Patricia')
+  const choices = page.getByRole('checkbox')
+  await expect(choices).toHaveCount(2)
+  await expect(choices.first()).not.toBeChecked()
+  await expect(choices.last()).not.toBeChecked()
+  await choices.last().check()
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'You need to authorize data processing to continue.' })).toBeVisible()
+  expect(writes).toEqual([])
+  await choices.first().check()
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to her.' })).toBeVisible()
+  expect(writes.map(({ name }) => name)).toEqual(['create_profile'])
+  await page.getByRole('button', { name: 'Accept and continue' }).click()
+  await expect(page.getByText('Invitation accepted.')).toBeVisible()
+  expect(writes.map(({ name }) => name)).toEqual(['create_profile', 'accept_invitation'])
+  expect(writes[0].body.notice_version).toBe(writes[1].body.notice_version)
+})
+
+test('001 AC-24: WhatsApp shows browser guidance and keeps same-tab email code', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 WhatsApp/2.26.1' })
+  })
+  await mock(page, { googleUser: witness })
+  await page.goto(`/join#i=${token}`)
+  await expect(page.getByText('Open in Chrome/Safari to use Google')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0)
+  await screenshot(page, 'google-whatsapp', info.project.name)
+  await page.getByLabel('Email address').fill(witness.email)
+  await page.getByRole('button', { name: 'Send code', exact: true }).click()
+  await page.getByLabel('6-digit code').fill('123456')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Accept and continue' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/join#i=${token}$`))
+})
+
+test('001 AC-23: cross-origin callback resumes OAuth at home and restores the invitation fragment', async ({ page, baseURL }) => {
+  await mock(page, { googleUser: witness })
+  const target = new URL(`/join#i=${token}`, baseURL)
+  target.hostname = target.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
+  await page.goto(target.href)
+  const resume = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/token-mode/resume')
+  await page.getByRole('button', { name: 'Continue with Google' }).click()
+  await resume
+  await expect(page).toHaveURL(target.href)
+  await expect(page.getByRole('button', { name: 'Accept and continue' })).toBeVisible()
 })
