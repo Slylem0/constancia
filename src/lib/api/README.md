@@ -48,7 +48,7 @@ Set `CONSTANCIA_OPERATOR_NAME` once the controller is named and publish the revi
 bilingual notice before pilot use.
 
 Google appears when Amplify advertises `google` in `/auth/methods`.
-The Google OAuth client ID lives in `env.production.backend.auth` in `amplify.jsonc`; the secret is
+The Google OAuth client ID lives in `env.production.backend.auth` in `amplify.jsonc`.
 Amplify resolves `GOOGLE_CLIENT_SECRET` from the deployment
 environment's BACKEND secret store. Amplify requires that secret to apply this auth
 configuration. Register the backend's `/auth/callback/google` URL as an
