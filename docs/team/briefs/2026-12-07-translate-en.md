@@ -8,14 +8,11 @@ artifact a judge or agent reads is in English. Rule: see "Language" in `AGENTS.m
 - `AGENTS.md` (the parts still in Spanish), `CLAUDE.md`, `README.md`
 - `.claude/agents/*.md` — keep the YAML frontmatter keys and `name:` values unchanged;
   translate `description:` and the body. These are agent prompts: preserve every rule exactly.
-- `docs/team/**` (playbook, autonomia, orquestador, roadmap, agenda, decisiones-pendientes,
-  roles/*, briefs/*) — rename Spanish file names to English kebab-case
-  (autonomia.md → autonomy.md, orquestador.md → orchestrator.md, decisiones-pendientes.md →
-  pending-decisions.md, agenda.md stays, roles/* stay, briefs keep their names) and **update every
-  reference** to renamed files across the repo (including `CLAUDE.md`'s `@` imports).
-- `docs/hackathon/requisitos.md` → `docs/hackathon/requirements.md`
-- `docs/decisions/*.md`, `docs/architecture.md`, `docs/specs/_template.md`,
-  `docs/superpowers/specs/*.md`, `content/bitacora.md` → `content/build-log.md`
+- `docs/team/**` (playbook, autonomy, orchestrator, roadmap, agenda, pending decisions, roles,
+  and briefs). Use English kebab-case filenames for the renamed team docs and update all
+  references, including the imports in `CLAUDE.md`. Keep the agenda, roles, and brief filenames.
+- `docs/hackathon/requirements.md`, `docs/decisions/*.md`, `docs/architecture.md`,
+  `docs/specs/_template.md`, `docs/superpowers/specs/*.md`, and `content/build-log.md`.
 
 ## Do NOT touch
 - `docs/product/prd.md` and `docs/specs/00*.md` (the PM is rewriting them in English now)
@@ -29,7 +26,7 @@ artifact a judge or agent reads is in English. Rule: see "Language" in `AGENTS.m
   URLs and citations exactly.
 - Spanish proper nouns that are product names stay (Constancia, Nequi, Daviplata).
 - Keep it concise; no added content except the ideation README.
-- After renaming, run: `grep -rn "autonomia.md\|orquestador.md\|decisiones-pendientes\|requisitos.md\|bitacora.md" --include=*.md .`
+- After renaming, run: `grep -rn "[a]utonomia.md\|[o]rquestador.md\|[d]ecisiones-pendientes\|[r]equisitos.md\|[b]itacora.md" --include=*.md .`
   — it must return nothing outside `docs/product/ideation/r*.md`.
 
 ## Deliver

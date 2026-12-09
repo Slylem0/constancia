@@ -1,49 +1,57 @@
-# Brief: diseno-base — Diseñador UX/UI (Claude)
+# Brief: diseno-base — UX/UI designer (Claude)
 
-## Objetivo
-Las bases de diseño de **Constancia**: identidad, principios, sistema visual (`DESIGN.md`) y los
-flujos clave, listas para que el equipo construya pantallas coherentes.
+## Goal
 
-## Contexto (léelo primero)
-- `AGENTS.md`, `docs/hackathon/requisitos.md`
-- La idea: sección "1. Constancia" de `docs/product/ideation/r1-pm.md`
-- La crítica que la corrige: "### 1. Constancia" en `docs/product/ideation/r3-codex.md`
-  (no prometer "ingreso verificado": es "pagos confirmados por ambas partes"; versiones inmutables).
-- Originalidad y diferenciadores: `docs/product/ideation/r2-originalidad-a.md` (sección Constancia)
-  y `r2-originalidad-c.md` (Unforged).
-- El PRD lo está escribiendo el PM en paralelo (`docs/product/prd.md`); si aparece, léelo.
+Lay the design foundations for **Constancia**. Define its identity, principles, visual
+system (`DESIGN.md`), and key flows so the team can build consistent screens.
 
-## Tres usuarios, tres pantallas que importan
-1. **La trabajadora** (Marisol, 41, Lima, móvil Android de gama media, datos limitados, no es
-   nativa digital): registra un pago en segundos; ve su historial; comparte su certificado.
-2. **La empleadora-testigo**: recibe un enlace, confirma o discute un pago con un toque, sin
-   crear cuenta complicada.
-3. **El verificador** (arrendador): escanea un QR, entiende en 5 segundos qué está verificado y
-   qué no. Esta pantalla es la estrella del video.
+## Read first
 
-## Principios que debes respetar
-- Confianza y dignidad: no es una app "para pobres" ni un banco frío. Es un documento que ella
-  posee y del que está orgullosa.
-- Honestidad visual: el diseño distingue claramente "confirmado por ambas partes" de
-  "declarado por una parte". Nada que parezca sello oficial del Estado ni de un banco.
-- Móvil primero, rápido en 3G, accesible (AA, textos grandes, lenguaje claro en español; i18n
-  preparado para portugués e inglés).
-- Identidad propia y memorable; evita el look de plantilla SaaS y de "app fintech genérica".
+- `AGENTS.md` and `docs/hackathon/requirements.md`
+- The idea in section "1. Constancia" of `docs/product/ideation/r1-pm.md`
+- The critique in "### 1. Constancia" of `docs/product/ideation/r3-codex.md`. Promise "payments
+  confirmed by both parties" and keep versions immutable. Avoid claiming "verified income."
+- Originality and differentiators in `docs/product/ideation/r2-originalidad-a.md` (Constancia
+  section) and `r2-originalidad-c.md` (Unforged).
+- The PM is writing the PRD in parallel (`docs/product/prd.md`). Read it when available.
 
-## Puedes usar
-Skills: `impeccable`, `frontend-design`, `logo-identity`. Prototipos HTML estáticos en
-`design/` si te ayudan a decidir.
+## Three users and their key screens
 
-## Puedes tocar
-`DESIGN.md`, `design/**`, `docs/product/flujos.md`. Nada más.
+1. **Worker.** Marisol, 41, lives in Lima, uses a midrange Android phone with limited data, and
+   has limited digital experience. She logs a payment in seconds, sees her history, and shares
+   her certificate.
+2. **Employer as witness.** Gets a link and confirms or disputes the payment with one tap,
+   without a complicated sign-up.
+3. **Verifier (landlord).** Scans a QR code and understands within five seconds what is
+   verified and what is not. This is the central screen in the video.
 
-## Qué entregar
-1. `DESIGN.md`: concepto de marca (nombre "Constancia" se mantiene salvo propuesta mejor
-   argumentada), voz y tono, tokens (color, tipografía, espaciado, radios, sombras), componentes
-   base (botón, campo, tarjeta de pago con sus estados, sello de verificación, certificado),
-   estados (vacío, carga, error, sin conexión).
-2. Logo/isotipo en SVG en `design/brand/`.
-3. `docs/product/flujos.md`: los 3 flujos en texto con cada pantalla, su contenido y estados.
-4. Un prototipo HTML estático de la **página del verificador** (verde y "alterado/no confirmado")
-   y del **certificado** en `design/prototipos/`.
-5. Bloque "Entrega" de AGENTS.md. Commitea tu trabajo en tu rama.
+## Design principles
+
+- Trust and dignity. Design a document the worker owns and is proud of. Avoid stigmatizing
+  design and impersonal bank styling.
+- Visual honesty. Distinguish "confirmed by both parties" from "reported by one party."
+  Avoid anything resembling an official government or bank seal.
+- Design for mobile first, with fast performance on 3G and AA accessibility. Use large text and
+  plain Spanish, with i18n ready for Portuguese and English.
+- Give the product a memorable identity. Avoid generic SaaS or fintech styling.
+
+## Tools you can use
+
+Skills `impeccable`, `frontend-design`, and `logo-identity`. Use static HTML prototypes in
+`design/` if they help you decide.
+
+## Files you may edit
+
+Only `DESIGN.md`, `design/**`, and `docs/product/flujos.md`.
+
+## Delivery
+
+1. `DESIGN.md` with the brand concept (keep "Constancia" unless you can justify a better
+   option), voice and tone, tokens (color, type, spacing, radii, shadows), base components
+   (button, field, payment card and its states, verification seal, certificate), and states
+   (empty, loading, error, offline).
+2. SVG wordmark or symbol in `design/brand/`.
+3. `docs/product/flujos.md` describing the three flows, each screen, its content, and states.
+4. A static HTML prototype of the **verifier page** (green and "altered/unconfirmed") and
+   **certificate** in `design/prototipos/`.
+5. The "Delivery" block from AGENTS.md. Commit your work on your branch.

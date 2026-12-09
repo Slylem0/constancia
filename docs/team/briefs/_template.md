@@ -1,33 +1,41 @@
-# Brief: <rama> — <rol>
+# Brief: <branch> — <role>
 
-<Si el agente es Codex: pega aquí el preámbulo de docs/team/roles/<rol>.md>
+<For Codex agents, paste the preamble from docs/team/roles/<role>.md here.>
 
-> Guarda cada brief lanzado como `docs/team/briefs/YYYY-MM-DD-<rama>.md`.
-> Un agente solo sabe lo que está escrito aquí y en AGENTS.md.
+> Save every dispatched brief as `docs/team/briefs/YYYY-MM-DD-<rama>.md`.
+> An agent knows only what is written here and in AGENTS.md.
 
-## Objetivo
-Una frase: qué tiene que existir cuando termines.
+## Goal
 
-## Contexto
-- Spec: `docs/specs/NNN-….md` (criterios AC-x a AC-y)
-- ADRs relevantes: …
-- Lo que ya existe y debes reutilizar: …
+In one sentence, say what must exist when the work is done.
 
-## Puedes tocar
+## Context
+
+- Spec — `docs/specs/NNN-….md` (criteria AC-x through AC-y)
+- Relevant ADRs — …
+- Existing work to reuse — …
+
+## Files you may edit
+
 - …
 
-## No toques
+## Files to leave alone
+
 - …
 
-## Interfaz a respetar
-Tipos, firmas, rutas o modelos de datos que otros agentes dan por hechos.
+## Interface to preserve
 
-## Cómo trabajar
-1. Por cada AC: test que falla → código mínimo → refactor.
-2. Corre `npm run check` antes de entregar.
+Types, signatures, routes, or data models other agents rely on.
 
-## Cómo verificar
-Comando(s) exactos y qué salida esperar.
+## Working method
 
-## Qué entregar
-El bloque "Entrega" de AGENTS.md.
+1. For each AC, go from a failing test → minimum code → refactor.
+2. Run `npm run check` before delivery.
+
+## Verification
+
+Give the exact commands and expected output.
+
+## Delivery
+
+Use the "Delivery" block in AGENTS.md.

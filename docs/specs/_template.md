@@ -1,31 +1,31 @@
 ---
 id: NNN
-titulo: <nombre corto>
-estado: borrador   # borrador | aprobada | implementada | descartada
-autor: product-manager
-fecha: YYYY-MM-DD
+title: <short name>
+status: draft   # draft | approved | implemented | rejected
+author: product-manager
+date: YYYY-MM-DD
 ---
 
-# <Título>
+# <Title>
 
-## Problema
-Qué le pasa a quién, y cómo lo sabemos.
+## Problem
+Who faces the problem, what happens, and how we know.
 
-## Usuario y momento de uso
-Quién lo usa, en qué situación, qué quiere conseguir.
+## User and context
+Who uses this, in what situation, and what they want to accomplish.
 
-## Alcance
-- Incluye: …
-- No incluye: …
+## Scope
+- In scope — …
+- Out of scope — …
 
-## Criterios de aceptación
-Cada uno verificable con un test. Formato Dado / Cuando / Entonces.
+## Acceptance criteria
+Each criterion must be verifiable with a test. Use Given / When / Then.
 
-- **AC-1** — Dado …, cuando …, entonces …
+- **AC-1** — Given …, when …, then …
 - **AC-2** — …
 
-## Notas de diseño y técnicas
-Pantallas afectadas, datos, servicios de AWS, ADRs relacionados.
+## Design and technical notes
+Affected screens, data, AWS services, and related ADRs.
 
-## Cómo se demuestra
-Qué se ve en el video y cómo lo prueba el jurado en la URL pública.
+## Demo
+What the video shows and how judges can test it at the public URL.

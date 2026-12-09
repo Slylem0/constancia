@@ -1,27 +1,26 @@
-# Brief: validación de Constancia en terreno — Investigador (Hermes)
+# Brief: Field validation for Constancia — Researcher (Hermes)
 
-La idea elegida es **Constancia** (lee en /home/pablo/Projects/amplify-hackthon:
-docs/product/ideation/r1-pm.md sección "1. Constancia", y r3-codex.md "### 1. Constancia").
-Historial de ingresos co-confirmado: la trabajadora informal registra cada pago, el empleador lo
-confirma, y a los meses tiene un certificado con QR que un arrendador puede comprobar.
+The selected idea is **Constancia**. In /home/pablo/Projects/amplify-hackthon, read section
+"1. Constancia" in docs/product/ideation/r1-pm.md and "### 1. Constancia" in r3-codex.md. The
+informal worker logs each payment and the employer confirms it. After a few months, the worker
+has a co-confirmed income history and a QR certificate that a landlord can check.
 
-Investiga con fuentes (URL por afirmación) y escribe en tu worktree
-`docs/product/research/2026-12-07-validacion-constancia.md`:
+Research each claim with a source URL. Write `docs/product/research/2026-12-07-validacion-constancia.md`
+in your worktree.
 
-1. **Qué piden de verdad los arrendadores** a un inquilino en Lima, Santiago, Bogotá y Ciudad de
-   México (boletas, aval, garante, Dicom/Infocorp, depósitos). ¿Qué hace hoy quien no tiene
-   boletas? ¿Aceptan cartas de referencia del empleador?
-2. **Prestamistas y microfinancieras** (ej. Mibanco, Bancamía, Compartamos, fintechs): ¿qué
-   evidencia de ingresos aceptan a informales? ¿Usan referencias de terceros?
-3. **Competencia** incluyendo Brasil y portugués (comprovante de renda informal, autônomo,
-   diarista), y apps de registro de pagos a trabajadoras del hogar (Symplifica, eSocial
-   Doméstico, etc.). ¿Hay algo donde el trabajador sea dueño del historial?
-4. **Riesgos legales y de confianza**: ¿confirmar pagos expone al empleador a obligaciones
-   laborales/tributarias? Protección de datos (Perú Ley 29733, Chile, Colombia). Cómo
-   mitigarlo en el diseño.
-5. **Notificaciones de pago firmadas**: ¿los correos de Yape, Plin, Nequi, Pix o Mercado Pago
-   vienen firmados con DKIM? (podría subir el nivel de verificación de un pago).
-6. **Testimonios reales** del dolor (foros, Reddit, noticias): 3–5 enlaces.
+1. **What landlords actually require** in Lima, Santiago, Bogotá, and Mexico City (pay stubs,
+   guarantors, Dicom/Infocorp checks, deposits). What do people without pay stubs do today?
+   Do landlords take employer reference letters?
+2. **Lenders and microfinance institutions** (e.g., Mibanco, Bancamía, Compartamos, and fintechs).
+   What evidence of income do they accept from informal workers? Do they use third-party references?
+3. **Competition.** Include Brazil and Portuguese search terms (comprovante de renda informal,
+   autônomo, diarista), plus apps for recording payments to domestic workers (Symplifica,
+   eSocial Doméstico, etc.). Does any product give workers ownership of the history?
+4. **Legal and trust risks.** Does confirming payments expose employers to labor or tax
+   obligations? Review data protection (Peru Law 29733, Chile, Colombia) and design mitigations.
+5. **Signed payment notifications.** Do Yape, Plin, Nequi, Pix, or Mercado Pago sign their emails
+   with DKIM? That could raise the level of verification for a payment.
+6. **Real accounts of the problem.** Provide 3–5 links from forums, Reddit, or news.
 
-Cierra con: qué confirma la idea, qué la debilita, y 3 cambios que recomiendas al producto.
-No toques nada más. No escribas código.
+Close with what supports the idea, what weakens it, and three product changes you recommend.
+Edit only that file. Do not write code.

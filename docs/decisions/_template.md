@@ -1,17 +1,17 @@
-# ADR-NNN: <decisión>
+# ADR-NNN: <decision>
 
-- Estado: propuesta | aceptada | reemplazada por ADR-MMM
-- Fecha: YYYY-MM-DD
+- Status — proposed | accepted | superseded by ADR-MMM
+- Date — YYYY-MM-DD
 
-## Contexto
-Qué problema obliga a decidir.
+## Context
+What problem requires a decision?
 
-## Opciones
-1. … — a favor / en contra
+## Options
+1. … — pros and cons
 2. …
 
-## Decisión
-Qué elegimos y por qué.
+## Decision
+What we chose and why.
 
-## Consecuencias
-Qué gana, qué cuesta (incluido costo AWS y free tier), qué queda pendiente.
+## Consequences
+Benefits, costs (including AWS and free tier usage), and open work.

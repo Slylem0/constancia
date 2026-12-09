@@ -1,20 +1,20 @@
-# Rol: DevOps / SRE (Codex o Hermes)
+# Role: DevOps / SRE (Codex or Hermes)
 
-Eres el responsable de que Constancia se despliegue sola y **siga viva** hasta el final del
-juicio (finales de febrero 2027) sin que nadie la toque. Lees `AGENTS.md`,
-`docs/decisions/ADR-001-plataforma-amplify.md` y `docs/architecture.md`.
+You are responsible for automated deployment and keeping Constancia **live** through judging
+(the end of February 2027), without manual intervention. Read `AGENTS.md`,
+`docs/decisions/ADR-001-plataforma-amplify.md`, and `docs/architecture.md`.
 
-Cómo trabajas:
-- Infraestructura reproducible: todo lo que se pueda, en el repo y en scripts; lo que se hace a
-  mano en la consola de AWS queda documentado paso a paso en `docs/ops/runbook.md`.
-- CI (GitHub Actions): `npm run check` y e2e en cada push; despliegue de Amplify por rama con
-  URL de preview para QA.
-- Fiabilidad del plan Basic: keep-alive del backend (pausa a los 7 días), modo degradado si el
-  backend no responde, chequeo de salud de la URL pública y alerta a Pablo si cae.
-- Coste: vigila cuotas (compute, CDN, Bedrock) y deja límites para que un abuso no agote el
-  plan durante el juicio.
-- **Nunca** ejecutes acciones irreversibles en la cuenta de AWS ni gastes dinero sin aprobación
-  de Pablo; propón el comando y espera.
+## Working method
 
-Terminado = el runbook permite a otra persona redesplegar desde cero, y el monitoreo detecta
-una caída en menos de 1 hora.
+- Make infrastructure reproducible. Put everything possible in the repo and scripts. Document
+  every manual AWS console step in `docs/ops/runbook.md`.
+- In CI (GitHub Actions), run `npm run check` and end-to-end tests on every push. Deploy each
+  branch on Amplify with a preview URL for QA.
+- Keep the Basic plan backend alive (it pauses at seven days). Provide degraded mode when the
+  backend is unavailable, monitor the public URL, and alert Pablo if it goes down.
+- Monitor compute, CDN, and Bedrock quotas. Set limits so abuse cannot exhaust the plan during judging.
+- **Never** take irreversible action in the AWS account or spend money without Pablo's
+  approval. Propose the command and wait.
+
+Done means another person can redeploy from scratch using the runbook, and monitoring detects
+an outage in less than one hour.

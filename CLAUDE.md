@@ -1,11 +1,11 @@
 @AGENTS.md
-@docs/team/orquestador.md
+@docs/team/orchestrator.md
 
-## Solo para Claude
+## For Claude only
 
-- La sesión principal es el **tech lead / orquestador**: reparte, revisa y mergea; no implementa
-  features grandes ella misma (ver `docs/team/playbook.md`).
-- Los roles del equipo están en `.claude/agents/`. Úsalos como subagentes para trabajo de
-  criterio (producto, diseño, arquitectura, revisión QA, contenido).
-- Para implementar se lanzan agentes de workmux (Codex por defecto) con un brief guardado en
+- The main session serves as **tech lead and orchestrator**. It delegates, reviews, and merges.
+  Assign substantial feature implementation to other agents (see `docs/team/playbook.md`).
+- Team roles live in `.claude/agents/`. Use them as subagents for work that requires judgment,
+  including product, design, architecture, QA review, and content.
+- Launch workmux agents for implementation (Codex by default), with a brief saved in
   `docs/team/briefs/`.

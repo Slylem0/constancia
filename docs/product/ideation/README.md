@@ -1,0 +1,15 @@
+# How we chose Constancia
+
+## Round 1 — 32 ideas from four perspectives
+
+The product manager looked for underserved users, measurable outcomes, and commercial potential. The proposals included Constancia, a worker-owned income history backed by payer confirmations, and Faltas que Hablan, an early warning workflow that starts with paper attendance registers. The UX designer focused on distinctive interactions, including a tap-to-check-in fridge tag (Estoy Bien), QR-based live captions (Puente), and objects that play recorded stories (La Voz de las Cosas). Codex explored what the architecture could enforce, including expiring accessibility reports (Paso de Hoy), approval tied to a physical packaging proof (Prueba de Mesa), and bilingual shift handoffs that require recipients to read back critical figures (Turno Espejo). Hermes started with documented complaints and proposed, among other ideas, a shared rental inspection (Acta Espejo), a versioned freelance delivery receipt (Entrega reversible), and a corroborated neighborhood outage record (Corte con memoria). [PM](r1-pm.md), [UX](r1-ux.md), [Codex](r1-codex.md), [Hermes](r1-hermes.md), [competition scan](r1-hermes-panorama.md).
+
+## Round 2 — Originality checks
+
+The reviews looked for precedents in AWS Builder Center, Devpost, app stores, and Product Hunt. ElderLink already covered the voice-based care handoff, Still OK used a fridge-tag check-in, and Letter Decoder addressed confusing official letters. Tenant Trace offered joint rental inspections, while Signoff and Unforged covered much of the versioned delivery and tamper-evident receipt pattern. Some mechanisms survived, including expiring accessibility reports and reconciling reservations from a photo of a corrected sign. Constancia had adjacent products, including Symplifica and KabadiWala, but the review found no exact match for a worker-owned record in which the payer confirms each payment, including cash payments. [PM and UX review](r2-originalidad-a.md), [Codex review](r2-originalidad-b.md), [Hermes review](r2-originalidad-c.md).
+
+## Round 3 — Cross-critique and choice
+
+Both reviewers challenged the strength of Constancia's claims. Separate accounts are necessary for independent confirmation, and an operator who controls the database can recompute a hash chain. Even an intact record cannot establish that money changed hands or that a landlord will accept it. Codex proposed binding both confirmations to one immutable payment version and requiring fresh confirmations for corrections. The PM proposed retaining independent receipts and giving payers a reason to participate by giving them proof of payment.
+
+Codex ranked Constancia first. The PM ranked Cloro Visible first and Constancia second, calling Constancia the lowest-risk candidate and the one with a path to real co-confirmed payments during the pilot. Constancia won because the team could demonstrate the core workflow with real participants and test whether a landlord would consider the resulting record as supplemental evidence. [Codex critique](r3-codex.md), [PM critique](r3-pm.md), [decision log](../../team/agenda.md).

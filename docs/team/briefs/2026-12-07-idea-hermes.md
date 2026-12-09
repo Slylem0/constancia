@@ -1,14 +1,14 @@
-# Brief específico — idea-hermes (Hermes)
+# Role-specific brief — idea-hermes (Hermes)
 
-Sigue el brief común (pegado abajo). Tienes navegador y búsqueda web: úsalos. Dos entregables:
+Follow the common brief (included below). Use your browser and web search. Produce two files.
 
-A) `docs/product/ideation/r1-hermes-panorama.md` — panorama de lo ya visto: proyectos de
-   hackathons de AWS Amplify y similares (Devpost, builder.aws.com, dev.to "Amplify
-   hackathon"), y las ideas más repetidas en hackathons de IA 2025–2026. Lista de clichés
-   adicionales a evitar, con enlaces.
+A) `docs/product/ideation/r1-hermes-panorama.md` — survey past AWS Amplify and similar hackathon
+   projects (Devpost, builder.aws.com, dev.to "Amplify hackathon") and ideas most often repeated
+   in 2025–2026 AI hackathons. List additional clichés to avoid and give links.
 
-B) `docs/product/ideation/r1-hermes.md` — las 8 ideas del brief común con ángulo **dolor real
-   minado de la web**: quejas concretas y repetidas en Reddit, foros, reseñas de apps,
-   comunidades latinoamericanas. Cita al menos un enlace de evidencia del dolor por idea.
+B) `docs/product/ideation/r1-hermes.md` — propose the eight ideas from the common brief, using
+   **real problems documented online**. Look for recurring, specific complaints on Reddit,
+   forums, app reviews, and in Latin American communities. Cite at least one link documenting
+   the problem for each idea.
 
-No toques ningún otro archivo. No escribas código.
+Edit only those files. Do not write code.

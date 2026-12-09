@@ -1,11 +1,11 @@
-# Brief específico — idea-codex (Codex)
+# Role-specific brief — idea-codex (Codex)
 
-Sigue el brief común (pegado abajo). Tu ángulo: **capacidad técnica nueva**. Busca ideas que
-solo son posibles ahora (2025–2026): modelos multimodales (visión, voz en tiempo real),
-APIs del navegador (cámara, WebGPU, Web Audio, geolocalización, Web Bluetooth/NFC),
-servicios AWS poco usados en hackathons (Location Service, Transcribe/Polly, Rekognition,
-Textract, IoT, EventBridge Scheduler, Step Functions, AppSync en tiempo real).
-Cada idea debe tener un problema humano real detrás; la técnica no es la idea.
+Follow the common brief (included below). Focus on **new technical capabilities**. Look for ideas
+only recently possible (2025–2026) with multimodal models (vision and real-time voice), browser
+APIs (camera, WebGPU, Web Audio, geolocation, Web Bluetooth/NFC), and AWS services rarely used
+in hackathons (Location Service, Transcribe/Polly, Rekognition, Textract, IoT, EventBridge
+Scheduler, Step Functions, and real-time AppSync). Start each idea with a real human problem.
+Technology is the means to solve it.
 
-Archivo de salida: `docs/product/ideation/r1-codex.md` (créalo en tu worktree).
-No toques ningún otro archivo. No necesitas instalar nada ni escribir código.
+Create `docs/product/ideation/r1-codex.md` in your worktree. Edit only that file. No
+installation or code is required.

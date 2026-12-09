@@ -1,158 +1,137 @@
-# Arquitectura de Constancia
+# Constancia architecture
 
-- Estado: propuesta (acompaña a `docs/decisions/ADR-002-arquitectura-constancia.md`)
-- Fecha: 2026-12-07
-- Plataforma: nuevo AWS Amplify ("Gen 3"), plan Basic, us-east-1 (ADR-001)
+- Status — proposed (accompanies `docs/decisions/ADR-002-arquitectura-constancia.md`)
+- Date: 2026-12-07
+- Platform: new AWS Amplify ("Gen 3"), Basic plan, us-east-1 (ADR-001)
 
-> Fuentes: cada capacidad de Amplify Gen 3 lleva su URL de la guía oficial
-> (`docs.aws.amazon.com/amplify/latest/userguide/...`), consultada el 2026-12-07.
-> **[NO CONFIRMADO]** = no aparece en fuente primaria; hay que probarlo.
-> **[INFERENCIA]** = razonamiento nuestro.
-> Specs de referencia: `docs/specs/001`–`007` (en borrador). Los nombres de tablas siguen esas specs.
+> Sources: each Amplify Gen 3 capability carries its official guide URL (`docs.aws.amazon.com/amplify/latest/userguide/...`), accessed on 2026-12-07.
+> **[NOT CONFIRMED]** = does not appear in primary source; it must be tested.
+> **[INFERENCE]** = our reasoning.
+> Reference Specs: `docs/specs/001` – `007` (in draft). Table names follow those specs.
 
-## 1. Vista general
+## 1. Overview
 
-Constancia es una app Next.js alojada en Amplify con **un backend Amplify** (Postgres 17 + Auth
-sobre Better Auth + Data API compatible con PostgREST), más una integración de Bedrock.
+Constancia is a Next.js app hosted on Amplify. It uses **one Amplify backend** (Postgres 17, Auth backed by Better Auth, and a PostgREST-compatible Data API) and a Bedrock integration.
 — https://docs.aws.amazon.com/amplify/latest/userguide/deploy-backend.md
 
-La regla que ordena todo: **la integridad vive en la base de datos**. Las escrituras pasan por
-funciones de Postgres (`/rest/rpc/<nombre>`) que validan cada invariante, y unos triggers impiden
-editar o borrar. El servidor Next.js solo hace lo que Postgres no puede: llamar a Bedrock.
+**Enforce integrity in the database.** Writes go through Postgres functions (`/rest/rpc/<nombre>`) that validate every invariant. Triggers block edits and deletes. The Next.js server handles the Bedrock call, which Postgres cannot make.
 
 ```mermaid
 flowchart LR
-  subgraph Clientes
-    T["Trabajadora<br/>(móvil, sesión)"]
-    W["Testigo / empleadora<br/>(móvil, sesión por código)"]
-    V["Verificador<br/>(arrendador, sin cuenta)"]
+  subgraph Clientes["Clients"]
+    T["Worker<br/>(mobile, signed in)"]
+    W["Witness / employer<br/>(mobile, signed in by code)"]
+    V["Verifier<br/>(landlord, no account)"]
   end
 
-  subgraph Amplify["AWS Amplify (Gen 3) · plan Basic · us-east-1"]
-    CDN["CDN + firewall gestionado<br/>páginas estáticas: /, /v, /unirse"]
-    SSR["Cómputo SSR (Next.js)<br/>solo /api/carta"]
-    subgraph BE["Backend Amplify (1 por app)"]
-      AUTH["/auth · Better Auth<br/>código por correo (OTP)"]
+  subgraph Amplify["AWS Amplify (Gen 3) · Basic plan · us-east-1"]
+    CDN["CDN + managed firewall<br/>static pages: /, /v, /unirse"]
+    SSR["SSR compute (Next.js)<br/>only /api/carta"]
+    subgraph BE["Amplify backend (1 per app)"]
+      AUTH["/auth · Better Auth<br/>email code (OTP)"]
       API["/rest · Data API (PostgREST)<br/>roles anon / authenticated"]
-      PG[("PostgreSQL 17<br/>RLS + triggers + funciones")]
+      PG[("PostgreSQL 17<br/>RLS + triggers + functions")]
     end
   end
 
-  BR["Amazon Bedrock<br/>modelo fijado (Nova Lite)"]
-  KA["EventBridge Scheduler → Lambda<br/>latido diario + canario"]
-  CW["CloudWatch alarmas → correo<br/>AWS Budgets USD 1 / 5"]
+  BR["Amazon Bedrock<br/>fixed model (Nova Lite)"]
+  KA["EventBridge Scheduler → Lambda<br/>daily heartbeat + canary"]
+  CW["CloudWatch alarms → email<br/>AWS Budgets USD 1 / 5"]
 
   T -->|HTTPS| CDN
   W -->|HTTPS| CDN
-  V -->|escanea QR| CDN
-  T -->|SDK: sesión + RPC| AUTH
-  T -->|RPC como authenticated| API
-  W -->|RPC como authenticated| API
-  V -->|rpc ver_constancia como anon| API
-  T -->|POST /api/carta con token| SSR
-  SSR -->|como el usuario| API
-  SSR -->|InvokeModel solo sobre el modelo fijado| BR
+  V -->|scans QR code| CDN
+  T -->|SDK: session + RPC| AUTH
+  T -->|RPC as authenticated| API
+  W -->|RPC as authenticated| API
+  V -->|rpc ver_constancia as anon| API
+  T -->|POST /api/carta with token| SSR
+  SSR -->|as the user| API
+  SSR -->|InvokeModel on the fixed model only| BR
   API --> PG
   AUTH --> PG
-  KA -->|rpc latido como anon| API
+  KA -->|rpc latido as anon| API
   KA -->|GET /v demo| CDN
-  KA -. errores .-> CW
+  KA -. errors .-> CW
 ```
 
-### Piezas y por qué cada una
+### Components and purpose
 
-| Pieza | Para qué | Fuente |
+| Piece | Why | Source |
 |---|---|---|
-| Hosting + CDN + SSR de Next.js | App y páginas públicas. Adaptador oficial para Next.js 15.5.15+ (recomendado 16.2+) | https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.md |
-| Postgres 17 gestionado + migraciones SQL | Datos, inmutabilidad y hash | https://docs.aws.amazon.com/amplify/latest/userguide/deploy-backend.md |
-| Data API (PostgREST), `/rest` y `/rest/rpc/<fn>` | Lecturas con RLS y escrituras por funciones | https://docs.aws.amazon.com/amplify/latest/userguide/backend-data-api.md |
-| Auth (Better Auth gestionado), código por correo | Inicio de sesión sin contraseña para trabajadora y testigo | https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-passwordless.md |
-| Integración Bedrock (primera parte) | Carta de referencia (o lectura de capturas, ver §5) | https://docs.aws.amazon.com/amplify/latest/userguide/integrations-amazon-bedrock.md |
-| Lambda + EventBridge Scheduler (patrón documentado por Amplify) | Mantener vivo el backend y vigilarlo | https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda-schedule.md |
-| Métricas `AWS/AmplifyGen3` + alarmas de CloudWatch | Monitoreo | https://docs.aws.amazon.com/amplify/latest/userguide/monitoring-with-cloudwatch.md |
+| Hosting + CDN + Next.js SSR | App and public pages. Official adapter for Next.js 15.5.15+ (recommended 16.2+) | https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.md |
+| Managed Postgres 17 + SQL Migrations | Data, immutability and hash | https://docs.aws.amazon.com/amplify/latest/userguide/deploy-backend.md |
+| Data API (PostgREST), `/rest` and `/rest/rpc/<fn>` | Reads governed by RLS and writes through functions | https://docs.aws.amazon.com/amplify/latest/userguide/backend-data-api.md |
+| Auth (managed Better Auth), email OTP | Passwordless sign-in for the worker and witness | https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-passwordless.md |
+| First-party Bedrock integration | Reference letter or screenshot reading (see §5) | https://docs.aws.amazon.com/amplify/latest/userguide/integrations-amazon-bedrock.md |
+| Lambda + EventBridge Scheduler (documented Amplify pattern) | Keep the backend active and monitor its health | https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda-schedule.md |
+| Metrics `AWS/AmplifyGen3` + CloudWatch alarms | Monitoring | https://docs.aws.amazon.com/amplify/latest/userguide/monitoring-with-cloudwatch.md |
 
-No usamos S3 (no se guardan imágenes), ni Aurora DSQL, ni SES (los correos de acceso los manda
-Auth; las invitaciones las comparte la trabajadora por WhatsApp).
+We omit S3 because we do not store images. We omit Aurora DSQL and SES. Auth sends sign-in emails, and the worker shares invitations over WhatsApp.
 
-## 2. Front: Next.js (App Router) con páginas públicas estáticas
+## 2. Frontend: Next.js (App Router) with static public pages
 
-**Decisión:** Next.js ≥ 16.2, TypeScript estricto, App Router.
+**Decision:** Next.js ≥ 16.2, Strict TypeScript, App Router.
 
-| Criterio | Next.js | Astro | SvelteKit |
+| Criterion | Next.js | Astro | SvelteKit |
 |---|---|---|---|
-| Soporte en Amplify Gen 3 | Adaptador oficial; ISR, middleware/proxy y ejemplos de auth en servidor escritos **para Next.js** | Adaptador oficial | Adaptador oficial |
-| Ejemplos oficiales del backend (sesión en servidor, `next.config.ts`, `createClientFromEnv`) | Sí, específicos | Genéricos | Genéricos |
-| Velocidad con agentes (Claude, Codex) | La más alta: es el framework con más corpus y con la doc de Amplify escrita para él | Buena | Media |
-| Riesgo | Bundle más grande | App muy interactiva repartida en islas | Menos ejemplos con el SDK de Amplify |
+| Amplify Gen 3 support | Official adapter; ISR, middleware/proxy and server auth examples written **for Next.js** | Official adapter | Official adapter |
+| Official examples of the backend (server session, `next.config.ts`, `createClientFromEnv`) | Yes, specific | Generic | Generic |
+| Development speed with agents (Claude, Codex) | Fastest. Next.js has the largest training corpus and dedicated Amplify documentation | Good | Moderate |
+| Risk | Larger bundle | Highly interactive app split into islands | Fewer Amplify SDK examples |
 
-Fuentes: https://docs.aws.amazon.com/amplify/latest/userguide/server-side-rendering-amplify.md ·
+Sources: https://docs.aws.amazon.com/amplify/latest/userguide/server-side-rendering-amplify.md ·
 https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-server-side.md
 
-**Sobre SSR en la página del verificador: la hacemos estática a propósito.** La página `/v` es un
-HTML prerenderizado que sirve la CDN. El token va en el **fragmento** (`/v#t=<token>`), así que
-nunca viaja al servidor ni a los access logs. El navegador llama a una sola función,
-`rpc/ver_constancia`, como `anon`, y recalcula el SHA-256 con Web Crypto (spec 006, AC-3).
-¿Por qué no SSR?
+**The verifier page is deliberately static.** The CDN serves prerendered HTML for `/v`. The token goes in the **fragment** (`/v#t=<token>`), which never reaches the server or access logs. The browser calls a single function, `rpc/ver_constancia`, as `anon` and recalculates SHA-256 with Web Crypto (spec 006, AC-3).
 
-1. El cómputo SSR del plan Basic (5 vCPU-h al mes) **se comparte con los builds**. Si se agota,
-   "server-side compute pauses". Una página estática sigue sirviéndose desde la CDN.
-   — https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md
-   **[INFERENCIA]** Que los archivos estáticos se sigan sirviendo con el cómputo pausado es nuestra
-   lectura ("Server-side compute pauses" frente a "Your website stops serving", que solo aplica a la
-   CDN). Hay que probarlo.
-2. La spec 006 (AC-10) exige que la página cargue aunque el backend esté pausado. Con una página
-   estática eso sale gratis.
-3. La comprobación del digest en el navegador es más convincente que una hecha en el servidor:
-   el arrendador no tiene que fiarse de nuestro servidor para calcular el hash.
-4. Es rápida: el HTML llega en la primera petición desde la CDN. La única latencia es la Data API.
-   Si el backend está dormido, despierta "in seconds"
-   (https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.md), así que la página
-   muestra un estado "Comprobando…" con esqueleto.
+1. The Basic plan shares SSR compute (5 vCPU-h per month) **with builds**. At the limit, "server-side compute pauses". The CDN continues serving static pages. **[INFERENCE]** We infer this from "Server-side compute pauses" versus "Your website stops serving", which applies only to the CDN. Test this behavior. — https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md
+2. Spec 006 (AC-10) requires the page to load even if the backend is paused. A static page meets that requirement at no cost.
+3. Browser-side digest verification lets the landlord check the hash independently of our server.
+4. The CDN serves HTML on the first request. The Data API is the only source of latency. A sleeping backend wakes up "in seconds" (https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.md), so the page shows "Checking…" with a loading skeleton.
 
-SSR (route handlers) solo se usa en `/api/carta`, que necesita credenciales de AWS para Bedrock.
-El área privada son componentes de cliente que llaman a la Data API con el SDK
-`@aws-amplifygen3/backend-client-js`.
+Only `/api/letter` uses SSR (a route handler), because it needs AWS credentials for Bedrock. The private area uses client components that call the Data API through `@aws-amplifygen3/backend-client-js`.
 — https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.md
 
-### Librerías
+### Libraries
 
-| Uso | Paquete | Nota |
+| Use | Package | Note |
 |---|---|---|
-| Backend (auth + datos) | `@aws-amplifygen3/backend-client-js` | SDK oficial |
-| Sesión en servidor (solo `/api/carta`) | No hace falta: el cliente manda `Authorization: Bearer <token>` de `backend.auth.token()` y el handler crea el cliente con `webTokenProvider` | Patrón de https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda.md |
-| Validación | `zod` | Formularios, RPC y salida del modelo |
-| IA | `ai`, `@ai-sdk/amazon-bedrock`, `@aws-sdk/credential-providers` | El ejemplo oficial de la integración |
-| JSON canónico | `canonicalize` (RFC 8785, JCS) | Contenido de la constancia |
-| QR | `qrcode` | Constancia imprimible |
-| Pruebas | `vitest`, `@playwright/test` | §7 |
+| Backend (auth + data) | `@aws-amplifygen3/backend-client-js` | Official SDK |
+| Server-side session (`/api/letter` only) | Unnecessary. The client sends `Authorization: Bearer <token>` from `backend.auth.token()`, and the handler creates the client with `webTokenProvider` | Pattern from https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda.md |
+| Validation | `zod` | Forms, RPC, and model output |
+| AI | `ai`, `@ai-sdk/amazon-bedrock`, `@aws-sdk/credential-providers` | The official example of integration |
+| Canonical JSON | `canonicalize` (RFC 8785, JCS) | Certificate content |
+| QR | `qrcode` | Printable certificate |
+| Tests | `vitest`, `@playwright/test` | §7 |
 
-### Estructura del repo
+### Repository structure
 
 ```
-amplify.jsonc                 # config de app y backend (se commitea)
-migrations/                   # SQL con timestamp de 14 dígitos (se commitea)
-seed.sql                      # datos de demostración (marcados como tales)
-email-templates/              # solo si se aprueba SMTP propio (ver ADR-002, D6)
-src/app/(publico)/page.tsx    # landing estática
-src/app/v/page.tsx            # verificador estático (lee #t=)
-src/app/unirse/page.tsx       # aceptar invitación (lee #i=)
-src/app/(app)/...             # área privada (cliente)
-src/app/api/carta/route.ts    # único route handler con Bedrock
-src/lib/backend.ts            # createClient + tipos generados
+amplify.jsonc                 # app and backend config (committed)
+migrations/                   # SQL migrations with 14-digit timestamps (committed)
+seed.sql                      # demo data (clearly labeled)
+email-templates/              # only if custom SMTP is approved (see ADR-002, D6)
+src/app/(publico)/page.tsx    # static landing page
+src/app/v/page.tsx            # static verifier (reads #t=)
+src/app/unirse/page.tsx       # accept invitation (reads #i=)
+src/app/(app)/...             # private area (client)
+src/app/api/carta/route.ts    # only route handler using Bedrock
+src/lib/backend.ts            # createClient + generated types
 src/lib/db.types.ts           # generado por `aws amplifygen3 local gen-types`
-src/lib/canonico.ts           # JCS + sha256 (Web Crypto)
-src/lib/carta/                # prompt versionado (PDD), esquema zod, plantilla de respaldo
+src/lib/canonico.ts           # JCS + SHA-256 (Web Crypto)
+src/lib/carta/                # versioned prompt (PDD), Zod schema, fallback template
 functions/latido/             # Lambda de keep-alive + canario (AWS SAM)
 tests/unit · tests/db · tests/e2e · tests/evals
-docs/specs/004-vectores.json  # vectores de hash (spec 004, AC-4)
+docs/specs/004-vectores.json  # hash test vectors (spec 004, AC-4)
 ```
 
-Ni `.secrets/`, ni `amplify.local.json`, ni `.amplify/` entran al repo.
+Neither `.secrets/`, nor `amplify.local.json`, nor `.amplify/` enter the repo.
 — https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-ai-agents.md
 
-## 3. Modelo de datos (migraciones SQL)
+## 3. Data model (SQL migrations)
 
-### 3.1 Entidades
+### 3.1 Entities
 
 ```mermaid
 erDiagram
@@ -160,39 +139,32 @@ erDiagram
   perfil ||--o{ vinculo : "testigo_id"
   vinculo ||--o{ invitacion : ""
   vinculo ||--o{ pago : ""
-  pago ||--|{ version_pago : "versiones (1..n)"
-  version_pago ||--o{ confirmacion : "máx. 1 por rol"
+  pago ||--|{ version_pago : "versions (1..n)"
+  version_pago ||--o{ confirmacion : "max. 1 per role"
   perfil ||--o{ constancia : "trabajadora_id"
-  constancia }o--o{ vinculo : "testigos incluidos (en el contenido)"
+  constancia }o--o{ vinculo : "witnesses included in the content"
 ```
 
-- **perfil**: una cuenta de Auth con su nombre visible. Ser trabajadora o testigo depende del
-  vínculo, no de la cuenta (spec 001).
-- **vinculo**: la relación trabajadora–testigo. Estados: `invitado`, `activo` o `inactivo`.
-- **invitacion** (esquema `private`): guarda el hash del token, la caducidad y si ya se usó.
-- **pago**: identidad estable, sin importes.
-- **version_pago**: importe, moneda, fecha, método, nota, autor y hash. **Nunca se modifica.**
-  Una corrección crea la versión n+1. Las confirmaciones de la versión n no cuentan para la n+1
-  (spec 003, AC-6).
-- **confirmacion**: decisión (`confirma` / `no_reconoce`) de una cuenta sobre **una versión
-  concreta**, con el hash que vio. Hay una por rol y versión. La autoría de una versión se guarda
-  también como confirmación de su autor (spec 002, AC-1 y spec 003, AC-5).
-- **constancia**: contenido agregado y congelado (texto JSON canónico), su digest, la caducidad y
-  la revocación. Es lo único que ve el verificador.
-- **uso_cuota** (esquema `private`): contadores diarios para limitar el abuso y el gasto en IA.
-- **carta** (solo si se aprueba la carta, §6): texto final, modelo y tokens. Lectura solo para la dueña.
+- **perfil** — an Auth account with a display name. The link determines whether a person is a worker or witness (spec 001).
+- **vinculo** — the worker–witness relationship. States are `invitado`, `activo`, and `inactivo`.
+- **invitacion** (`private` schema) — stores the token hash, expiration, and whether the token was used.
+- **pago** — stable payment identity, without amounts.
+- **version_pago** — amount, currency, date, method, author, and hash. **Never modified.** A correction creates version n+1. Confirmations for version n do not carry over (spec 003, AC-6).
+- **confirmacion** — an account’s decision (`confirma` / `no_reconoce`) on **a specific version**, with the hash shown to that account. There is one per role and version. Creating a version also records the author’s confirmation (spec 002, AC-1 and spec 003, AC-5).
+- **constancia** — frozen aggregate content (canonical JSON text), its digest, expiration, and revocation. This is all the verifier sees.
+- **uso_cuota** (`private` schema) — daily counters that limit abuse and AI spending.
+- **letter** (only if the letter is approved, §6): final text, model and tokens. Reading only for the owner.
 
-El estado del pago (`declarado`, `confirmado`, `en desacuerdo`, `reemplazada`) **no se guarda**:
-lo calcula la vista `estado_pago` (spec 003).
+The payment status (`declarado`, `confirmado`, `en desacuerdo`, `reemplazada`) **is not saved**: it is calculated by view `estado_pago` (spec 003).
 
-### 3.2 Migración base (borrador; la escribe el implementador con TDD)
+### 3.2 Base migration (draft; implement with TDD)
 
 ```sql
--- migrations/20261210000000_esquema_base.sql  (lo crea `aws amplifygen3 local migration create`)
+-- migrations/20261210000000_base_schema.sql (created by `aws amplifygen3 local migration create`)
 create schema if not exists private;
 
 create table public.perfil (
-  user_id    text primary key default auth.uid(),          -- text, igual que auth.uid()
+  user_id    text primary key default auth.uid(),          -- text, same type as auth.uid()
   nombre     text not null check (char_length(nombre) between 1 and 80),
   creado_en  timestamptz not null default now()
 );
@@ -205,7 +177,7 @@ create table public.vinculo (
   estado         text not null default 'invitado' check (estado in ('invitado','activo','inactivo')),
   creado_en      timestamptz not null default now(),
   aceptado_en    timestamptz,
-  ultimo_seq     bigint not null default 0,      -- contador de la cadena (ver 3.3)
+  ultimo_seq     bigint not null default 0,      -- chain counter (see 3.3)
   ultimo_hash    text   not null default 'GENESIS',
   check (testigo_id is null or testigo_id <> trabajadora_id)        -- spec 001 AC-4
 );
@@ -213,29 +185,28 @@ create index on public.vinculo (trabajadora_id);
 create index on public.vinculo (testigo_id);
 
 create table private.invitacion (
-  token_hash  text primary key,                   -- sha256 hex del token; el token solo va en el enlace
+  token_hash  text primary key,                   -- sha256 hex del token; the token appears only in the link
   vinculo_id  uuid not null references public.vinculo(id),
-  expira_en   timestamptz not null,               -- now() + 7 días (spec 001 AC-2)
+  expira_en   timestamptz not null,               -- now() + 7 days (spec 001 AC-2)
   usada_en    timestamptz
 );
 
 create table public.pago (
   id          uuid primary key default gen_random_uuid(),
   vinculo_id  uuid not null references public.vinculo(id),
-  declarado_en timestamptz not null default now() -- hora del servidor (spec 002 AC-11)
+  declarado_en timestamptz not null default now() -- server timestamp (spec 002 AC-11)
 );
 
 create table public.version_pago (
   id            uuid primary key default gen_random_uuid(),
   pago_id       uuid not null references public.pago(id),
-  vinculo_id    uuid not null references public.vinculo(id), -- desnormalizado para la cadena
-  numero        int  not null check (numero >= 1),           -- versión del pago
-  seq           bigint not null,                             -- posición en la cadena del vínculo
-  importe_min   bigint not null check (importe_min > 0),     -- unidad mínima ISO 4217 (céntimos; CLP sin decimales)
+  vinculo_id    uuid not null references public.vinculo(id), -- denormalized for the chain
+  numero        int  not null check (numero >= 1),           -- payment version
+  seq           bigint not null,                             -- position in the link chain
+  importe_min   bigint not null check (importe_min > 0),     -- ISO 4217 minor units (cents; CLP has no fractional units)
   moneda        text not null check (moneda in ('PEN','MXN','COP','CLP','ARS','USD')),
   fecha_pago    date not null,
   metodo        text not null check (metodo in ('efectivo','billetera','transferencia','otro')),
-  nota          text check (char_length(nota) <= 140),
   origen        text not null default 'manual' check (origen in ('manual','sugerido_ia')),
   autor_id      text not null,
   creado_en     timestamptz not null default now(),
@@ -243,7 +214,7 @@ create table public.version_pago (
   hash          text not null,
   unique (pago_id, numero),
   unique (vinculo_id, seq),
-  unique (vinculo_id, hash_anterior)            -- cadena lineal (spec 004 AC-8)
+  unique (vinculo_id, hash_anterior)            -- linear chain (spec 004 AC-8)
 );
 
 create table public.confirmacion (
@@ -252,21 +223,20 @@ create table public.confirmacion (
   firmante_id  text not null,
   rol          text not null check (rol in ('trabajadora','testigo')),
   decision     text not null check (decision in ('confirma','no_reconoce')),
-  motivo       text check (char_length(motivo) <= 140),
-  hash_visto   text not null,                   -- hash de la versión que se le mostró (spec 004 AC-7)
+  hash_visto   text not null,                   -- hash of the version shown (spec 004 AC-7)
   creado_en    timestamptz not null default now(),
-  unique (version_id, rol)                      -- idempotencia (spec 003 AC-4)
+  unique (version_id, rol)                      -- idempotency (spec 003 AC-4)
 );
 
 create table public.constancia (
   id              uuid primary key default gen_random_uuid(),
   trabajadora_id  text not null,
   token_hash      text not null unique,          -- sha256 hex del token del enlace/QR
-  contenido       text not null,                 -- JSON canónico RFC 8785, bytes exactos
+  contenido       text not null,                 -- canonical RFC 8785 JSON, exact bytes
   digest          text not null check (digest ~ '^[0-9a-f]{64}$'),
   emitida_en      timestamptz not null default now(),
   expira_en       timestamptz not null,
-  revocada_en     timestamptz                    -- única columna que cambia, una sola vez
+  revocada_en     timestamptz                    -- only column that changes, once
 );
 
 create table private.uso_cuota (
@@ -275,117 +245,73 @@ create table private.uso_cuota (
 );
 ```
 
-`gen_random_uuid()` y `sha256()` son nativas de PostgreSQL 13+ y 11+. No hace falta `pgcrypto`
-(la spec 004 lo menciona como opción).
+`gen_random_uuid()` and `sha256()` are native to PostgreSQL 13+ and 11+. `pgcrypto` is unnecessary (spec 004 mentions it as an option).
 
-### 3.3 Hash de versión y cadena por vínculo (spec 004)
+### 3.3 Version hash and per-link chain (spec 004)
 
-**Dónde se calcula:** en un trigger `BEFORE INSERT` de `version_pago`, en la base. No en la app.
-Así ningún camino de escritura, incluida una función mal escrita en el futuro, puede guardar una
-versión sin su hash.
+A `BEFORE INSERT` trigger on `version_pago` computes the hash in the database. Every write path, including a future function with a bug, must store a hash with the version.
 
-**Serialización canónica:** JSON RFC 8785 (JCS) **restringido a valores string**, con las claves
-en orden fijo (ya ordenadas por código). Al ser todo strings, nos ahorramos el problema de
-canonizar números, y el mismo texto se produce igual en SQL (`to_json(text)::text` escapa como
-JSON) y en TypeScript (`canonicalize`). Los vectores de `docs/specs/004-vectores.json` prueban
-que coinciden.
+**Canonical serialization.** Use RFC 8785 JSON (JCS) **restricted to string values** with keys in a fixed order, sorted in code. Strings avoid numeric canonicalization and let SQL (`to_json(text)::text` escapes as JSON) and TypeScript (`canonicalize`) produce exactly the same text. Test vectors in `docs/specs/004-vectores.json` verify that they match.
 
 ```text
 {"autor_id":"…","creado_en":"2027-01-09T23:00:00.000000Z","fecha_pago":"2027-01-09",
  "hash_anterior":"GENESIS|<hex>","importe_min":"45000","metodo":"efectivo","moneda":"PEN",
- "nota":"…","numero":"1","pago_id":"…","v":"constancia/version_pago/1"}
+ "numero":"1","pago_id":"…","v":"constancia/version_pago/1"}
 hash = hex(sha256(utf8(texto)))
 ```
 
-- `creado_en` se formatea en UTC con microsegundos: `to_char(creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.
-- Una nota vacía es `""`, nunca `null`.
+- `creado_en` is formatted in UTC with microseconds: `to_char(creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.
 
-**Concurrencia (spec 004, AC-8):** el trigger hace `select … from vinculo where id = new.vinculo_id for update`,
-toma `ultimo_seq` y `ultimo_hash`, asigna `seq = ultimo_seq + 1` y `hash_anterior = ultimo_hash`,
-calcula `hash` y actualiza el vínculo. El bloqueo de fila serializa las escrituras de un mismo
-vínculo, y `unique (vinculo_id, seq)` y `unique (vinculo_id, hash_anterior)` lo garantizan aunque
-alguien se salte el trigger.
+**Concurrency (spec 004, AC-8).** The trigger uses `select … from vinculo where id = new.vinculo_id for update`, reads `ultimo_seq` and `ultimo_hash`, assigns `seq = ultimo_seq + 1` and `hash_anterior = ultimo_hash`, calculates `hash`, and updates the link. The row lock serializes writes to the same link. `unique (vinculo_id, seq)` and `unique (vinculo_id, hash_anterior)` protect that invariant even if the trigger is bypassed.
 
-**Inmutabilidad (spec 004, AC-1 y AC-2):**
-- `authenticated` y `anon` **no tienen ningún grant** de `insert/update/delete` sobre estas tablas.
-- Un trigger `BEFORE UPDATE OR DELETE` en `version_pago` y `confirmacion` lanza una excepción
-  siempre. En `constancia` lanza la excepción salvo para el paso `revocada_en: null → now()`.
-- Los triggers también se disparan para `amplify_admin`, el dueño de las tablas. Ese rol puede
-  desactivarlos (`alter table … disable trigger`): ese es el **límite declarado**. Se detecta con la
-  verificación de la cadena y, sobre todo, con el digest impreso.
+**Immutability (spec 004, AC-1 and AC-2):**
+- `authenticated` and `anon` **have no grant** of `insert/update/delete` on these tables.
+- A `BEFORE UPDATE OR DELETE` trigger on `version_pago` and `confirmacion` always raises an exception. On `constancia`, it raises an exception except for the transition `revocada_en: null → now()`.
+- Triggers also run for the table owner, `amplify_admin`. That role can disable them (`alter table … disable trigger`), a **stated limit**. Chain verification and especially the printed digest help detect tampering.
 
-**Verificación:** `private.verificar_cadena(vinculo_id)` recalcula cada hash en orden de `seq` y
-devuelve `('integra', n)` o `('rota', seq)` (spec 004, AC-5 y AC-6). También marca como inválida
-una confirmación cuyo `hash_visto` no coincida con el hash recalculado (AC-7).
+**Verification:**  `private.verificar_cadena(vinculo_id)` recalculates each hash in order of `seq` and returns `('integra', n)` or `('rota', seq)` (spec 004, AC-5 and AC-6). It also marks as invalid a confirmation whose `hash_visto` does not match the recalculated hash (AC-7).
 
-### 3.4 Qué aporta el hash aquí (sin venderlo como novedad)
+### 3.4 What the hash contributes
 
-*Unforged* (Builder Center, 02/10/2026) ya publicó un libro encadenado por hashes con recibos
-firmados por KMS (`docs/product/ideation/r2-originalidad-c.md`). En Constancia la cadena **no es
-la novedad**. Cumple tres funciones concretas y modestas:
+*Unforged* (Builder Center, 02/10/2026) already published a hash-chained ledger with KMS-signed receipts (`docs/product/ideation/r2-originalidad-c.md`). Constancia uses the chain for three specific purposes.
 
-1. **Une las dos confirmaciones a los mismos bytes.** Cada confirmación guarda el `hash_visto`.
-   Si el importe cambia, el hash cambia y la confirmación anterior deja de valer para lo nuevo.
-   Esto es lo que pide la crítica de Codex ("dos confirmaciones vinculadas a una versión inmutable").
-2. **Detecta ediciones silenciosas** hechas por debajo de la app, por ejemplo con un rol con
-   permisos que desactiva el trigger. La verificación señala la versión exacta.
-3. **El ancla externa es el digest de la constancia**, impreso y en manos del arrendador
-   (specs 005 y 006). Si alguien reescribe la base y recalcula toda la cadena, el contenido que
-   sirve el sistema ya no coincide con el código del papel. Esto no es "inmutable": es
-   **evidencia de manipulación respecto de copias ya entregadas**. Así lo decimos en el README.
+1. **Binds both confirmations to the same bytes.** Each confirmation stores `hash_visto`. Changing the amount changes the hash, so the earlier confirmation no longer applies. This implements the Codex critique’s requirement for "two confirmations tied to an immutable version."
+2. **Detects silent edits** below the application layer, for example by a privileged role that disables a trigger. Verification identifies the exact version.
+3. **The certificate digest is the external anchor.** The landlord has a printed copy (specs 005 and 006). If someone rewrites the database and recomputes the chain, the content the system serves no longer matches the paper code. Describe it in the README as **evidence of tampering relative to copies already delivered**. Avoid claims that the system is "unchangeable."
 
-Lo que diferencia a Constancia es el **protocolo**: co-firma bilateral por versión, historial de
-meses convertido en constancia, divulgación selectiva y un recuadro de "qué no significa".
+Constancia’s distinctive feature is the **protocol**: both parties confirm each version, a history spanning several months becomes a certificate, disclosures are selective, and the verifier page explains what the certificate does not establish.
 
-### 3.5 Contenido de la constancia y digest (spec 005)
+### 3.5 Certificate content and digest (spec 005)
 
-Emisión, sin SSR:
-1. El cliente llama a `rpc/preparar_constancia(desde, hasta, vinculos[], vigencia_dias)`, que
-   devuelve los agregados en `jsonb`: por mes, el número de pagos confirmados y el total por
-   moneda; los testigos con su nombre visible y la fecha de alta; y los contadores de pagos
-   declarados y en desacuerdo.
-2. El cliente lo serializa con JCS y calcula el SHA-256 con Web Crypto.
-3. El cliente llama a `rpc/emitir_constancia(…, contenido text, digest text)`. La función
-   **vuelve a calcular los agregados** y exige `contenido::jsonb = agregados` y
-   `encode(sha256(convert_to(contenido,'UTF8')),'hex') = digest`. Después genera el token
-   (2 × `gen_random_uuid()` en base64url, más de 240 bits aleatorios), guarda solo su hash y devuelve
-   el token **una única vez**.
+Issuance without SSR:
+1. The client calls `rpc/preparar_constancia(desde, hasta, vinculos[], vigencia_dias)`. It returns `jsonb` aggregates with each month’s count of confirmed payments and totals by currency, witnesses with display names and registration dates, and counts of reported and disputed payments.
+2. The client serializes it with JCS and calculates the SHA-256 with Web Crypto.
+3. The client calls `rpc/emitir_constancia(…, contenido text, digest text)`. The function **recalculates the aggregates** and requires `contenido::jsonb = agregados` and `encode(sha256(convert_to(contenido,'UTF8')),'hex') = digest`. It then generates the token (2 × `gen_random_uuid()` in base64url, more than 240 random bits), saves only its hash and returns the token **once**.
 
-El cliente no puede inflar los números: la base solo acepta el contenido si es igual al que ella
-misma calcula. Tampoco puede guardar un digest falso, porque la base lo recalcula sobre los bytes.
-El contenido no incluye correos, ids internos ni pagos individuales (spec 005, AC-9).
+The database accepts content only if it matches the aggregates it calculates, preventing inflated totals. It also independently recalculates the digest over the content bytes. The content excludes email addresses, internal IDs, and individual payments (spec 005, AC-9).
 
-## 4. Permisos: grants, RLS y funciones
+## 4. Permissions: Grants, RLS and Functions
 
-Base, según la guía: RLS activado en cada tabla, ningún grant por defecto, `(select auth.uid())`
-en las políticas, columnas de dueño `text` y vistas `security_invoker`. Las funciones `security
-definer` llevan `set search_path = ''`, comprueban `auth.uid()` y solo devuelven lo que el llamante
-puede ver.
+Baseline from the guide. Enable RLS on every table, grant nothing by default, use `(select auth.uid())` in policies and `text` owner columns, and use `security_invoker` views. `security definer` functions use `set search_path = `, check `auth.uid()`, and return only data the caller is allowed to see.
 — https://docs.aws.amazon.com/amplify/latest/userguide/backend-rls.md
 
-**Patrón elegido:** las tablas solo se pueden **leer**, con RLS. **Todas las escrituras** pasan
-por funciones `security definer` en `public` (expuestas en `/rest/rpc/<nombre>`), con `execute`
-concedido solo al rol que las necesita. Así cada invariante (no ser testigo de uno mismo, versión
-vigente, hash visto, cuotas…) vive en un único sitio y se prueba ahí. Es el patrón "Public counts
-over private rows" de la guía, aplicado a escrituras.
+**Chosen pattern.** Tables permit only **reads**, governed by RLS. **All writes** go through `security definer` functions in `public` (exposed at `/rest/rpc/<nombre>`), with `execute` granted only to roles that need it. Each invariant, such as no self-witnessing, current version, displayed hash, and quotas, has one implementation and test location. This applies the guide’s "Public counts over private rows" pattern to writes.
 — https://docs.aws.amazon.com/amplify/latest/userguide/backend-data-api-rpc.md
 
-Helper (en `private`, para evitar recursión de políticas):
-`private.mis_vinculos() returns setof uuid` devuelve los vínculos donde
-`trabajadora_id = auth.uid()` o `testigo_id = auth.uid()`.
+Helper (in `private`, to avoid policy recursion): `private.mis_vinculos() returns setof uuid` returns the links where `trabajadora_id = auth.uid()` or `testigo_id = auth.uid()`.
 
-### 4.1 Matriz de lectura (RLS)
+### 4.1 Read access matrix (RLS)
 
-| Tabla / vista | Trabajadora (authenticated) | Testigo (authenticated) | Verificador (`anon`) |
+| Table or view | Worker (authenticated) | Witness (authenticated) | Verifier (`anon`) |
 |---|---|---|---|
-| `perfil` | La suya y la de sus testigos (solo `nombre` y `creado_en`) | La suya y la de sus trabajadoras | Nada (sin grant) |
-| `vinculo` | Donde `trabajadora_id = uid` | Donde `testigo_id = uid` | Nada |
-| `pago`, `version_pago`, `confirmacion` | Las de `vinculo_id in mis_vinculos()` | Igual (solo sus vínculos; spec 001 AC-7) | Nada (spec 006 AC-8) |
-| `estado_pago` (vista, `security_invoker = true`) | Hereda lo anterior | Hereda lo anterior | Nada |
-| `constancia` | Las suyas (`trabajadora_id = uid`) | Nada | **Nada directo**: solo `rpc/ver_constancia(token)` |
-| `private.*` | No expuesto por la Data API | No expuesto | No expuesto |
+| `perfil` | Own profile and witnesses’ profiles (only `nombre` and `creado_en`) | Own profile and linked workers’ profiles | None (no grant) |
+| `vinculo` | Where `trabajadora_id = uid` | Where `testigo_id = uid` | Nothing. |
+| `pago`, `version_pago`, `confirmacion` | For `vinculo_id in mis_vinculos()` | Same (only their links; spec 001 AC-7) | Nothing (spec 006 AC-8) |
+| `estado_pago` (view, `security_invoker = true`) | Same as above | Same as above | None |
+| `constancia` | Yours (`trabajadora_id = uid`) | Nothing. | **Nothing direct**: only `rpc/ver_constancia(token)` |
+| `private.*` | Not exposed by Data API | Not exposed | Not exposed |
 
-Ejemplo de política:
+Example of policy:
 
 ```sql
 create policy version_pago_select on public.version_pago for select to authenticated
@@ -393,60 +319,53 @@ create policy version_pago_select on public.version_pago for select to authentic
 grant select on public.version_pago to authenticated;      -- sin insert/update/delete
 ```
 
-### 4.2 Funciones (escrituras y lectura anónima)
+### 4.2 Functions for writes and anonymous reads
 
-| Función (`public`) | `execute` a | Qué comprueba |
+| `public` function | Grant `execute` to | Checks |
 |---|---|---|
-| `crear_perfil(nombre)` | authenticated | Una por cuenta |
-| `invitar_testigo(nombre_visible)` → token | authenticated | Cuota: 5 invitaciones/día, máx. 10 vínculos no inactivos |
-| `aceptar_invitacion(token)` | authenticated | Token vigente y sin usar; `auth.uid()` distinto de la trabajadora y `auth.email()` distinto de su correo; `(auth.jwt()->>'email_verified')::boolean` es verdadero (spec 001 AC-3 a AC-6) |
-| `abandonar_vinculo(vinculo_id)` | authenticated | Solo el testigo; vínculo a `inactivo` (spec 001 AC-8) |
-| `registrar_pago(vinculo_id, importe_min, moneda, fecha, metodo, nota, origen)` | authenticated | Vínculo activo; quien llama es la trabajadora; fecha ≤ hoy en `America/Lima` (o zona del perfil); cuota de 60 versiones/día; inserta la versión 1 y la confirmación de la autora (spec 002) |
-| `corregir_pago(pago_id, hash_vigente, …)` | authenticated | Quien llama es una de las partes y el vínculo está activo; `hash_vigente` coincide con la versión vigente (AC-9); inserta la versión n+1 y la confirmación de su autor (spec 003 AC-5 y AC-11) |
-| `responder_version(version_id, hash_visto, decision, motivo)` | authenticated | Quien llama es la **otra** parte; la versión es la vigente; `hash_visto = hash` (spec 003 AC-2, 3, 4, 8 y 9) |
-| `preparar_constancia(…)` / `emitir_constancia(…)` / `revocar_constancia(id)` | authenticated | Solo la dueña; periodo ≤ 12 meses; al menos un pago confirmado (spec 005) |
-| `ver_constancia(token)` | **anon**, authenticated | `sha256(token)`; si no existe o está mal formado, devuelve la misma respuesta genérica; si está vencida o revocada, solo la fecha; si está vigente, `contenido`, `digest`, fechas y `cadena_integra` de los vínculos incluidos (spec 006) |
-| `latido()` | anon | Devuelve `now()`. Lo usa el keep-alive (§6) |
+| `crear_perfil(nombre)` | authenticated | One profile per account |
+| `invitar_testigo(nombre_visible)` → token | authenticated | Quota: 5 invitations/day, max. 10 non-inactive links |
+| `aceptar_invitacion(token)` | authenticated | Token valid and unused; `auth.uid()` other than the worker and `auth.email()` other than her mail; `(auth.jwt()->>'email_verified')::boolean` is true (spec 001 AC-3 to AC-6) |
+| `abandonar_vinculo(vinculo_id)` | authenticated | Only the witness; link to `inactivo` (spec 001 AC-8) |
+| `registrar_pago(vinculo_id, importe_min, moneda, fecha, metodo, origen)` | authenticated | Active link; the caller is the worker; date ≤ today in `America/Bogota` (or the profile time zone); quota of 60 versions/day; insert version 1 and author's confirmation (spec 002) |
+| `corregir_pago(pago_id, hash_vigente, …)` | authenticated | The caller is one of the parties and the link is active; `hash_vigente` matches the current version (AC-9); inserts the n+1 version and the confirmation of its author (spec 003 AC-5 and AC-11) |
+| `responder_version(version_id, hash_visto, decision)` | authenticated | The caller is the **other** party; the version is the current version; `hash_visto = hash` (spec 003 AC-2, 3, 4, 8 and 9) |
+| `preparar_constancia(…)` / `emitir_constancia(…)` / `revocar_constancia(id)` | authenticated | Only the owner; period ≤ 12 months; at least one confirmed payment (spec 005) |
+| `ver_constancia(token)` | **anon**, authenticated | `sha256(token)`; if it does not exist or is malformed, it returns the same generic response; if it is expired or revoked, only the date; if it is valid, `contenido`, `digest`, dates and `cadena_integra` of the links included (spec 006) |
+| `latido()` | anon | Returns `now()`. It is used by keep-alive (§6) |
 
-Límites útiles: las consultas como `anon` se cortan a los **3 s** y como `authenticated` a los
-**8 s**. Una lectura devuelve como máximo 1 000 filas.
+Useful limits. Queries time out after **3 s** as `anon` and **8 s** as `authenticated`. A read returns up to 1,000 rows.
 — https://docs.aws.amazon.com/amplify/latest/userguide/quotas-chapter.md
 
-**Auditoría automática:** `aws amplifygen3 local db lint --schema public,private --fail-on error`
-en CI, y `aws amplifygen3 db lint --env preview --fail-on error` tras desplegar. Detecta tablas sin
-RLS, vistas sin `security_invoker` y funciones sin `search_path`.
+**Automated audit.** `aws amplifygen3 local db lint --schema public,private --fail-on error` in CI, and `aws amplifygen3 db lint --env preview --fail-on error` after deployment. This detects tables without RLS, views without `security_invoker` and functions without `search_path`.
 — https://docs.aws.amazon.com/amplify/latest/userguide/backend-local-database.md
 
-## 5. Flujos
+## 5. Flows
 
-### 5.1 Testigo sin fricción: código por correo, enlace por WhatsApp
+### 5.1 Witness sign-in by email code from a WhatsApp link
 
 ```mermaid
 sequenceDiagram
-  participant T as Trabajadora
+  participant T as Worker
   participant WA as WhatsApp
-  participant W as Testigo (móvil)
+  participant W as Witness (mobile)
   participant A as /auth (Better Auth)
   participant R as /rest/rpc
   T->>R: invitar_testigo("Sra. Patricia")
-  R-->>T: token (una vez)
-  T->>WA: Compartir https://app/unirse#i=<token>
-  WA->>W: abre el enlace (navegador interno)
-  W->>W: "Marisol te pide confirmar los pagos que le haces. No es un contrato."
+  R-->>T: token (once)
+  T->>WA: Share https://app/unirse#i=<token>
+  WA->>W: opens the link (in-app browser)
+  W->>W: "Marisol is asking you to confirm your payments to her. This is not a contract."
   W->>A: emailOtp.sendVerificationOtp(correo)
-  A-->>W: correo con código de 6 dígitos
-  W->>A: signIn.emailOtp(correo, código) → crea la cuenta y verifica el correo
+  A-->>W: email with a 6-digit code
+  W->>A: signIn.emailOtp(email, code) → creates the account and verifies the email
   W->>R: crear_perfil(nombre) · aceptar_invitacion(token)
-  Note over T,W: Cada pago: T registra → comparte /confirmar#p=<pago_id> → W toca "Confirmo"
+  Note over T,W: For each payment: T logs it → shares /confirmar#p=<pago_id> → W taps "Confirm"
   W->>R: responder_version(version_id, hash_visto, 'confirma')
 ```
 
-- **Código (OTP) antes que enlace mágico.** El enlace mágico abre la sesión en el navegador
-  donde se abre el correo, que en un móvil suele ser distinto del navegador interno de WhatsApp
-  desde el que llegó la testigo. El código mantiene la sesión en la misma pestaña. Dejamos el
-  enlace mágico activado como alternativa.
-  — https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-passwordless.md
-- **Configuración** (`amplify.jsonc`, entornos `preview` y `production`):
+- **Prefer an email code (OTP) to a magic link.** A magic link opens the browser used for email, which is often different from the in-app WhatsApp browser that the witness started in. A code keeps the session in the same tab. Keep the magic link available as an alternative. — https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-passwordless.md
+- **Configuration** (`amplify.jsonc`, environments `preview` and `production`):
 
   ```jsonc
   "backend": { "auth": {
@@ -459,60 +378,41 @@ sequenceDiagram
   } }
   ```
 
-  **[NO CONFIRMADO]** Si los tests locales pueden obtener tokens sin contraseña. La guía crea
-  usuarios locales con contraseña (`local backend user create`). Si hace falta, la contraseña se
-  activa **solo** en el bloque raíz (local) y `env.production.backend.auth` la desactiva.
-  — https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth.md
-- **Correo verificado.** El primer inicio de sesión por código verifica la dirección. Esto
-  resuelve la duda abierta de la spec 001: el plan Basic sí envía correos de Auth, desde un
-  remitente compartido. Los correos salen en español si existe la plantilla o mediante
-  `X-AmplifyGen3-Locale: es`.
-  — https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-email.md
-- **Dos toques por pago.** La testigo abre el enlace (ya tiene sesión), ve "S/ 450 · sáb 9 ene ·
-  efectivo" y pulsa "Confirmo". Con varios pendientes aparece "Confirmar los 4": son cuatro llamadas,
-  cada una con su `hash_visto`.
+ **[NOT CONFIRMED]** If local tests can obtain tokens without password. The guide creates local users with password (`local backend user create`). If necessary, the password is activated **only** in the root (local) block and `env.production.backend.auth` it is disabled. — https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth.md
+- **Verified email.** The first login by code checks the email address. This answers the open question of spec 001: the Basic plan does send Auth emails, from a shared sender. Emails are sent in Spanish if the template exists or through `X-AmplifyGen3-Locale: es`. — https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-email.md
+- **Two taps per payment.** The signed-in witness opens the link, sees "S/ 450 · Sat, Jan 9 · Cash," and taps "Confirm." For multiple pending payments, "Confirm all 4" makes four calls, each with its own `hash_visto`.
 
-**Anti-abuso**
+**Anti-abuse**
 
-| Riesgo | Control | Dónde |
+| Risk | Control | Where |
 |---|---|---|
-| Ser testigo de uno mismo | `testigo_id <> trabajadora_id`, correo distinto, correo verificado | `check` + `aceptar_invitacion` |
-| Adivinar o reutilizar invitaciones | Token de ≥ 128 bits que solo se guarda como hash; un solo uso; caduca a los 7 días | `private.invitacion` |
-| Adivinar constancias | Token de ≥ 240 bits en el fragmento; respuesta idéntica para "no existe" y "mal formado" | `ver_constancia` |
-| Bombardeo de correos | Built-in: 5 correos por dirección y minuto, 100 por minuto y cliente, ~100 al día por cuenta (remitente compartido) | Auth (cuotas de la guía) |
-| Volumen de escrituras | Cuotas diarias por usuario en `private.uso_cuota` (5 invitaciones, 60 versiones, 5 constancias, 3 cartas) | Funciones |
-| Inflar la constancia | La base recalcula los agregados y compara (§3.5) | `emitir_constancia` |
-| Colusión (testigo falso) | **No se puede impedir.** Se acota y se declara: nombre visible y fecha de alta de cada testigo, recuadro "Qué no significa" (spec 006 AC-2) | Contenido + UI |
-| Cuentas a granel | `authenticated` = cualquiera con cuenta. Ninguna política confía solo en el rol; todas exigen pertenecer al vínculo | RLS |
+| Self-witnessing | `testigo_id <> trabajadora_id`, different and verified email address | `check` + `aceptar_invitacion` |
+| Guessing or reusing invitations | Token ≥ 128 bits which is stored only as a hash; single use; expires 7 days | `private.invitacion` |
+| Guessing certificate tokens | Token of ≥ 240 bits in the fragment. Identical response for nonexistent and malformed tokens | `ver_constancia` |
+| Email bombing | Built-in limits of 5 emails per address per minute, 100 per minute per client, and ~100 per day per account (shared sender) | Auth (quotas in the guide) |
+| Write volume | Daily per-user quotas in `private.uso_cuota` (5 invitations, 60 versions, 5 certificates, 3 letters) | Functions |
+| Inflated certificate totals | Database recalculates and compares the aggregates (§3.5) | `emitir_constancia` |
+| Collusion (false witness) | Cannot be prevented. Limit risk and disclose it with each witness’s display name and registration date, and the "What this does not mean" box (spec 006 AC-2) | Content + UI |
+| Bulk accounts | `authenticated` = anyone with an account. No policy relies only on the role; all require belonging to the link | RLS |
 
-El plan Basic **no tiene reglas de rate limiting en el firewall** (son de Pro). Por eso las cuotas
-van en Postgres.
+The Basic plan **has no firewall rate-limiting rules**. Pro includes them. Enforce the quotas in Postgres.
 — https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md ·
 https://docs.aws.amazon.com/amplify/latest/userguide/quotas-chapter.md
 
-### 5.2 Verificador
+### 5.2 Verifier
 
-`/v#t=<token>` → HTML desde la CDN → `rpc/ver_constancia(token)` como `anon` → el navegador
-calcula el SHA-256 de `contenido` y lo compara con `digest` (verde o rojo) → el visitante escribe el
-código corto del papel → "Coincide con el papel". Estados: vigente, vencida, revocada, no
-encontrada y **servicio en pausa** (cualquier error de red, 5xx o tiempo de espera > 8 s; spec 006
-AC-10).
+`/v#t=<token>` → HTML from the CDN → `rpc/ver_constancia(token)` as `anon` → the browser calculates the SHA-256 of `contenido` and compares it to `digest` (green or red) → the visitor enters the short code from the printed copy → "Matches the printed copy". States: valid, expired, revoked, not found and **service on pause** (any network error, 5xx or timeout > 8 s; spec 006 AC-10).
 
-## 6. Bedrock: qué hace y cuánto puede gastar
+## 6. Bedrock: what it does and how much it can spend
 
-### 6.1 Uso propuesto: carta de referencia a partir de una constancia emitida
+### 6.1 Proposed use: reference letter from an issued certificate
 
-`POST /api/carta { constancia_id }` (route handler, el único SSR con lógica):
+`POST /api/carta { constancia_id }` (route handler, the only SSR with logic):
 
-1. Lee el token del usuario (`Authorization: Bearer`) y crea el cliente **como ese usuario**
-   (RLS: solo puede leer sus constancias).
-2. `rpc/consumir_cuota('carta')`: 3 por usuario y día, y un tope global de 100 al día
-   (usuario `*`). Si se superan, devuelve 429 y no llama al modelo.
-3. Hechos = el `contenido` **congelado** de la constancia, que ya está divulgado a terceros, más el
-   código corto. Nunca se usan pagos sueltos ni notas.
-4. `generateObject` (AI SDK) con un esquema zod. El modelo **no escribe cifras**: escribe texto con
-   marcadores (`{{meses}}`, `{{pagos_confirmados}}`, `{{testigos}}`, `{{periodo}}`, `{{codigo}}`…)
-   y el código los sustituye por los valores reales.
+1. Read the user token (`Authorization: Bearer`) and create the client **as that user**. RLS allows access only to their own certificate.
+2. `rpc/consumir_cuota('carta')`: 3 per user per day, and a global cap of 100 per day (user `*`). If exceeded, return 429 and do not call the model.
+3. Use the certificate’s **frozen** `contenido`, which is already shared with third parties, and its short code. Never use individual payments or s.
+4. `generateObject` (AI SDK) with a zod schema. The model **does not write figures**: writes text with placeholders (`{{meses}}`, `{{pagos_confirmados}}`, `{{testigos}}`, `{{periodo}}`, `{{codigo}}`...) and the code replaces them with the real values.
 
    ```ts
    const Carta = z.object({
@@ -520,137 +420,103 @@ AC-10).
      parrafos: z.array(z.string().max(600)).min(2).max(4),
      cierre: z.string().max(200),
    });
-   // Se rechaza si el texto tiene dígitos (/\d/), marcadores desconocidos o
-   // marcadores de datos no divulgados. Un reintento; después, plantilla determinista.
+   // Reject text containing digits (/\d/), unknown placeholders, or
+   // placeholders for undisclosed data. Retry once, then use the deterministic template.
    ```
-5. Se usan `maxOutputTokens: 700`, `temperature: 0.3` y un tiempo de espera de 10 s. El prompt vive
-   versionado en `src/lib/carta/prompt.v1.md` (PDD).
-6. Se guarda en `public.carta` (`constancia_id`, texto final, modelo, tokens de entrada y salida)
-   para no regenerarla y para medir el costo real.
-7. **Modo degradado:** si `AI_ENABLED=false`, se agotó la cuota o falla el modelo, se usa una
-   plantilla determinista con los mismos marcadores. La función nunca se queda sin respuesta.
+5. Use `maxOutputTokens: 700`, `temperature: 0.3`, and a 10-second timeout. Version the prompt in `src/lib/carta/prompt.v1.md` (PDD).
+6. Store the result in `public.carta` (`constancia_id`, final text, model, and input and output token counts) to avoid regenerating it and to measure actual cost.
+7. **Degraded mode:** if `AI_ENABLED=false`, the quota has run out or the model has failed, a deterministic template with the same markers is used. The function is never left unanswered.
 
-Integración: `aws amplifygen3 integration connect bedrock --name constancia-ia --app constancia
---arn arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0 --env preview --env production`.
-Inyecta `BEDROCK_REGION` y `BEDROCK_MODEL_ID` y concede `bedrock:InvokeModel*` **solo sobre ese
-modelo**. Antes hay que invocar el modelo una vez a mano.
+Integration: `aws amplifygen3 integration connect bedrock --name constancia-ia --app constancia
+--arn arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0 --env preview --env production`. Amplify injects `BEDROCK_REGION` and `BEDROCK_MODEL_ID` and grants `bedrock:InvokeModel*` **only on that model**. First invoke the model once manually.
 — https://docs.aws.amazon.com/amplify/latest/userguide/integrations-amazon-bedrock.md
 
-**[INFERENCIA]** `generateObject` del AI SDK con Nova usa *tool use* de la API Converse. Hay que
-comprobarlo en el primer spike; si falla, se usa `generateText` + JSON + `zod.parse`.
+**[INFERENCE]** The AI SDK’s `generateObject` with Nova uses *tool use* in the Converse API. Verify this in the first spike. If it fails, use `generateText` + JSON + `zod.parse`.
 — https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-object
 
-**Conflicto con las specs:** la spec 007 propone otro uso de la IA, leer la captura de un Yape.
-La arquitectura soporta las dos opciones con los mismos controles (route handler, modelo fijado,
-cuota en Postgres, presupuesto). Nova Lite acepta imágenes **[NO CONFIRMADO: costo por imagen]**.
-Recomendamos construir **una sola**; la elección es la decisión D4 del ADR-002.
+**Conflict with specs.** Spec 007 proposes a different AI use, reading a Yape screenshot. The architecture supports both options with the same controls (route handler, fixed model, Postgres quota, and budget). Nova Lite accepts images **[NOT CONFIRMED: cost per image]**. We recommend implementing **only one**. ADR-002 records the choice under D4.
 
-### 6.2 Límites y costo
+### 6.2 Limits and cost
 
-| Control | Valor |
+| Control | Value |
 |---|---|
-| Modelo | Un solo modelo fijado: Amazon Nova Lite (Nova Micro como alternativa más barata, solo texto) |
-| Tokens | ~1 200 de entrada y ≤ 700 de salida por carta |
-| Cuotas | 3 por usuario y día, 100 por día en total, guardadas en Postgres |
-| Interruptor | Variable `AI_ENABLED` por entorno (`aws amplifygen3 var set`) |
-| Presupuesto | AWS Budget mensual con alertas en USD 1 y USD 5 (gratis) |
-| Costo por carta | 1,2 × 0,00006 + 0,7 × 0,00024 ≈ **USD 0,00024** (precios on-demand de ADR-001) |
-| Peor caso mensual | 100/día × 31 = 3 100 cartas ≈ **USD 0,75** |
+| Model | One fixed model: Amazon Nova Lite (Nova Micro as a cheaper alternative, text only) |
+| Tokens | ~1 200 input and ≤ 700 output per letter |
+| Daily quota | 3 per user and day, 100 per day in total, saved in Postgres |
+| Switch | Variable `AI_ENABLED` by environment (`aws amplifygen3 var set`) |
+| Budget | AWS Budget monthly with alerts at USD 1 and USD 5 (free) |
+| Cost per letter | 1.2 × 0.00006 + 0.7 × 0.00024 ≈ **USD 0.00024** (ADR-001 on-demand prices) |
+| Worst case per month | 100/day × 31 = 3,100 letters ≈ **USD 0.75** |
 
-## 7. Fiabilidad durante el juicio (hasta el 28 feb 2027)
+## 7. Reliability during judging (through February 28, 2027)
 
-### 7.1 Riesgos del plan Basic (de la guía)
+### 7.1 Basic plan risks (guideline)
 
-| Riesgo | Qué pasa | Fuente |
+| Risk | What's going on? | Source |
 |---|---|---|
-| 7 días sin uso | Se pausa el backend; **una petición no lo reanuda** | https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.md |
-| 100 BCU-h/mes agotadas | Pausa; `backend resume` no funciona hasta el día 1 (UTC) | ídem + pricing.md |
-| 5 vCPU-h/mes agotadas (SSR + builds) | Se pausa el SSR y se bloquean los builds | https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md |
-| 1 M peticiones o 100 GB de CDN | El sitio deja de servirse | ídem |
-| Cada rama de Git que se sube crea su propia rama de backend (máx. 10 por cuenta) y un build | Se queman cómputo y ramas | https://docs.aws.amazon.com/amplify/latest/userguide/deploy-backend.md |
-| Correos de Auth | ~100 al día por cuenta con el remitente compartido | https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-email.md |
+| 7 days of inactivity | The backend pauses. **A request does not resume it** | https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.md |
+| 100 BCU-h/month exhausted | Pause; `backend resume` not working until day 1 (UTC) | idem + pricing.md |
+| 5 vCPU-h/month exhausted (SSR + buildings) | Pause the SSR and lock the builds | https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md |
+| 1 M requests or 100 GB CDN | The site is no longer served | idem |
+| Each pushed Git branch creates its own backend branch (max. 10 per account) and a build | Consumes compute and branch capacity | https://docs.aws.amazon.com/amplify/latest/userguide/deploy-backend.md |
+| Auth email | ~100 per day per account with shared sender | https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-email.md |
 
-### 7.2 Mitigaciones
+### 7.2 Mitigation
 
-1. **Latido diario (keep-alive).** EventBridge Scheduler (`rate(1 day)`) invoca una Lambda
-   (plantilla SAM en `functions/latido/`, patrón oficial). La Lambda:
-   - llama a `rpc/latido` **como `anon`, con la clave publicable**, sin IAM sobre Amplify (mínimo
-     privilegio; su rol solo tiene permisos de logs);
-   - hace un GET a `/v#t=<demo>`, comprueba el HTML y llama a `ver_constancia(<token demo>)`. Si
-     algo falla, lanza un error.
-   Una alarma de CloudWatch sobre el `Errors` de la Lambda (≥ 1 en 1 día) avisa por correo vía SNS.
-   — https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda-schedule.md
-   **[NO CONFIRMADO]** Que una petición `anon` cuente como "used" para el contador de 7 días. Hay
-   que probarlo en la primera semana: llamar a `latido` y ver si cambia `Last used` en
-   `aws amplifygen3 app get`. Si solo cuenta el tráfico firmado, la Lambda pasa a usar SigV4 con
-   `amplifygen3:Connect` **solo** sobre la rama `production`.
-   — https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda.md
-2. **Redundancia:** un workflow de GitHub Actions cada 3 días que hace el mismo GET y RPC. GitHub
-   desactiva los cron tras 60 días sin actividad en el repo; del 15 ene al 28 feb son 44 días.
-   **[INFERENCIA]**
-3. **Presupuesto de BCU.** El latido despierta el backend unos 5–6 min al día: ≈ 3 BCU-h/mes como
-   máximo. El resto depende del tráfico. **[NO CONFIRMADO]** La capacidad mínima con la que corre un
-   backend despierto. Suponiendo 1 BCU, cada visita aislada cuesta ≤ ~8 min. Durante el juicio
-   esperamos 10–60 BCU-h/mes. Para no acercarnos a 100: se desarrolla contra el backend **local**
-   (no consume BCU), `preview` solo para la prueba previa al despliegue y nada de ramas de Git con
-   backend.
-4. **Despliegues medidos.** No se conecta Git con despliegue automático por rama. Se despliega
-   con `aws amplifygen3 deploy` (preview) y `--env production` (con confirmación humana; lo impone
-   el skill). **Congelación de `production` desde el 15 ene**, salvo correcciones críticas. Se mide
-   cuántas vCPU-h gasta un build en el primer despliegue.
-5. **Guardia humana**, todos los lunes hasta el 28 feb (5 min):
+1. **Daily heartbeat (keep-alive).** EventBridge Scheduler (`rate(1 day)`) invokes Lambda (SAM template in `functions/latido/`, official pattern).
+   - Calls `rpc/latido` **as `anon` with the publishable key**. The Lambda role has permissions only for logs and has no Amplify IAM access.
+   - Sends a GET to `/v#t=<demo>`, checks the HTML, and calls `ver_constancia(<token demo>)`. Any failure raises an error.
+
+   A CloudWatch alarm on Lambda `Errors` (≥ 1 in 1 day) sends an email via SNS. — https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda-schedule.md
+
+  **[NOT CONFIRMED]** Whether an `anon` request counts as "used" for the seven-day timer. Test this in week one by calling `latido` and checking whether `Last used` changes in `aws amplifygen3 app get`. If only signed traffic counts, switch Lambda to SigV4 with `amplifygen3:Connect` on the `production` branch **only**. — https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda.md
+2. **Redundancy.** A GitHub Actions workflow runs the same GET and RPC every three days. GitHub disables cron workflows after 60 days of repository inactivity. January 15 to February 28 is 44 days. **[INFERENCE]**
+3. **BCU budget.** The heartbeat wakes the backend for about 5–6 min each day, at most ≈ 3 BCU-h/month. The rest depends on traffic. **[NOT CONFIRMED]** The minimum capacity of an awake backend. At 1 BCU, each isolated visit costs ≤ ~8 minutes. We expect 10–60 BCU-h/month during judging. To stay below 100, develop against the **local** backend (no BCU usage), reserve `preview` for predeployment tests, and avoid Git branches with backends.
+4. **Measured deployments.** Keep automatic Git branch deployments disconnected. Use `aws amplifygen3 deploy` for preview and `--env production` with human confirmation, as required by the skill. **Freeze `production` on January 15**, except for critical fixes. Measure vCPU-h per build at first deployment.
+5. **Manual check** every Monday through February 28 (5 min):
    ```bash
    aws amplifygen3 app get --app constancia          # estado READY, BCU-hours this month, Last used
    aws amplifygen3 db lint --env production --level error
-   # si está pausado (y no por BCU agotadas):
+   # if paused (and not because BCU quota is exhausted):
    aws amplifygen3 backend resume --app constancia
    ```
-   La guardia mira también la página de uso del plan (https://console.aws.amazon.com/amplifygen3/plan/usage).
-6. **Alarmas** (todas dentro de las 10 gratuitas de CloudWatch):
-   - `Errors` de la Lambda canario;
-   - `Backend5xxErrors > 0` durante 5 min (ejemplo oficial);
+   The guard also looks at the plan usage page (https://console.aws.amazon.com/amplifygen3/plan/usage).
+6. **Alarms** (all within 10 free CloudWatch):
+   - `Errors` of the Canary Lambda;
+   - `Backend5xxErrors > 0` for 5 minutes (official example);
    - `BackendThrottledCount > 0`;
-   - un pico de `AuthFailureCount`.
-   — https://docs.aws.amazon.com/amplify/latest/userguide/monitoring-with-cloudwatch.md
-7. **Logs:** muestreo de los access logs y retención de 14 días para no pasar de 5 GB.
-   — https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md
+   - a peak of `AuthFailureCount`. — https://docs.aws.amazon.com/amplify/latest/userguide/monitoring-with-cloudwatch.md
+7. **Logs:** log access sampling and 14-day retention to avoid 5 GB. — https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md
 
-### 7.3 Modo degradado (lo que ve cada uno)
+### 7.3 User experience in degraded mode
 
-| Fallo | Landing `/` | Verificador `/v` | Área privada | Carta |
+| Failed | Landing `/` | Verifier `/v` | Private area | Letter |
 |---|---|---|---|---|
-| Backend pausado o dormido-lento | Normal (estática) | "El servicio está en pausa; inténtelo en unos minutos" (spec 006 AC-10) | Banner de mantenimiento; no se puede leer ni escribir | No disponible |
-| SSR pausado (vCPU agotadas) | Normal **[INFERENCIA]** | Normal (no usa SSR) | Normal (cliente + Data API) | No disponible (la UI lo oculta si `/api/carta` da 5xx) |
-| Bedrock falla o tope alcanzado | Normal | Normal | Normal | Plantilla determinista |
-| CDN agotada | Caído (no hay mitigación en Basic) | Caído | Caído | Caído |
+| Backend paused or slow to wake | Normal (static) | "The service is paused. Try again in a few minutes." (spec 006 AC-10) | Maintenance banner. Reads and writes unavailable | Unavailable |
+| SSR paused (vCPU exhausted) | Normal **[INFERENCE]** | Normal (does not use SSR) | Normal (client + Data API) | Not available (the UI hides it if `/api/letter` gives 5xx) |
+| Bedrock fails or hits the cap | Normal | Normal | Normal | Deterministic template |
+| CDN quota exhausted | Down (no mitigation in Basic) | Down | Down | Down |
 
-Opción de mejora (decisión D3 del ADR-002): **firmar el contenido de la constancia con Ed25519**
-(clave como secreto de Amplify, `aws amplifygen3 var set CERT_SIGNING_KEY --secret`) e incluir
-contenido y firma en el fragmento del QR. Con eso el verificador puede mostrar "firma válida;
-registro en vivo no disponible" aunque el backend esté pausado, y un tercero puede verificar sin
-fiarse de nuestra base. La spec 004 lo deja fuera; no está en el plan base.
+Option for improvement (decision D3 of ADR-002): **sign certificate content with Ed25519** (key as Amplify secret, `aws amplifygen3 var set CERT_SIGNING_KEY --secret`) and include content and signature in the QR fragment. This lets the verifier can show "valid signature; live record not available" even if the backend is paused, and a third party can verify independently of our database. Spec 004 leaves it out; it is not in the base plan.
 — https://docs.aws.amazon.com/amplify/latest/userguide/environment-variables.md
 
-## 8. Estrategia de pruebas
+## 8. Test strategy
 
-Pirámide, de rápida a lenta. Las pruebas de base de datos van **contra el backend local de
-Amplify** (Docker), no contra un Postgres genérico. El motivo: `auth.uid()`, los roles `anon` y
-`authenticated` y la Data API solo existen ahí. La guía pide probar las políticas a través de la
-Data API, porque `amplify_admin` se salta RLS.
+Use a test pyramid from fast tests to slow tests. Run database tests **against the local Amplify backend** (Docker), where `auth.uid()`, roles `anon` and `authenticated`, and the Data API are available. The guide calls for testing policies through the Data API because `amplify_admin` bypasses RLS.
 — https://docs.aws.amazon.com/amplify/latest/userguide/backend-local-database.md
 
-| Capa | Qué cubre | Herramienta | Necesita |
+| Layer | Coverage | Tool | Requires |
 |---|---|---|---|
-| Unit | JCS + SHA-256 contra `004-vectores.json`; esquemas zod; agregados de constancia (función pura espejo); código corto; validador de la carta (dígitos o marcadores); estados derivados | Vitest | Nada |
-| DB (SQL) | Triggers de inmutabilidad (también como `amplify_admin`), hash en SQL igual a los vectores, cadena lineal con inserciones concurrentes, `verificar_cadena` tras romper una fila (desactivando el trigger en la base de prueba) | Vitest + `aws amplifygen3 local db query --output json` | Backend local |
-| DB (RLS / RPC) | Cada AC de seguridad: usuarios A, B y anónimo por la Data API con el SDK; T no puede ser su propio testigo; W1 no ve a T2; `anon` solo ve `ver_constancia` | Vitest + SDK, clave `hpk_v1.local`, usuarios creados con `local backend user create` | Backend local |
-| Lint de seguridad | RLS activado, vistas `security_invoker`, `search_path` fijado | `aws amplifygen3 local db lint --schema public,private --fail-on error` | Backend local |
-| Tipos | `db.types.ts` al día con las migraciones | `local gen-types` + `git diff --exit-code` | Backend local |
-| E2E | Flujo completo en dos contextos de navegador: invitar → código de Mailpit → aceptar → registrar → "No coincide" → corregir → confirmar → emitir → `/v` verde → código del papel; viewport de 360 px; backend caído → mensaje de pausa (red bloqueada con Playwright) | Playwright | `aws amplifygen3 local run` |
-| Evals IA | Carta: 10 constancias sintéticas, sin dígitos inventados y con marcadores válidos | Vitest (`tests/evals`), con un modelo real y bajo demanda | Credenciales de AWS |
-| Smoke post-deploy | `/`, `/v` demo verde, `rpc/latido`, `db lint` remoto | Script de Node | URL de preview o producción |
+| Unit | JCS + SHA-256 against `004-vectores.json`, zod schemas, a pure function mirroring certificate aggregates, short code, letter validation (digits or placeholders), and derived states | Vitest | None |
+| DB (SQL) | Immutability triggers (also as `amplify_admin`), SQL hashes matching the vectors, a linear chain with concurrent inserts, and `verificar_cadena` after breaking a row (disable the trigger in the test database) | Vitest + `aws amplifygen3 local db query --output json` | Local backend |
+| DB (RLS / RPC) | Every security AC: users A, B, and anonymous through the SDK and Data API. T cannot witness for herself, W1 cannot see T2, and `anon` can only see `ver_constancia` | Vitest + SDK, `hpk_v1.local` key, users created with `local backend user create` | Local backend |
+| Security lint | Activated RLS, views `security_invoker`, `search_path` fixed | `aws amplifygen3 local db lint --schema public,private --fail-on error` | Local backend |
+| Types | `db.types.ts` matches migrations | `local gen-types` + `git diff --exit-code` | Local backend |
+| E2E | Full flow in two browser contexts: invite → Mailpit code → accept → register → "Does not match" → correct → confirm → emit → `/v` green → paper code; 360 px viewport; fallen backend → pause message (network locked with Playwright) | Playwright | `aws amplifygen3 local run` |
+| Evals IA | Letter: 10 synthetic records, without invented digits and with valid markers | Vitest (`tests/evals`), with a real model and on demand | Credentials of AWS |
+| Post-deploy smoke test | `/`, green demo at `/v`, `rpc/latido`, remote `db lint` | Node script | Preview or production URL |
 
-### 8.1 Scripts propuestos (`package.json`)
+### 8.1 Proposed scripts (`package.json`)
 
 ```jsonc
 {
@@ -672,48 +538,35 @@ Data API, porque `amplify_admin` se salta RLS.
 }
 ```
 
-- `npm run check` no necesita Docker: es el gate de **toda** entrega (AGENTS.md, regla 5).
-- `npm run check:full` es obligatorio cuando una entrega toca `migrations/`, funciones SQL,
-  `src/app/api/` o flujos de auth. Antes hay que tener el backend local corriendo (`npm run dev`).
-  Los tests de `db` fallan con un mensaje claro si no lo encuentran (leen `local.endpoint` de
-  `amplify.local.json`).
-- **CI** (GitHub Actions, `ubuntu-latest`, que trae Docker): instala Node 22 y el AWS CLI más
-  reciente y ejecuta `npm ci`, `npm run check`, el backend local en segundo plano y
-  `npm run check:full`. Los comandos `local` no necesitan credenciales de AWS.
-  **[NO CONFIRMADO]** Si existe un modo de `local run` que levante solo el backend, sin el servidor
-  de desarrollo. Si no existe, el E2E reutiliza ese servidor.
+- `npm run check` does not need Docker: it is the gate of **all** delivery (AGENTS.md, rule 5).
+- `npm run check:full` is mandatory when a delivery touches `migrations/`, SQL functions, `src/app/api/` or auth flows. Before you have to have the local backend running (`npm run dev`). Tests `db` fail with a clear message if they do not find it (read `local.endpoint` of `amplify.local.json`).
+- **CI** (GitHub Actions, `ubuntu-latest` with Docker). Install Node 22 and the latest AWS CLI. Run `npm ci` and `npm run check`, start the local backend in the background, and run `npm run check:full`. `local` commands require no AWS credentials. **[NOT CONFIRMED]** Whether `local run` can start only the backend without the development server. If it cannot, reuse that server for E2E.
 
-## 9. Costos mensuales estimados
+## 9. Estimated monthly costs
 
-Supuestos para el mes de juicio: ~5 000 páginas vistas; ~300 sesiones que tocan el backend;
-~300 cartas; < 50 MB de datos; 1 latido diario. Precios del 2026-12-07.
+Assumptions for judging month: ~5,000 page views, ~300 sessions that reach the backend, ~300 letters, < 50 MB of data, and one daily heartbeat. Prices as of 2026-12-07.
 
-| Servicio | Uso estimado | Límite gratuito | Costo/mes |
+| Service | Estimated use | Free limit | Cost/month |
 |---|---|---|---|
-| Amplify Basic: CDN | < 50 000 peticiones, < 2 GB | 1 M peticiones, 100 GB | USD 0 |
-| Amplify Basic: cómputo SSR + builds | Solo `/api/carta` + ~15 builds **[NO CONFIRMADO: vCPU por build]** | 5 vCPU-h, 400 GB-h | USD 0 (sin overage posible) |
-| Amplify Basic: backend (Postgres, Auth, Data API) | 10–60 BCU-h (incluye ~3 del latido) | 100 BCU-h por backend | USD 0 |
-| Amplify Basic: almacenamiento de BD | < 0,1 GB | 2 GB-mes por cuenta, 1 GiB por rama | USD 0 |
-| Correos de Auth (remitente compartido) | < 30/día | ~100/día por cuenta | USD 0 |
-| Amazon Bedrock, Nova Lite | 300 cartas ≈ 0,36 M tokens de entrada y 0,2 M de salida | Sin free tier | **≈ USD 0,07** (tope duro: ≈ USD 0,75) |
-| AWS Lambda (latido + canario) | ~30 invocaciones, < 1 000 GB-s | 1 M peticiones, 400 000 GB-s | USD 0 |
-| EventBridge Scheduler | ~30 invocaciones | 14 M invocaciones | USD 0 |
-| CloudWatch: logs, métricas y alarmas | < 1 GB de logs, 4 alarmas | 5 GB, 10 alarmas | USD 0 |
-| SNS (correo de alarmas) | < 20 correos | **[NO CONFIRMADO]** el free tier no aparece en la página de precios | < USD 0,01 |
-| AWS Budgets | 2 presupuestos con alertas | La supervisión y las notificaciones son gratis | USD 0 |
-| GitHub Actions | CI + cron | Gratis en repos públicos | USD 0 |
-| **Total** | | | **≈ USD 0,07/mes; peor caso < USD 1** |
+| Amplify Basic: CDN | < 50,000 requests, < 2 GB | 1 M requests, 100 GB | USD 0 |
+| Amplify Basic: SSR + builds computation | Only `/api/letter` + ~15 builds **[NOT CONFIRMED: vCPU per build]** | 5 vCPU-h, 400 GB-h | USD 0 (no overage possible) |
+| Amplify Basic: backend (Postgres, Auth, Data API) | 10–60 BCU-h (includes ~3 BCU-h for the heartbeat) | 100 BCU-h per backend | USD 0 |
+| Amplify Basic: Database storage | < 0.1 GB | 2 GB-month per account, 1 GiB per branch | USD 0 |
+| Auth mail (shared sender) | < 30/day | ~100/day per account | USD 0 |
+| Amazon Bedrock, Nova Lite | 300 letters → 0.36 M tokens input and 0.2 M output | No free tier | **$0.07** (hard cap: $0.75) |
+| AWS Lambda (heartbeat + canary) | ~30 invocations, < 1 000 GB-s | 1 M requests, 400 000 GB-s | USD 0 |
+| EventBridge Scheduler | ~30 invocations | 14 M invocations | USD 0 |
+| CloudWatch: logs, metrics and alarms | < 1 GB log, 4 alarms | 5 GB, 10 alarms | USD 0 |
+| SNS (alarm email) | < 20 emails | **[NOT CONFIRMED]** the free tier does not appear on the price page | < USD 0.01 |
+| AWS Budgets | 2 budgets with alerts | Monitoring and notifications are free | USD 0 |
+| GitHub Actions | CI + cron | Free in public repositories | USD 0 |
+| **Total** | | | **$0.07/month; worst case < USD 1** |
 
-Fuentes: https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md ·
+Sources: https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md ·
 https://aws.amazon.com/lambda/pricing/ · https://aws.amazon.com/eventbridge/pricing/ ·
 https://aws.amazon.com/cloudwatch/pricing/ · https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/ ·
-precios de Bedrock en ADR-001.
+prices for Bedrock in ADR-001.
 
-**Para el artículo:** "Operar Constancia cuesta unos 7 centavos de dólar al mes. El hosting, la
-base de datos, el inicio de sesión y la API entran en el plan gratuito de Amplify, que no puede
-cobrar excesos. Lo único que se paga es la IA: unos 0,02 centavos por carta, con un tope diario
-que mantiene el peor caso por debajo de 1 dólar."
+**For the article:** "Constancia costs about 7 cents a month to operate. Hosting, database, sign-in, and API fit within Amplify’s free plan, which cannot charge overage fees. AI is the only paid usage, at about 0.02 cents per letter. A daily cap keeps the worst case below one dollar."
 
-Escalado **[INFERENCIA]**: por encima de unos 100 BCU-h al mes (uso diario real de varios cientos de
-personas), el siguiente paso es el plan Pro (USD 20/mes, 300 BCU-h, rate limiting en el firewall y
-recuperación a un punto en el tiempo de 7 días).
+Scaling **[INFERENCE]**. Above 100 BCU-h per month (several hundred daily active users), the next step is Pro (USD 20/month, 300 BCU-h, firewall rate limits, and seven-day point-in-time recovery).
