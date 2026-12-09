@@ -1,6 +1,6 @@
 # Colombian counsel review: witness notice and pilot data rights
 
-> **DRAFT. Not reviewed by a lawyer.** Decision needed before the December 14, 2026 pilot. Scope: Colombia; please review the English and es-CO notice and the linked privacy/terms drafts. Controller: Pablo Nicolás Marín (individual); pnicolasmarin2007@gmail.com is not yet a working mailbox.
+> **DRAFT. Not reviewed by a lawyer.** Decision needed before the December 14, 2026 pilot. Scope: Colombia; please review the English and es-CO notice and the linked privacy/terms drafts. Controller: Pablo Nicolás Marín (individual); contact pnicolasmarin2007@gmail.com.
 
 ## Product and witness action
 
@@ -24,7 +24,7 @@ Actions: “Accept and continue” / “Read the privacy notice” (es-CO: “Ac
 2. When a household member pays a caregiver for another family member, what facts determine who may bear labor and social-security obligations? Does this payment record materially alter risk relative to an existing transfer record? What, if anything, should the witness notice say? (CST arts. 23–24.)[4]
 3. Does the invitation acceptance plus separate sign-up authorization meet Law 1581's prior, express and informed authorization and proof requirements, including the worker-entered display name before the witness consents? What must be shown or retained at each step? (Law 1581 arts. 8–9, 17; Decreto 1377 arts. 5–9.)[1][2]
 4. Can the terms' lasting-confirmation clause justify retaining a pseudonymous payment ledger in the other party's account after deletion, when that party can still identify the former participant? What limits, retention period and objection process are required? (Law 1581 art. 8(e); Decreto 1377 arts. 9, 11.)[1][2]
-5. Is an individual controller acceptable for this pilot, and which domicile, address, telephone, contact and publication details must the privacy policy include? Is a working pnicolasmarin2007@gmail.com sufficient for rights requests, and what process is needed for complaints? (Law 1581 arts. 14–17; Decreto 1377 arts. 13–15.)[1][2]
+5. Is an individual controller acceptable for this pilot, and which domicile, address, telephone, contact and publication details must the privacy policy include? Is a personal email address sufficient for rights requests, and what process is needed for complaints? (Law 1581 arts. 14–17; Decreto 1377 arts. 13–15.)[1][2]
 6. Are self-declared 18+ and the proposed exclusion of minors adequate, or are additional safeguards needed if a minor is invited or their data appears in a payment record? (Law 1581 art. 7; Decreto 1377 art. 12.)[1][2]
 7. Please review the retention/deletion schedule, including witness names on expired invitations, backups, consent proof and pilot research events. What may lawfully persist after account deletion and for how long? (Law 1581 arts. 8, 17; Decreto 1377 arts. 9, 11.)[1][2]
 

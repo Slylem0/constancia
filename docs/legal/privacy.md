@@ -11,7 +11,7 @@
 
 - Version: 0.1 (draft) · Effective from: [DATE]
 - Who is responsible for your data: **Pablo Nicolás Marín** (individual controller)
-- Contact for anything about your data: **pnicolasmarin2007@gmail.com** (mailbox pending; not ready for publication)
+- Contact for anything about your data: **pnicolasmarin2007@gmail.com**
 
 ---
 
@@ -177,7 +177,7 @@ your data for a new purpose, we ask you again.
   (art. 13); a short notice for the sign-up screen is in `risks.md` §4.2.
 - The app must link this notice from sign-up, the invitation page, the profile and the footer of
   the verifier page.
-- Before publication, replace pnicolasmarin2007@gmail.com with a working mailbox and obtain the controller's
+- Before publication, confirm the contact mailbox is monitored and obtain the controller's
   required domicile, address and phone details through a private channel; do not invent or publish
   them here. Decreto 1377 de 2013 art. 13 requires these details in the policy (source in
   `docs/legal/risks.md` §6). Review the publication format with counsel.
