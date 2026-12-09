@@ -266,6 +266,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
   return <>
     <header className={landing ? 'site-header core-header landing-header' : 'site-header core-header'}>
       <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
+      {landing && <p className="site-tagline">{t['landing.eyebrow']}</p>}
       <LanguageSwitch locale={locale} onChange={next => {
         setLocale(next)
         if (profile) void run(async () => {

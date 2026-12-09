@@ -21,6 +21,7 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
   const engaged = useRef(false)
   const scroll = useRef(0)
   const amount = money(exampleAmount, 'COP', locale)
+  const date = paymentDate(exampleDate, locale)
 
   // The sign-in screen focuses its heading when it appears (or when its language changes). Here it
   // sits below the fold, so that focus would pull the first view down to the form and make keyboard
@@ -40,7 +41,6 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
   return <main className="landing">
     <section className="landing-hero" aria-labelledby="landing-title">
       <div className="landing-intro">
-        <p className="landing-eyebrow">{t['landing.eyebrow']}</p>
         <h2 id="landing-title">{t['landing.title']}</h2>
         <p className="landing-lede">{t['landing.lede']}</p>
         <div className="landing-actions">
@@ -56,7 +56,7 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
             <span className="landing-receipt-number">{t['landing.example.number']}</span>
           </p>
           <p className="landing-receipt-amount">{amount}</p>
-          <p className="landing-receipt-line">{paymentDate(exampleDate, locale)}</p>
+          <p className="landing-receipt-line">{date}</p>
           <p className="landing-receipt-line">{t['landing.example.paidBy']}</p>
           <p className="receipt-status confirmed">
             <span className="status-icon" aria-hidden="true" />{t['landing.example.status']}
@@ -70,24 +70,34 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
       <h2 id="landing-how">{t['landing.howTitle']}</h2>
       <ol aria-labelledby="landing-how">
         <li className="landing-step">
-          <div className="landing-sheet declared" aria-hidden="true">
-            <span className="landing-sheet-amount">{amount}</span><span /><span />
+          <div className="landing-step-scene" aria-hidden="true">
+            <div className="landing-sheet declared">
+              <span className="landing-sheet-amount">{amount}</span>
+              <span className="landing-sheet-line">{date}</span>
+            </div>
           </div>
           <h3>{t['landing.step1.title']}</h3>
           <p>{t['landing.step1.body']}</p>
           <p className="receipt-status declared"><span className="status-icon" aria-hidden="true" />{t['landing.step1.state']}</p>
         </li>
         <li className="landing-step">
-          <div className="landing-sheet confirmed" aria-hidden="true">
-            <span className="landing-sheet-amount">{amount}</span><span /><span />
+          <div className="landing-step-scene" aria-hidden="true">
+            <div className="landing-sheet confirmed">
+              <span className="landing-sheet-amount">{amount}</span>
+              <span className="landing-sheet-line">{date}</span>
+            </div>
           </div>
           <h3>{t['landing.step2.title']}</h3>
           <p>{t['landing.step2.body']}</p>
           <p className="receipt-status confirmed"><span className="status-icon" aria-hidden="true" />{t['landing.step2.state']}</p>
         </li>
         <li className="landing-step">
-          <div className="landing-sheet document" aria-hidden="true">
-            <span className="landing-sheet-seal" /><span /><span /><span />
+          <div className="landing-step-scene" aria-hidden="true">
+            <div className="landing-sheet document">
+              <span className="landing-sheet-brand">{t.brand}</span>
+              <span className="landing-sheet-amount">{amount}</span>
+              <span className="landing-sheet-seal confirmed"><span className="status-icon" /></span>
+            </div>
           </div>
           <h3>{t['landing.step3.title']}</h3>
           <p>{t['landing.step3.body']}</p>

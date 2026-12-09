@@ -302,3 +302,36 @@ under 100 ms.
 - Verifier page: under 100 KB without fonts, usable before they load. No chart libraries: bars
   are `div`s with `flex`.
 - Mobile first: design at 360px and check at 320px.
+
+---
+
+## 9. Design pass decisions (December 2026)
+
+A critique pass looked for patterns that make the app read as generic, template-made UI. What
+changed, and the rule each change sets:
+
+- **The brand faces actually load.** Zilla Slab 600 and Atkinson Hyperlegible Next (variable,
+  400–700) are self-hosted from `public/` as Latin-subset WOFF2 (about 60 KB together, OFL
+  licenses next to them), `font-display: swap`, declared in `src/app/tokens.css`. Before this,
+  every screen fell back to Georgia and the system sans. Figures are lining everywhere
+  (`lining-nums`): Zilla's default old-style figures made amounts look uneven.
+- **No eyebrow over headlines.** The audience line ("For work paid without a payslip") sits
+  next to the wordmark in the landing header, like the line under a shop sign.
+- **No step numbers.** "How it works" is an ordered list; its order is already its meaning.
+  Each step shows the same example receipt at that moment (declared, confirmed, on a
+  certificate) with real text, resting on one ruled line. No gray placeholder bars.
+- **Status labels are stamps, not pills.** Icon + word, state color on its tint, a 1px border
+  in the same color, `--radius-paper`. They size to their content.
+- **No colored side stripes on messages.** `.notice` is a tinted sheet with a hairline border.
+  The landing's limits line is fine print at the foot of the section. The verifier seal keeps
+  its left border (section 6): it is the one band the system defines that way.
+- **No card around cards.** Signed-in screens sit on the page, aligned with the header; the
+  receipts and the certificate are the only sheets. The landing's sign-in section keeps its
+  sheet and aligns with the page's left edge instead of floating in the center.
+- **The certificate shows its carbon copy on screen** (`.certificate-sheet`, `.print-area`)
+  and loses it in print, as section 6 describes.
+- **Monospace is for the fingerprint only.** The example receipt number uses tabular figures in
+  the text face.
+- **Browser surfaces use the palette:** text selection in `--carbon-copy`, caret in `--carbon`,
+  offset link underlines. Headings focused by a screen change show no ring; they are not
+  controls.

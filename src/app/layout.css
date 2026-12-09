@@ -43,6 +43,15 @@ p {
   overflow-wrap: anywhere;
 }
 
+/* Signed-in screens sit straight on the page, aligned with the header: the receipts and the
+   certificate are the sheets, so the screen itself is not wrapped in another one. */
+main.sheet.core {
+  padding: var(--space-2) 0 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
 .core-header .wordmark { margin: 0; }
 .core-header .wordmark a { text-decoration: none; color: var(--ink); }
 
@@ -107,12 +116,13 @@ p {
 .notice {
   margin-block: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-inline-start: var(--space-1) solid var(--carbon);
+  border: 1px solid var(--carbon-copy);
+  border-radius: var(--radius-paper);
   background: var(--carbon-tint);
   color: var(--ink);
 }
 
-.notice.error { border-inline-start-color: var(--disputed); background: var(--disputed-bg); }
+.notice.error { border-color: var(--disputed); background: var(--disputed-bg); }
 .notice-list { padding-inline-start: var(--space-5); }
 .notice-list li { margin-block: var(--space-2); }
 
@@ -182,17 +192,21 @@ p {
 .amount {
   display: block;
   font: 600 var(--text-xl) / 1.15 var(--font-display);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .featured .amount { font-size: clamp(var(--text-xl), 9vw, var(--text-3xl)); margin-bottom: var(--space-3); }
 .receipt-status {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-paper);
   font-size: var(--text-s);
   font-weight: 700;
+  line-height: 1.35;
 }
 .receipt-status.confirmed { color: var(--confirmed); background: var(--confirmed-bg); }
 .receipt-status.declared { color: var(--declared); background: var(--declared-bg); }
@@ -218,6 +232,7 @@ p {
 .version-history summary { min-height: var(--tap-min); padding-block: var(--space-2); color: var(--carbon); cursor: pointer; }
 .replaced { color: var(--ink-2); }
 
+.site-header > span.wordmark::before,
 .core-header .wordmark a::before {
   content: "";
   width: var(--space-6);
@@ -226,10 +241,12 @@ p {
   background: center / contain no-repeat url("../../design/brand/constancia-symbol.svg");
 }
 
-.featured .facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--space-4);
+@media (min-width: 480px) {
+  .featured .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
 }
 
 .status-icon { flex: 0 0 auto; }
@@ -245,12 +262,20 @@ p {
   background: var(--sheet);
   overflow-wrap: anywhere;
 }
+@media screen {
+  .certificate-sheet,
+  .print-area > article {
+    box-shadow: 2px 2px 0 var(--paper), var(--copy-offset) var(--copy-offset) 0 var(--carbon-copy);
+  }
+}
+.print-area { margin-block: var(--space-5) var(--space-6); }
+.core > .action { margin-block-start: var(--space-3); }
 .certificate-sheet h3 { font: 600 var(--text-l)/1.2 var(--font-display); color: var(--carbon); margin-block-start: 0; }
-.certificate-sheet table, .print-area table { overflow-wrap: normal; hyphens: auto; font-size: var(--text-s); }
-.certificate-sheet th, .certificate-sheet td, .print-area th, .print-area td { word-break: normal; }
+.certificate-sheet table, .print-area table, .verifier table { overflow-wrap: normal; hyphens: auto; font-size: var(--text-s); }
+.certificate-sheet th, .certificate-sheet td, .print-area th, .print-area td, .verifier th, .verifier td { word-break: normal; }
 .core .certificate-sheet h2, .core .print-area h2 { font: 600 var(--text-l)/1.2 var(--font-display); margin-block: var(--space-4) var(--space-2); }
 .certificate-row .facts { margin-block-end: var(--space-3); }
-.certificate-row code { font-variant-numeric: tabular-nums; font-weight: 700; }
+.certificate-row code { font-variant-numeric: lining-nums tabular-nums; font-weight: 700; }
 .certificate-status { display: block; }
 .certificate-row.active .certificate-status { color: var(--confirmed); }
 .certificate-row.expired .certificate-status,
@@ -306,20 +331,15 @@ p {
   padding-block: var(--space-5) var(--space-7);
 }
 
-.landing-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
-  color: var(--carbon);
+/* Who it is for sits with the name, like the line under a shop sign, not as a label over the
+   headline. */
+.landing-header { flex-wrap: wrap; column-gap: var(--space-4); }
+.site-tagline {
+  order: 3;
+  flex: 1 0 100%;
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--ink-2);
   font-size: var(--text-s);
-  font-weight: 700;
-}
-
-.landing-eyebrow::before {
-  content: "";
-  flex: 0 0 var(--space-6);
-  border-top: 2px solid currentColor;
 }
 
 .landing-hero h2 {
@@ -376,13 +396,13 @@ p {
   font-size: var(--text-s);
 }
 
-.landing-receipt-number { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.landing-receipt-number { font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.02em; }
 
 .landing-receipt-sheet .landing-receipt-amount {
   margin-block: var(--space-4) var(--space-1);
   color: var(--ink);
   font: 600 clamp(var(--text-2xl), 9vw, var(--text-3xl)) / 1.1 var(--font-display);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .landing-receipt-line { font-size: var(--text-s); }
@@ -410,7 +430,6 @@ p {
   margin: 0;
   padding: 0;
   list-style: none;
-  counter-reset: step;
 }
 
 .landing-step {
@@ -418,14 +437,15 @@ p {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  counter-increment: step;
 }
 
-.landing-step::before {
-  content: counter(step, decimal-leading-zero);
-  color: var(--carbon);
-  font: 600 var(--text-l) / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
+/* The same receipt, three moments: each sheet rests on one ruled line, as on a desk. */
+.landing-step-scene {
+  display: flex;
+  align-items: flex-end;
+  align-self: stretch;
+  padding-block-end: var(--space-4);
+  border-bottom: 1px solid var(--rule);
 }
 
 .landing-step h3 { margin: var(--space-2) 0 0; font: 600 var(--text-l) / 1.2 var(--font-display); }
@@ -436,57 +456,66 @@ p {
 .landing-sheet {
   display: grid;
   align-content: start;
-  gap: var(--space-2);
-  width: 10rem;
-  min-height: 6.5rem;
-  margin-block-end: var(--space-2);
+  gap: var(--space-1);
+  width: 11rem;
+  min-height: 5.5rem;
   padding: var(--space-3);
   background: var(--sheet);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-paper);
 }
 
-.landing-sheet > span:not([class]) { height: 6px; border-radius: 2px; background: var(--rule); }
-.landing-sheet > span:not([class]):last-child { width: 60%; }
+.landing-sheet-line { color: var(--ink-2); font-size: var(--text-xs); }
+.landing-sheet-brand { color: var(--ink-2); font: 600 var(--text-xs) / 1.2 var(--font-display); }
 .landing-sheet-amount {
   color: var(--ink);
   font: 600 var(--text-m) / 1.2 var(--font-display);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
 }
 
 .landing-sheet.declared { border: 2px dashed var(--declared); }
 .landing-sheet.confirmed,
 .landing-sheet.document { box-shadow: 2px 2px 0 var(--paper), var(--copy-offset) var(--copy-offset) 0 var(--carbon-copy); }
-.landing-sheet.document { width: 7.5rem; min-height: 8.5rem; }
+.landing-sheet.document { width: 9rem; min-height: 8rem; gap: var(--space-2); }
 .landing-sheet-seal {
-  height: var(--space-5);
-  border-inline-start: var(--space-1) solid var(--confirmed);
+  display: flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  color: var(--confirmed);
   background: var(--confirmed-bg);
 }
 
+/* The fine print at the foot of a document, not a callout. */
 .landing-limits {
-  max-width: 44rem;
+  max-width: 40rem;
   margin-block: var(--space-7) 0;
-  padding: var(--space-3) var(--space-4);
-  border-inline-start: var(--space-1) solid var(--rule-strong);
+  color: var(--ink-2);
   font-size: var(--text-s);
 }
 
 .landing .landing-sign-in {
   width: 100%;
   max-width: 40rem;
-  margin: 0 auto var(--space-7);
+  margin: 0 0 var(--space-7);
   scroll-margin-block-start: var(--space-4);
 }
 
 @media (min-width: 560px) {
+  .site-tagline {
+    order: 0;
+    flex: 0 1 auto;
+    margin: 0 auto 0 0;
+    padding-inline-start: var(--space-4);
+    border-inline-start: 1px solid var(--rule-strong);
+  }
   .landing-actions { display: flex; flex-wrap: wrap; }
   .landing-actions .action { width: auto; padding-inline: var(--space-5); }
 }
 
 @media (min-width: 720px) {
   .landing-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+  .landing-step-scene { min-height: 9.5rem; }
 }
 
 @media (min-width: 880px) {
