@@ -1,7 +1,7 @@
 ---
 id: 007
 title: AI-assisted reading of a payment screenshot (after the core)
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-07
 ---

@@ -1,7 +1,7 @@
 ---
 id: 006
 title: Public verifier view
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-07
 ---

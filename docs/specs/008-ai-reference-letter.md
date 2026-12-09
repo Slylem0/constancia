@@ -1,7 +1,7 @@
 ---
 id: 008
 title: AI reference letter generated from an issued certificate
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-07
 ---

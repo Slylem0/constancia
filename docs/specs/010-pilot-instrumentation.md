@@ -1,7 +1,7 @@
 ---
 id: 010
 title: Pilot instrumentation (metrics query, confirmation-opened event, demo accounts)
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-07
 ---

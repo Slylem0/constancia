@@ -1,7 +1,7 @@
 ---
 id: 005
 title: Shareable certificate with selective disclosure and expiry
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-07
 ---

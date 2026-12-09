@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Payment recorded as an immutable version
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-07
 ---
