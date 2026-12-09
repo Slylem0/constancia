@@ -5,7 +5,7 @@ import { SignatureV4 } from '@smithy/signature-v4'
 import { maxOutputTokens, modelId, temperature } from './model-config'
 import type { modelContext } from './types'
 
-const prompt = readFileSync(new URL('./prompt.v1.md', import.meta.url), 'utf8')
+const prompt = readFileSync(new URL('./prompt.v2.md', import.meta.url), 'utf8')
 export type Context = ReturnType<typeof modelContext>
 export type Model = (context: Context, signal: AbortSignal) =>
   Promise<{ text: string; inputTokens: number; outputTokens: number }>

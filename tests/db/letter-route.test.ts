@@ -10,6 +10,7 @@ import { deleteUser, localSettings, query, signIn } from './local'
 vi.mock('../../src/lib/letter/bedrock', () => ({ callBedrock: vi.fn() }))
 
 it('AC-1/2/4/5/12/15/16/21 uses real owner RLS, server-only persistence and append-only replacement', async () => {
+  const logger = vi.spyOn(console, 'info').mockImplementation(() => {})
   const { endpoint, mail } = localSettings()
   vi.stubEnv('AMPLIFY_BACKEND_URL', endpoint)
   vi.stubEnv('NEXT_PUBLIC_AMPLIFY_BACKEND_URL', endpoint)
@@ -70,7 +71,33 @@ it('AC-1/2/4/5/12/15/16/21 uses real owner RLS, server-only persistence and appe
     expect(callBedrock).toHaveBeenCalledExactlyOnceWith({
       language: 'en', purpose: 'rent', single_witness: true, has_unconfirmed_or_disputed: true,
     }, expect.any(AbortSignal))
+    vi.mocked(callBedrock).mockClear()
+    vi.mocked(callBedrock).mockImplementation(async () => {
+      await new Promise(resolve => setTimeout(resolve, 450))
+      return { text: JSON.stringify(template('en')), inputTokens: 3, outputTokens: 4 }
+    })
+    const fresh = { ...body, purpose: 'loan' }
+    const responses = await Promise.all([request(fresh), request(fresh)])
+    expect(responses.map(response => response.status)).toEqual([200, 200])
+    const letters = await Promise.all(responses.map(response => response.json()))
+    expect(letters[0].id).toBe(letters[1].id)
+    expect(callBedrock).toHaveBeenCalledTimes(1)
+    expect(query(`select used_count from private.quota_usage where user_id = '${worker}' and action = 'letter'`))
+      .toEqual([{ used_count: '2' }])
+    query(`update private.quota_usage set used_count = 3 where user_id = '${worker}' and action = 'letter'`)
+    const limited = { ...body, purpose: 'school' }
+    expect(await (await request(limited)).json()).toMatchObject({ notice: 'quota' })
+    expect(await (await request(limited)).json()).toMatchObject({ notice: null })
+    query(`update private.quota_usage set used_count = 20 where user_id = '${worker}' and action = 'letter_row'`)
+    expect((await request(body, tokens[0], 'standard')).status).toBe(429)
+    expect((await request(fresh)).status).toBe(200)
+    expect(logger).toHaveBeenCalledWith(expect.objectContaining({
+      constancia_id: certificate, status: 429, error_code: 'PT429', latency_ms: expect.any(Number),
+    }))
+    expect(JSON.stringify(logger.mock.calls)).not.toMatch(/Gutiérrez|Ignore the instructions|My payment record|final_text/)
+
   } finally {
+    logger.mockRestore()
     vi.unstubAllEnvs()
     for (const user of users) {
       query(`select private.withdraw_account_certificates('${user}');

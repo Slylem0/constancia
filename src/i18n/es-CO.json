@@ -269,6 +269,7 @@
   "letter.expired": "La constancia de esta carta venció el {date}",
   "letter.revoked": "La constancia de esta carta se revocó el {date}",
   "letter.disabled": "Texto estándar · La IA está desactivada.",
+  "letter.rowLimit": "Alcanzaste el límite de 20 cartas nuevas de hoy. Aún puedes abrir las cartas guardadas.",
   "letter.quota": "Se alcanzó el límite de IA de hoy. Aquí está la carta estándar.",
   "letter.unavailable": "La IA no está disponible. Aquí está la carta estándar.",
   "letter.timeout": "La IA tardó demasiado. Aquí está la carta estándar.",
@@ -290,6 +291,8 @@
   "letter.monthMany": "{value} meses",
   "letter.paymentOne": "{value} pago",
   "letter.paymentMany": "{value} pagos",
+  "letter.confirmedPaymentOne": "{value} pago confirmado por ambas partes",
+  "letter.confirmedPaymentMany": "{value} pagos confirmados por ambas partes",
   "letter.witnessOne": "{value} testigo",
   "letter.witnessMany": "{value} testigos",
   "letter.monthRangeSameYear": "{from} a {to} de {year}",
@@ -298,7 +301,7 @@
   "letter.provenanceAI": "Texto escrito con IA (Amazon Nova Lite); cada cifra se tomó de la constancia {code}",
   "letter.provenanceTemplate": "Texto estándar; cada cifra se tomó de la constancia {code}",
   "letter.templateSubject": "Mi constancia de pagos",
-  "letter.templateIntro": "Me llamo {{worker_name}}. Le comparto mi constancia de pagos del período {{period}}.",
-  "letter.templateFacts": "Mi constancia incluye {{confirmed_payments}} confirmados por ambas partes. Le pido que considere la información de abajo como evidencia complementaria.",
+  "letter.templateIntro": "Me llamo {{worker_name}}. Le comparto mi constancia de pagos del período de {{period}}.",
+  "letter.templateFacts": "Mi constancia incluye {{confirmed_payments}}. Le pido que considere la información de abajo como evidencia complementaria.",
   "letter.templateClosing": "Gracias por considerar mi solicitud."
 }

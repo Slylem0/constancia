@@ -46,6 +46,10 @@ export const placeholders = [
   'witness_names', 'issued_on', 'expires_on', 'short_code',
 ] as const
 
+function confirmedCount(certificate: Snapshot) {
+  return certificate.months.reduce((total, month) => total + BigInt(month.confirmed_count), 0n)
+}
+
 export function letterFacts(certificate: Snapshot, digest: string, language: Locale) {
   const t = messages(language)
   const numeral = new Intl.NumberFormat(language)
@@ -56,7 +60,7 @@ export function letterFacts(certificate: Snapshot, digest: string, language: Loc
   return {
     worker_name: certificate.worker_name, period: period(certificate, language),
     months_with_payments: noun('month', BigInt(confirmedMonths.length)),
-    confirmed_payments: noun('payment', confirmedMonths.reduce((total, month) => total + BigInt(month.confirmed_count), 0n)),
+    confirmed_payments: noun('payment', confirmedCount(certificate)),
     witness_count: noun('witness', BigInt(certificate.witness_count)),
     witness_names: new Intl.ListFormat(language).format(names),
     issued_on: displayDate(certificate.issued_on, language), expires_on: displayDate(certificate.expires_on, language),
@@ -67,8 +71,14 @@ export function letterFacts(certificate: Snapshot, digest: string, language: Loc
 export function letterText(certificate: Snapshot, digest: string, language: Locale, prose: Prose, origin: Origin) {
   const t = messages(language)
   const facts = letterFacts(certificate, digest, language)
+  const proseFacts = { ...facts }
+  if (origin === 'template') {
+    const count = confirmedCount(certificate)
+    proseFacts.confirmed_payments = t(count === 1n ? 'letter.confirmedPaymentOne' : 'letter.confirmedPaymentMany',
+      { value: new Intl.NumberFormat(language).format(count) })
+  }
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g,
-    (_, key: keyof typeof facts) => facts[key])
+    (_, key: keyof typeof facts) => proseFacts[key])
   const names = certificate.witnesses.map(witness => witnessLabel(witness, language, true))
   const range = t('verifier.dateRange', { from: displayDate(certificate.from_date, language),
     to: displayDate(certificate.to_date, language) })

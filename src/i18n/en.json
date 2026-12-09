@@ -269,6 +269,7 @@
   "letter.expired": "The certificate this letter refers to expired on {date}",
   "letter.revoked": "The certificate this letter refers to was revoked on {date}",
   "letter.disabled": "Standard text · AI is turned off.",
+  "letter.rowLimit": "You’ve reached today’s limit of 20 new letters. You can still open saved letters.",
   "letter.quota": "Today's AI limit is reached; here is the standard letter.",
   "letter.unavailable": "AI is unavailable. Here is the standard letter.",
   "letter.timeout": "AI took too long. Here is the standard letter.",
@@ -290,6 +291,8 @@
   "letter.monthMany": "{value} months",
   "letter.paymentOne": "{value} payment",
   "letter.paymentMany": "{value} payments",
+  "letter.confirmedPaymentOne": "{value} payment confirmed by both parties",
+  "letter.confirmedPaymentMany": "{value} payments confirmed by both parties",
   "letter.witnessOne": "{value} witness",
   "letter.witnessMany": "{value} witnesses",
   "letter.monthRangeSameYear": "{from} to {to} {year}",
@@ -299,6 +302,6 @@
   "letter.provenanceTemplate": "Standard text; every figure inserted from certificate {code}",
   "letter.templateSubject": "My payment record",
   "letter.templateIntro": "My name is {{worker_name}}. I am sharing my payment record for {{period}}.",
-  "letter.templateFacts": "My record shows {{confirmed_payments}} confirmed by both parties. Please consider the details below as supporting evidence.",
+  "letter.templateFacts": "My record shows {{confirmed_payments}}. Please consider the details below as supporting evidence.",
   "letter.templateClosing": "Thank you for considering my request."
 }

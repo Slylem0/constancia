@@ -508,6 +508,15 @@ export type Database = {
         Args: { user_id: string }
         Returns: string
       }
+      reserve_letter_open: {
+        Args: {
+          certificate_id: string
+          letter_language: string
+          letter_purpose: string
+          worker: string
+        }
+        Returns: string
+      }
       respond_to_version: {
         Args: { decision: string; seen_hash: string; version_id: string }
         Returns: string

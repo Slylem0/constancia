@@ -8,7 +8,7 @@ if (process.argv.length > 3 || (mode && !['--live', '--record-mock'].includes(mo
   process.exit(1)
 }
 const root = fileURLToPath(new URL('../', import.meta.url))
-const result = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--project', 'unit',
-  'tests/unit/letter-evals.test.ts'], { cwd: root, stdio: 'inherit',
+const result = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--project', 'evals',
+  'tests/evals/letter/letter.test.ts'], { cwd: root, stdio: 'inherit',
   env: { ...process.env, LETTER_EVAL_MODE: mode ?? 'mock' } })
 process.exitCode = result.status ?? 1

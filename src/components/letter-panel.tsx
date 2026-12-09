@@ -78,6 +78,8 @@ export function LetterPanel({ id, locale, inactive = false }: { id: string; loca
       if (key === 'letter.inactive' || key === 'letter.notFound') {
         setBlocked(true)
         setNotice(t[key])
+      } else if (key === 'letter.rowLimit') {
+        setNotice(t[key])
       } else {
         setNotice(t['requestFailed'])
       }

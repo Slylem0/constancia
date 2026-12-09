@@ -8,7 +8,7 @@ it('AC-2/3/5/13/16/23 restricts letter writes, reviews, quota and erasure to the
     not has_table_privilege('authenticated', 'public.letter', 'INSERT') as browser_write_denied,
     not has_table_privilege('service_role', 'public.letter', 'DELETE') as service_delete_denied,
     not has_function_privilege('authenticated', 'public.consume_letter_quota(uuid,text)', 'EXECUTE') as quota_denied,
-    not has_function_privilege('authenticated', 'private.delete_letters_for_worker(text)', 'EXECUTE') as purge_denied,
+    not has_function_privilege('authenticated', 'private.erase_certificate_letters(uuid)', 'EXECUTE') as purge_denied,
     (select relrowsecurity from pg_class where oid = 'public.letter'::regclass) as rls`))
     .toEqual([{ anonymous_denied: 't', owner_read: 't', browser_write_denied: 't',
       service_delete_denied: 't', quota_denied: 't', purge_denied: 't', rls: 't' }])
@@ -25,6 +25,7 @@ it('AC-3/4/5/6/13/16/21/23 binds letters, enforces limits, and erases drafts and
     reviewed timestamptz;
     draft jsonb;
     letter_digest text := repeat('a', 64);
+    bogota_day date := (clock_timestamp() at time zone 'America/Bogota')::date;
     utc_day date := (clock_timestamp() at time zone 'UTC')::date;
   begin
     insert into public.profile (user_id, name, time_zone) values
@@ -75,11 +76,27 @@ it('AC-3/4/5/6/13/16/21/23 binds letters, enforces limits, and erases drafts and
     assert public.consume_letter_quota(cert, 'letter-worker');
     assert not public.consume_letter_quota(cert, 'letter-worker');
     assert (select used_count from private.quota_usage where user_id = 'letter-worker' and action = 'letter'
-      and quota_date = (clock_timestamp() at time zone 'Pacific/Auckland')::date) = 1;
+      and quota_date = bogota_day) = 1;
     update private.quota_usage set used_count = 0 where user_id = '*' and action = 'letter' and quota_date = utc_day;
     assert public.consume_letter_quota(cert, 'letter-worker');
     assert public.consume_letter_quota(cert, 'letter-worker');
+    update public.profile set time_zone = 'Pacific/Honolulu' where user_id = 'letter-worker';
     assert not public.consume_letter_quota(cert, 'letter-worker');
+    assert (select count(*) from private.quota_usage where user_id = 'letter-worker' and action = 'letter') = 1;
+
+    for n in 2..20 loop
+      perform public.store_letter('letter-worker', true, draft);
+    end loop;
+    assert public.store_letter('letter-worker', false, draft)->>'id' is not null;
+    begin
+      perform public.store_letter('letter-worker', true, draft);
+      raise exception 'allowed the twenty-first letter';
+    exception when sqlstate 'PT429' then
+      assert sqlerrm = 'letter_row_daily_limit';
+    end;
+    assert (select count(*) from public.letter where constancia_id = cert) = 20;
+    -- Simulate the next quota day before checking erasure of the revoked certificate.
+    update private.quota_usage set quota_date = bogota_day - 1 where user_id = 'letter-worker' and action = 'letter_row';
 
     perform public.store_letter('letter-worker', false, draft || jsonb_build_object('constancia_id', second_cert));
     perform public.revoke_certificate(second_cert);

@@ -43,6 +43,7 @@ export async function requestLetter(input: LetterInput, action: LetterAction) {
     })
     if (response.status >= 500) return null
     if (response.status === 409) throw new Error('letter.inactive')
+    if (response.status === 429) throw new Error('letter.rowLimit')
     if (response.status === 404) throw new Error('letter.notFound')
     if (!response.ok) throw new Error('requestFailed')
     return await response.json() as Letter

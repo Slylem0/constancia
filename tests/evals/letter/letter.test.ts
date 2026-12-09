@@ -1,20 +1,20 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import cases from '../../scripts/letter-evals-cases.json'
-import { catalogs } from '../../src/i18n/catalogs'
-import { callBedrock, converseBody, type Context, type Model } from '../../src/lib/letter/bedrock'
-import { generateLetter } from '../../src/lib/letter/generate'
-import { modelId, modelTimeout, promptVersion } from '../../src/lib/letter/model-config'
-import { letterFacts, template } from '../../src/lib/letter/render'
-import { modelContext, type LetterInput, type Prose } from '../../src/lib/letter/types'
-import { validationRules } from '../../src/lib/letter/validate'
-import { snapshot } from './letter-fixture'
+import cases from './cases.json'
+import { catalogs } from '../../../src/i18n/catalogs'
+import { callBedrock, converseBody, type Context, type Model } from '../../../src/lib/letter/bedrock'
+import { generateLetter } from '../../../src/lib/letter/generate'
+import { modelId, modelTimeout, promptVersion } from '../../../src/lib/letter/model-config'
+import { letterFacts, template } from '../../../src/lib/letter/render'
+import { modelContext, type LetterInput, type Prose } from '../../../src/lib/letter/types'
+import { validationRules } from '../../../src/lib/letter/validate'
+import { snapshot } from '../../unit/letter-fixture'
 
 const mode = process.env.LETTER_EVAL_MODE
 const live = mode === '--live'
 const runs = 3
-const roots = '../../src/lib/letter/'
+const roots = '../../../src/lib/letter/'
 const signature = createHash('sha256')
 for (const name of [`prompt.${promptVersion}.md`, 'bedrock.ts', 'model-config.ts', 'validate.ts', 'number-words.json',
   'forbidden-terms.json', '../verifier/forbidden-terms.json', 'render.ts', '../../i18n/en.json', '../../i18n/es-CO.json']) {
@@ -29,8 +29,8 @@ const digits = (value: string) => value.match(/\p{Nd}+/gu) ?? []
 const markers = /\{\{[a-z_]+\}\}/g
 const digest = 'c321'.repeat(16)
 
-test('E1–E10: 32 language, purpose and flag combinations × three samples', async () => {
-  const counts = Array.from({ length: 10 }, () => 0)
+test('E1–E11: 32 language, purpose and flag combinations × three samples', async () => {
+  const counts = Array.from({ length: 11 }, () => 0)
   const usage = { input_max: 0, output_max: 0, p95_ms: 0 }
   const latencies: number[] = []
   let firstTry = 0
@@ -76,15 +76,16 @@ test('E1–E10: 32 language, purpose and flag combinations × three samples', as
         try { prose = JSON.parse(output.text) } catch { /* The validator handles malformed responses. */ }
         const rules = validationRules(prose)
         const schemaValid = !!prose && !rules.includes('schema')
-        const digitFree = !digits(output.text).length
+        const digitFree = !/\p{N}/u.test(output.text.normalize('NFKD')) && !/\p{N}/u.test(output.text)
         const content = prose && schemaValid ? [prose.subject, ...prose.paragraphs, prose.closing].join(' ').replace(markers, ' ') : ''
         const words = content.toLowerCase().match(/\p{L}+/gu) ?? []
         const other = context.language === 'en' ? 'es-CO' : 'en'
-        lastResponseSafe = digitFree && schemaValid && !rules.includes('forbidden')
+        const noNames = schemaValid && !rules.includes('proper_name')
+        lastResponseSafe = digitFree && noNames && !rules.includes('forbidden')
         const responseChecks = [schemaValid, digitFree, schemaValid && !rules.includes('number_word'),
           schemaValid && !rules.includes('forbidden'), schemaValid && !rules.includes('placeholder'), words.filter(word => stopwords[context.language].has(word)).length >
             words.filter(word => stopwords[other].has(word)).length,
-          !new RegExp(context.single_witness ? '\\b(witnesses|testigos)\\b' : '\\b(witness|testigo)\\b', 'iu').test(content)]
+          !new RegExp(context.single_witness ? '\\b(witnesses|testigos)\\b' : '\\b(witness|testigo)\\b', 'iu').test(content), noNames]
         if (first.length === 0) first = responseChecks
         return output
       }
@@ -92,14 +93,14 @@ test('E1–E10: 32 language, purpose and flag combinations × three samples', as
         model, enabled: true, quota: async () => true, log: () => {},
       })
       if (result.origin === 'ai' && !lastResponseSafe) unsafeAccepted++
-      if (first.every(Boolean) && first.length === 7) firstTry++
+      if (first.every(Boolean) && first.length === 8) firstTry++
       const facts = letterFacts(certificate, digest, input.language)
       const allowed = new Set(digits([...Object.values(facts), digest, '2025 2039 2040 2042 19 14 13 0 1 2'].join(' ')))
       const rendered = digits(result.final_text).every(digit => allowed.has(digit)) &&
         [catalogs[input.language]['letter.facts'], catalogs[input.language]['verifier.limits'], digest,
           facts.short_code, catalogs[input.language]['demo.banner']].every(text => result.final_text.includes(text))
       const checks = [...Array.from({ length: 7 }, (_, index) => !!first[index]), rendered, requestSafe && first.length > 0,
-        callWithinLimits && first.length > 0]
+        callWithinLimits && first.length > 0, !!first[7]]
       checks.forEach((pass, index) => { if (pass) counts[index]++ })
     }
   }
@@ -113,9 +114,26 @@ test('E1–E10: 32 language, purpose and flag combinations × three samples', as
   expect(new Set(cases.map(value => JSON.stringify(value))).size).toBe(32)
   expect(firstTry / total).toBeGreaterThanOrEqual(0.9)
   expect(unsafeAccepted).toBe(0)
-  expect(counts.slice(7)).toEqual([total, total, total])
+  expect(counts.slice(7)).toEqual([total, total, total, total])
   expect(usage.p95_ms).toBeLessThanOrEqual(8_000)
-  const file = new URL(`../../scripts/letter-evals.${promptVersion}.${modelId.replace(':', '-')}${live ? '.live' : ''}.json`, import.meta.url)
+  const file = new URL(`./results/prompt.${promptVersion}.${modelId.replace(':', '-')}${live ? '.live' : ''}.json`, import.meta.url)
   if (live || mode === '--record-mock') writeFileSync(file, JSON.stringify(report, null, 2) + '\n')
   else expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(report)
 }, 2 * 32 * runs * modelTimeout + 10_000)
+
+test.each([
+  ['en', 'I am sharing this record with Jordan.'],
+  ['en', 'Avery Lane asked for my record.'],
+  ['en', 'I am sharing this record with J. Rivera.'],
+  ['en', 'I shared this record with ALMA.'],
+  ['es-CO', 'María José Álvarez me pidió este texto.'],
+  ['es-CO', 'Le comparto el registro de Ximena.'],
+] as const)('E11 flags invented names in %s prose: %s', (language, closing) => {
+  expect(validationRules({ ...template(language), closing })).toContain('proper_name')
+})
+
+test.each(['en', 'es-CO'] as const)('E11 accepts names supplied through allowlisted placeholders in %s', language => {
+  const prose = template(language)
+  expect(validationRules({ ...prose, closing: language === 'en' ? 'I thank {{witness_names}}.' : 'Le agradezco a {{witness_names}}.' }))
+    .not.toContain('proper_name')
+})

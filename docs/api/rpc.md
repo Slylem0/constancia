@@ -229,6 +229,8 @@ Purposes are `rent`, `loan`, `school`, and `other`.
 The optional `X-Letter-Action` header selects `open` (default),
 `regenerate`, or `standard`. Unknown certificate IDs and IDs belonging to other
 workers return 404. Inactive certificates return 409. Extra body fields return 400.
+A worker who already created 20 letters that Bogotá day receives 429 on a new
+write. Saved letters remain available.
 On 503 or a transport timeout the browser loads the worker's snapshot through RLS
 and renders the same standard text on the device.
 
@@ -237,14 +239,17 @@ and renders the same standard text on the device.
 - `review_letter(id)` records and returns the owner’s first review timestamp for an
   active certificate. Review metadata lives separately from the immutable letter row.
 - `consume_letter_quota(certificate_id, worker)` is server-only. It reserves one AI
-  generation before inference, at most three per worker per profile-local day and
+  generation before inference, at most three per worker per Bogotá calendar day and
   100 across the app per UTC day. A validation retry uses the same reservation.
+- `reserve_letter_open(certificate_id, worker, letter_language, letter_purpose)` is
+  server-only. It checks the saved letter and any in-flight reservation under the
+  certificate lock before debiting AI quota. Concurrent opens wait for the same
+  saved result without holding a database transaction open during inference.
 - `store_letter(worker, replace_existing, draft)` is server-only. It locks and
   checks the owned certificate again before storing the final text. A normal open
   reuses the latest letter. Regeneration appends a row.
-- The certificate-content purge trigger deletes the affected letters and their
-  reviews within the withdrawal transaction. The private
-  `delete_letters_for_worker(worker text)` helper also supports explicit account erasure.
+- The certificate-content purge trigger deletes the affected letters, reviews,
+  and in-flight reservations inside the withdrawal or account erasure transaction.
   Gen 3 account subjects are opaque text.
 
 Bedrock defaults off unless `AI_ENABLED=true`. Amplify injects `BEDROCK_MODEL_ID`
@@ -253,7 +258,8 @@ versioned prompt, language, purpose, and two boolean flags. Before enabling AI,
 run `npm run letter:check-config` against the target environment and
 `npm run letter:evals -- --live` against Nova Lite. The config check reads deployment
 settings, the scoped session policy, and budget subscriptions. The eval run writes
-live evidence separately from the versioned mock evidence checked by CI.
+live evidence separately from the versioned mock evidence checked by CI under
+`tests/evals/letter/results/`.
 
 The bilingual template and device fallback keep the letter usable on a phone when
 compute is paused. RLS and atomic quotas enforce access and bound spend on Amplify.

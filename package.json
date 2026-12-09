@@ -13,9 +13,9 @@
     "db:types": "aws amplifygen3 local gen-types --output-file src/lib/db.types.ts",
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
-    "test:evals": "vitest run --project evals --passWithNoTests",
+    "test:evals": "vitest run --project evals",
     "smoke": "node scripts/smoke.mjs",
-    "check": "npm run lint && npm run typecheck && npm run test:unit",
+    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:evals",
     "check:full": "npm run check && npm run db:lint && npm run test:db && npm run test:e2e",
     "letter:evals": "scripts/letter-evals",
     "letter:check-config": "scripts/check-ai-config"
