@@ -24,3 +24,5 @@ and what changes. Move answered questions to the Decisions made section of `agen
 | 2026-12-09 | Legal / PM | Run the pilot with real data or demo data, after the AI legal opinion's gates? | Demo first | ✅ Demo data for the hackathon; real pilot only after the gates in `docs/legal/legal-opinion.md` |
 | 2026-12-09 | Legal / PM | Amend spec 009: on account deletion, the person's confirmations are erased or anonymized (no Terms-based retention of linkable data) | Yes | ✅ Approved |
 | 2026-12-09 | Legal | Controller address and phone for the privacy notice | — | ✅ Provided by Pablo (city to confirm) |
+| 2026-12-09 | Architect | ADR-003 two-step account deletion; AC-4 promise becomes "immediately, or within 24 h if a temporary failure occurs" | Accept | ✅ Accepted |
+| 2026-12-09 | Orchestrator | Enable Bedrock (Nova Lite) in production for spec 008 and create the AWS Budget alerts at USD 1 and 5 (≈ USD 0.07/month, cap < USD 1) | Yes, after spec 008 merges | Pending |
