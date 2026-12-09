@@ -1,0 +1,28 @@
+name: Keep production backend awake
+
+on:
+  schedule:
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call anonymous heartbeat
+        env:
+          AMPLIFY_BACKEND_URL: ${{ vars.AMPLIFY_BACKEND_URL }}
+          AMPLIFY_BACKEND_PUBLISHABLE_KEY: ${{ vars.AMPLIFY_BACKEND_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$AMPLIFY_BACKEND_URL"
+          test -n "$AMPLIFY_BACKEND_PUBLISHABLE_KEY"
+          curl --fail-with-body --silent --show-error \
+            -X POST "$AMPLIFY_BACKEND_URL/rest/v1/rpc/heartbeat" \
+            -H "apikey: $AMPLIFY_BACKEND_PUBLISHABLE_KEY" \
+            -H 'Content-Type: application/json' \
+            --data '{}'
+          printf '\n'

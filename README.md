@@ -52,8 +52,8 @@ Keep the local backend running for `check:full`. Local auth tests use Mailpit fo
 
 ## Status and links
 
-The repository currently contains a Next.js/Amplify scaffold and test harness. The payment and client-confirmation flows, versioned corrections, shareable constancia, real verifier, reference letter, bilingual production UI and real-user pilot are not built or validated yet. No reviewer acceptance is claimed; the [desk research](docs/product/research/2026-12-07-constancia-validation.md) is not a field interview.
+Built so far: email-code sign-in, witness invitations, payment registration, witness confirmation and corrections with an append-only hash-chained history, and shareable certificates with a static verifier, bilingual (en/es-CO), deployed on Amplify Gen 3. Not built yet: the AI reference letter, screenshot reading, account-deletion flow and pilot metrics. The pilot runs on demo data; no real-user results are claimed, and the [desk research](docs/product/research/2026-12-07-constancia-validation.md) is not a field interview.
 
-- Live app: `<LIVE_URL>`
+- Live app: <https://constancia.amplify.app>
 - Demo video: `<VIDEO_URL>`
 - Article: `<ARTICLE_URL>`
