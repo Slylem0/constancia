@@ -10,6 +10,9 @@ date: 2026-12-09
 
 > New in rev. 4 (2026-12-07). Source: `docs/legal/risks.md` R3, R15, R17 and §3 (deletion design).
 >
+> **Rev. 7 (2026-12-09): AC-17 keeps the "new account" flag after witness deletion
+> (`witness_was_new`), approved by Pablo after the security review.**
+>
 > **Rev. 6 (2026-12-09): AC-3, AC-4, AC-24 and design notes amended per ADR-003 (accepted by
 > Pablo): two-step deletion, database transaction then auth user, with a retried sweep.**
 >
@@ -167,8 +170,14 @@ gates, and this spec closes gate 3 on the product side.
   that do not include W are untouched (test with two certificates, one with W and one without).
 - **AC-17 (changed in rev. 5: no closing date):** Given a worker who issues a new certificate
   after W deleted, when it includes W's link, then W's past confirmed payments count under
-  "Former witness (account deleted)" (spec 005 AC-17), with no name, sign-up date, closing date or
-  "new account" flag.
+  "Former witness (account deleted)" (spec 005 AC-17), with no name, sign-up date or closing date.
+  **(Rev. 7, Pablo 2026-12-09)** The spec 005 AC-16 "new account" flag survives deletion: before
+  erasing W, the deletion transaction stores on the link one non-identifying boolean,
+  `witness_was_new` (true when W's account was created less than 30 days before W's first
+  confirmation on that link). New certificates keep showing the flag next to "Former witness" when
+  it is true, so deleting a second account cannot hide a self-confirmation pattern. The boolean is
+  the only fact kept; the AC-24 residue scan still finds no id, email, name or date of W. Tests:
+  29 days → flag survives deletion; 30 days → no flag; residue scan unchanged.
 
 ### No residue
 - **AC-18 (changed in rev. 5: replaces the orphaned-link job):** Given a link where the witness
