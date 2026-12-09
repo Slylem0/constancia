@@ -3,7 +3,7 @@ id: 004
 title: History integrity (append-only and verifiable chain)
 status: approved   # draft | approved | implemented | rejected
 author: product-manager
-date: 2026-12-07
+date: 2026-12-09
 ---
 
 # History integrity (append-only and verifiable chain)
@@ -22,6 +22,18 @@ date: 2026-12-07
 >   account-deletion function and the maintenance job of spec 009. AC-3 changed (no note). AC-4
 >   changed (vectors). New: AC-11 to AC-13.
 > - Nothing is built yet: no migration or vector file to rewrite.
+>
+> Rev. 5 (2026-12-09), matching spec 009 rev. 5, **amended per Pablo 2026-12-09** (deletion
+> erases or irreversibly anonymizes; no Terms-based retention of linkable data):
+> - AC-3 changed: the hashed author is the author's **role in the link** (`worker`/`witness`),
+>   never an account id. Identity stays in unhashed columns that deletion can erase.
+> - AC-7 changed: a confirmation stores the signer's role, not an account id.
+> - AC-11 changed: the purge also erases the certificate's owner reference.
+> - AC-12 changed: the hard delete runs inside `suprimir_mi_cuenta()` when the **worker** deletes,
+>   not in a maintenance job for links both parties left.
+> - AC-2, AC-4 and AC-13 adjusted to match.
+> - Already built: the core ledger migration hashes `auth.uid()`. It must be changed and the
+>   vectors regenerated before real data (demo data only today).
 
 ## Problem
 A history anyone can silently edit is useless as evidence. Codex's critique, and ours: a hash
@@ -55,17 +67,20 @@ judges reading the repo and the article, and by the tests.
 - **AC-2 (changed in rev. 4: exceptions added):** Given the database role the application uses
   (not a superuser), when it runs an UPDATE or DELETE directly in SQL on those tables, then the
   database rejects it (by permissions or by trigger), except when the statement runs inside
-  `suprimir_mi_cuenta()` or the deletion maintenance job (spec 009) and matches AC-11 or AC-12.
-- **AC-3 (changed in rev. 4: note removed):** Given a new version, when it is saved, then its
-  `hash` is the SHA-256 (lowercase hex) of the UTF-8 bytes of the RFC 8785 (JCS) canonical JSON
-  of: a format tag (`v`), payment id, version number, amount in minor units, currency, payment
-  date, method, author id, `creado_en` and `hash_anterior`. No free text is ever part of the hash.
+  `suprimir_mi_cuenta()` (spec 009) and matches AC-11 or AC-12.
+- **AC-3 (changed in rev. 4: note removed; rev. 5: author role):** Given a new version, when it is
+  saved, then its `hash` is the SHA-256 (lowercase hex) of the UTF-8 bytes of the RFC 8785 (JCS)
+  canonical JSON of: a format tag (`v`), payment id, version number, amount in minor units,
+  currency, payment date, method, the author's role in the link (`worker` or `witness`),
+  `creado_en` and `hash_anterior`. No free text, account id, email or name is ever part of the
+  hash (test: the stored author value is one of the two role strings).
   - **Every value is serialized as a string** (including amount and version number), so SQL and
     TypeScript produce exactly the same text.
   - `creado_en` is UTC with microseconds (`YYYY-MM-DDTHH:MM:SS.ffffffZ`).
   - `hash_anterior` is the hash of the version saved immediately before within the same link.
   - For a link's first version, `hash_anterior` is the constant `GENESIS`.
-- **AC-4 (changed in rev. 4: the non-ASCII note vector is replaced):** Given the test vectors
+- **AC-4 (changed in rev. 4: the non-ASCII note vector is replaced; rev. 5: vectors use role
+  authors):** Given the test vectors
   published in `docs/specs/004-vectores.json` (at least 4: an initial version with
   `hash_anterior = GENESIS`, a later version on the same link, a correction, and a certificate
   content (spec 005) with non-ASCII display names, e.g. es-CO "Doña Patricia Núñez"), when the hash or
@@ -75,8 +90,8 @@ judges reading the repo and the article, and by the tests.
   the number of versions checked.
 - **AC-6:** Given a link where a test, as superuser on a test database, changed the amount of
   version N, when verification runs, then it returns `broken at version N`.
-- **AC-7:** Given a confirmation, when it is saved, then it stores the hash of the version it
-  confirms. If that hash doesn't match the version's recomputed hash, verification marks the
+- **AC-7 (rev. 5: role, not account id):** Given a confirmation, when it is saved, then it
+  stores the signer's role in the link (no account id) and the hash of the version it confirms. If that hash doesn't match the version's recomputed hash, verification marks the
   confirmation as invalid.
 - **AC-8:** Given two versions created at the same time on the same link, when they are saved,
   then the chain stays linear, with no two versions sharing the same `hash_anterior`. Tested with
@@ -88,17 +103,18 @@ judges reading the repo and the article, and by the tests.
 - **AC-11 (new, rev. 4) Exception 1, certificate purge:** Given a certificate that is being
   withdrawn or revoked as part of an account deletion (spec 009), when `suprimir_mi_cuenta()`
   runs, then (a) the certificate's `contenido` is set to null while `token_hash`, `digest`, issue,
-  expiry, `revocada_en`/`retirada_en` and status are kept, and (b) every letter (`carta`, spec 008)
-  of that certificate is deleted. No other column of `constancia` changes. The same UPDATE on
-  `contenido`, or a DELETE on `carta`, attempted outside that function fails (test).
-- **AC-12 (new, rev. 4) Exception 2, orphaned link:** Given a link whose worker and witness have
-  both deleted their accounts (spec 009), when the deletion maintenance job runs, then it
-  hard-deletes that link's `pago`, `version_pago` and `confirmacion` rows. The job refuses (and
-  deletes nothing) for any link where at least one party still has an account (test with one
-  party remaining).
+  expiry, `revocada_en`/`retirada_en` and status are kept, (b) every letter (`carta`, spec 008)
+  of that certificate is deleted, and (c, rev. 5) when the deleting account is the certificate's
+  owner, its owner reference is set to null. No other column of `constancia` changes. The same
+  UPDATEs, or a DELETE on `carta`, attempted outside that function fail (test).
+- **AC-12 (changed in rev. 5) Exception 2, worker's link:** Given a worker who deletes her account
+  (spec 009 AC-11), when `suprimir_mi_cuenta()` runs, then it hard-deletes the `pago`,
+  `version_pago` and `confirmacion` rows of every link where she is the worker, whole chains
+  only. It never deletes rows of a link where the deleting account is only the witness (test:
+  a witness's deletion leaves every version and confirmation of her links in place).
 - **AC-13 (new, rev. 4):** Given a link where one party deleted her account (spec 009) and the
   other did not, when chain verification runs, then it still returns `intact`: account deletion
-  changes no hashed field (author ids stay as pseudonymous ids).
+  changes no hashed field (the hash holds roles, not account ids; spec 009 AC-24).
 
 ## Design and technical notes
 - ADR-001 and ADR-002 (accepted, D2): the hash is computed in a `BEFORE INSERT` trigger on
@@ -109,7 +125,7 @@ judges reading the repo and the article, and by the tests.
 - Why the exceptions don't weaken the promise: AC-11 erases personal content of a certificate the
   holder or a named witness no longer backs; the digest stays, so a paper copy still proves what
   was issued, and the verifier page says the certificate is no longer available (spec 006). AC-12
-  removes a history nobody owns any more. Neither changes a surviving version or confirmation,
+  removes, whole, a history its owner chose to erase. Neither changes a surviving version or confirmation,
   so tampering with a live history is still detected (AC-6). The README states both exceptions.
 - `carta` (spec 008) is added to the protected tables in AC-1 because its append-only rule (spec
   008 AC-3) uses the same mechanism; its only exception is AC-11(b). `pago` is added because AC-12

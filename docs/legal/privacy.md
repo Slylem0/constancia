@@ -128,7 +128,8 @@ what kind of relationship you have. We don't give legal or tax advice.
 | Invitations not accepted | Expire after 7 days; the pilot should not store an invited person's identifying name without authorization **[SPEC 001 AMENDMENT REQUIRED]** |
 | Server logs | 14 days |
 | Optional research events | Erase when research consent is withdrawn, the account is deleted, or at the 28 Feb 2027 pilot review **[VERIFY JOB]** |
-| Proof of your consent and of deletion requests | Retain only minimal proof for a justified, documented period with access restricted; it may remain linkable. **[PERIOD AND FIELDS TO SET]** |
+| Proof of your consent, after you delete your account | A deletion record with a reference number, the date, and which notice versions you had accepted. It has no email, name or account id, so it cannot be connected to you inside Constancia. **[PERIOD TO SET]** |
+| Our log of rights requests sent by email | Kept outside the app, with your email, only to answer the request and prove we did, for the period in which a claim can be made. **[PERIOD TO SET]** |
 | Backups | Deleted data may remain until backup rotation; **[MEASURE ACTUAL PERIOD BEFORE PUBLICATION]** |
 
 ## 9. Your rights
@@ -143,8 +144,8 @@ Under Colombian law (Ley 1581 de 2012) you can:
 - **Complain** to the Superintendencia de Industria y Comercio (SIC), after you have first asked
   us (Ley 1581, art. 16).
 
-**How:** write to **pnicolasmarin2007@gmail.com**; the proposed “Delete my account” profile action
-is an additional route only after it is built and tested. Rights requests are free. We may need
+**How:** write to **pnicolasmarin2007@gmail.com**, or use “Delete my account” and “Download my
+data” in your profile **[ONLY ONCE BUILT AND TESTED]**. Rights requests are free. We may need
 to verify that you are the person concerned before disclosing or deleting account data.
 
 **How long we take:** questions, up to 10 business days. Requests to correct or delete, up to 15
@@ -153,23 +154,32 @@ business days. If we need more time, we tell you why, and we never take more tha
 
 ## 10. What happens when you delete your account
 
-**The proposed account-deletion design removes:** your email, sign-in, name, summaries and AI
-letters. There are no payment notes or comments in the approved pilot design. Shared links to
-affected summaries will no longer show their contents, but a paper copy cannot be recalled.
-**[DO NOT PUBLISH THIS AS A WORKING FEATURE UNTIL IMPLEMENTED AND TESTED.]**
+When you delete your account, we **erase** the data that identifies you, or make it anonymous so
+it can no longer be connected to you. We do not keep identifying data because of a sentence in the
+Terms. **[DO NOT PUBLISH THIS AS A WORKING FEATURE UNTIL SPEC 009 IS IMPLEMENTED AND TESTED.]**
 
-**Proposed retained data — unresolved:** a payment is about two people. The current design would
-keep the amount, date and confirmation status in the other person's account, without your display
-name, while that person uses Constancia. They may still know it was you. This is **not anonymous**;
-you can ask us to review or erase that linkable data at our contact address. We will explain any
-specific legal or contractual reason for refusing a request; a sentence in the Terms alone is not
-a guarantee that we may retain it. **[RESOLVE BEFORE LIVE USE; SEE `legal-opinion.md` Q4.]**
+**Always erased:** your email, sign-in, name, language and time zone, your consent records (see
+the deletion record in section 8), your summaries' contents, your AI letters, your usage counters
+and any research events.
 
-**Paper copies** of a summary that you already gave to someone can't be recalled by us.
+A payment is about two people, so what happens to it depends on your role:
 
-If you are a **witness**, the current design would show earlier confirmations as “Former witness”
-to the worker, and summaries that named you would stop showing data. You may still be identifiable
-from the shared history. **[SUBJECT TO THE SAME UNRESOLVED ERASURE REVIEW.]**
+- **If you are the worker:** we erase your payments, every version and every confirmation. The
+  people who confirmed them no longer see them. They see a short notice that a link was closed,
+  without your name.
+- **If you are a witness:** the worker keeps her own payments. Your past confirmations still
+  count for her, shown as "confirmed by a former witness (account deleted)". We erase your
+  account, your name and the name the worker used for you, and we keep nothing that connects
+  those confirmations to you or to your other links. We tell the worker that a witness left,
+  without saying who. She may remember who you were; we can't erase that.
+
+**Shared summaries** that belonged to you, or named you, stop showing their contents. **Paper
+copies** that were already handed to someone can't be recalled by us.
+
+**Copies in backups and server logs** are erased when those roll over (section 8).
+
+The integrity check of the payment history keeps working after a deletion, because it never
+contained who you are, only whether a step was taken by "the worker" or "the witness".
 
 ## 11. Children
 
@@ -181,8 +191,8 @@ information was added so we can assess and remove it promptly.
 
 - Sign-in with a one-time code, no passwords.
 - Each person only sees their own data. This is enforced in the database itself.
-- A correction creates a new version both people can see; account-deletion rights may require
-  restricted deletion of the older record rather than indefinite retention.
+- A correction creates a new version both people can see. Account deletion erases or anonymizes
+  data as section 10 explains.
 - Summary links are long random codes that we store only in scrambled form (hashed).
 
 No system is perfect. If we learn of a security problem that affects your data, we will tell you
@@ -209,4 +219,6 @@ your data for a new purpose, we ask you again.
   them here. Decreto 1377 de 2013 art. 13 requires these details in the policy (source in
   `docs/legal/risks.md` §6). Review the publication format with counsel.
 - Section 3 "screenshots" applies only if spec 007 ships. Section 5.3 only if spec 008 ships.
-- Section 8 and 10 depend on the deletion design (`risks.md` §3) and spec 009 being built.
+- Sections 8 and 10 follow Pablo's decision of 2026-12-09 and spec 009 rev. 5 (erase or
+  irreversibly anonymize; no Terms-based retention). They describe the approved design; verify
+  them against the implemented behavior (spec 009 AC-24) before publication.

@@ -3,7 +3,7 @@ id: 005
 title: Shareable certificate with selective disclosure and expiry
 status: approved   # draft | approved | implemented | rejected
 author: product-manager
-date: 2026-12-07
+date: 2026-12-09
 ---
 
 # Shareable certificate with selective disclosure and expiry
@@ -15,6 +15,10 @@ date: 2026-12-07
 > status "withdrawn"). New: AC-15 (withdrawn), AC-16 ("new witness account" flag), AC-17 (former
 > witness), AC-18 (who can see the link; 30-day default), AC-19 (document title). Nothing is built
 > yet.
+>
+> Rev. 5 (2026-12-09), matching spec 009 rev. 5, **amended per Pablo 2026-12-09**: AC-15 changed
+> (a deleting worker's certificates also lose their owner reference). AC-17 changed (the label
+> no longer shows the date the account closed: "Former witness (account deleted)").
 
 ## Problem
 The history only opens doors if the worker can show it to a third party **without exposing
@@ -94,18 +98,19 @@ Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certi
   cerró su cuenta. Emite una constancia nueva."). The same happens to all of a worker's active
   certificates when the worker deletes her own account. Expired or revoked certificates keep
   their status and also have their content purged. A withdrawn certificate is never shown as
-  "revoked by its holder".
+  "revoked by its holder". When the worker deletes her account, her certificates also lose their
+  owner reference (spec 004 AC-11 (c)); only the token hash, digest, dates and status remain.
 - **AC-16 (new, rev. 4) New witness account:** Given a witness whose account was created less than
   30 days before her first confirmation on that link, when a certificate including her is issued,
   then her entry in the frozen content carries `cuenta_nueva: "true"` (otherwise `"false"`), part
   of the digest, and the certificate shows next to the witness's name "New account: created less
   than 30 days before its first confirmation" (es-CO: "Cuenta nueva: creada menos de 30 días antes
   de su primera confirmación"). Tests: 29 days → flag; 30 days → no flag.
-- **AC-17 (new, rev. 4) Former witness:** Given a witness who deleted her account (spec 009), when
-  a new certificate includes her link, then her past confirmed payments still count, listed under
-  "Former witness (account closed on {date})" (es-CO: "Testigo anterior (cuenta cerrada el
-  {fecha})"), with no display name and no sign-up date, and she still counts as a distinct
-  witness. Payments she had not confirmed before leaving stay `declarado`.
+- **AC-17 (new, rev. 4; changed in rev. 5: no date) Former witness:** Given a witness who
+  deleted their account (spec 009), when a new certificate includes their link, then their past
+  confirmed payments still count, listed under "Former witness (account deleted)" (es-CO:
+  "Testigo anterior (cuenta eliminada)"), with no display name, sign-up date, closing date or
+  `cuenta_nueva` flag, and they still count as a distinct witness. Payments she had not confirmed before leaving stay `declarado`.
 - **AC-18 (new, rev. 4) Who can see it:** Given the issue screen, when the link and QR are shown,
   then the text "Anyone with this link or QR can see this certificate until {expiry date}. Share it
   only with the person who needs it." (es-CO: "Cualquier persona con este enlace o QR puede ver

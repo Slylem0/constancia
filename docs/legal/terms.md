@@ -3,8 +3,9 @@
 > **DRAFT. Not reviewed by a lawyer.** Plain-English source text. Before the pilot it needs: the
 > monitored contact mailbox, a full Spanish (es-CO) translation (the version pilot users
 > read), and review through free official help if paid counsel is unavailable. Do not use this
-> draft with real users until the unresolved retention basis and implementation gates in
-> `docs/legal/legal-opinion.md` are addressed. Reasons behind each clause: `docs/legal/risks.md`.
+> draft with real users until the implementation gates in `docs/legal/legal-opinion.md` are
+> addressed (the retention question is resolved by spec 009 rev. 5; its implementation is not yet
+> verified). Reasons behind each clause: `docs/legal/risks.md`.
 
 - Version: 0.1 (draft) · Effective from: [DATE]
 - Operator: **Pablo Nicolás Marín** (individual) · Contact: **pnicolasmarin2007@gmail.com** (confirm monitored before publication)
@@ -38,7 +39,8 @@
 - Checks each payment and taps **Confirm**, **Doesn't match** (and says the right amount or date)
   or **I don't recognise this payment**.
 - Only sees the payments that involve them.
-- Can leave at any time. Payments already confirmed stay in the worker's history (see section 6).
+- Can leave at any time. Payments already confirmed stay in the worker's history, with nothing
+  that connects them to the witness (see section 6).
 
 **Verifier** (for example, a landlord)
 - Opens a summary with a link or QR, without an account.
@@ -81,16 +83,17 @@ these rules.
 - A recorded payment is never edited. A correction creates a **new version** that both people must
   confirm again. Old versions stay visible to both, marked "replaced", and never count.
 - A confirmation records what your account stated about a payment. Leaving a link ends future
-  confirmations, but does not automatically erase earlier ones. Past versions and confirmations
-  could have evidentiary value; a correction is marked as a new version.
-- **Proposed deletion design, not yet resolved:** when either account closes, the other person's
-  history would retain amount, date and status without the closed account's display name, while
-  the other account remains. The other person may still know who it was. We do not claim this is
-  anonymous or that accepting these Terms alone creates a legal duty to retain it. You may request
-  review, correction or erasure at the privacy contact. We will explain any specific reason for
-  retaining linkable data and respond within the applicable legal deadline.
-- A shared summary naming a deleted account would stop showing its contents; paper copies already
-  given to others cannot be recalled. See privacy notice, sections 9–10.
+  confirmations. A correction is marked as a new version.
+- **If you delete your account, we erase you.** These Terms do not ask you to let us keep data that
+  identifies you after you leave. What happens to shared payments:
+  - **If the worker deletes her account,** her payments and their confirmations are erased. The
+    witness no longer sees them.
+  - **If a witness deletes their account,** the worker keeps her own payments. The witness's past
+    confirmations still count, marked "confirmed by a former witness (account deleted)", with no
+    name, email or account attached. The worker may remember who it was, but Constancia keeps
+    nothing that connects the record to that person.
+- A shared summary that belonged to, or named, a deleted account stops showing its contents.
+  Paper copies already given to others cannot be recalled. See privacy notice, sections 9–10.
 
 ## 7. Shared summaries (certificates)
 
@@ -129,8 +132,9 @@ days before, so you can save what you need. [PROPOSAL]
 ## 11. Your data
 
 How we use your data, where it is stored (Amazon Web Services, United States) and your rights
-are in the **privacy notice**. Write to the privacy contact to request deletion or object to
-retention. The proposed profile action must not be advertised as available until implemented.
+are in the **privacy notice**. You can delete your account from your profile, or write to the
+privacy contact. [DO NOT PUBLISH THE PROFILE ACTION AS AVAILABLE UNTIL SPEC 009 IS IMPLEMENTED AND
+TESTED.]
 
 ## 12. Changes
 
@@ -149,9 +153,10 @@ operator is established.] Questions: **pnicolasmarin2007@gmail.com**.
 - Section 4 "For witnesses" must also appear, shorter, on the invitation screen
   (`risks.md` §4.1). Spec 001 AC-8's current text "This is not a contract." is not enough on its
   own.
-- Section 6 discloses the proposed shared record but expressly does not assert that its wording
-  establishes the "contractual duty to remain" exception in Decreto 1377 de 2013 art. 9. The
-  retention and objection design must be resolved before real data is collected.
+- Section 6 follows Pablo's decision of 2026-12-09 and spec 009 rev. 5: deletion erases or
+  irreversibly anonymizes; no clause relies on the "contractual duty to remain" exception in
+  Decreto 1377 de 2013 art. 9. Re-check this text against the implemented behavior (spec 009
+  AC-24) before real data is collected.
 - Section 5 crime references: Código Penal (Ley 599 de 2000) arts. 246 and 289. Keep the wording
   general ("may be a crime"); we are not qualifying anyone's conduct.
 - Never use in this text or its translation: verified income, official, employer, salary,
