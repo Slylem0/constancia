@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
 import { LanguageSwitch } from '../i18n/language-switch'
 import { connect, type Api, type BackendConfig, type CertificateRow, type Decision, type Invitation, type Payment, type PaymentValues, type Profile, type Version, type WitnessLink } from '../lib/api'
@@ -13,6 +13,7 @@ import { Button, interpolate, Notice, ScreenTitle, type MessageKey } from './cor
 import { PaymentDetail, PaymentForm, PaymentList } from './payments'
 import { todayIn } from './payment-values'
 import { InvitationScreen, InviteForm, Witnesses } from './witnesses'
+import { Landing } from './landing'
 
 type Entry = 'home' | 'invite' | 'payment' | 'privacy' | 'rights'
 type Screen = 'loading' | 'signIn' | 'setupProfile' | 'myPayments' | 'myWitnesses' | 'inviteWitness'
@@ -255,8 +256,15 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
   const deletionError = error && <Notice error>{error === 'dataRights.failed'
     ? interpolate(t[error], { email: dataRightsContact.email }) : t[error]}</Notice>
 
+  // Spec 011: signed-out visitors on `/` get the public landing, with sign-in as its last section.
+  // It also shows while the session check runs, so a paused backend never hides the product.
+  const landing = entry === 'home' && !profile && !receipt && !deletion && (screen === 'signIn' || screen === 'loading')
+  const shell = (content: ReactNode) => landing
+    ? <Landing t={t} locale={locale}>{content}</Landing>
+    : <main className="sheet core">{content}</main>
+
   return <>
-    <header className="site-header core-header">
+    <header className={landing ? 'site-header core-header landing-header' : 'site-header core-header'}>
       <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
       <LanguageSwitch locale={locale} onChange={next => {
         setLocale(next)
@@ -266,8 +274,7 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
         })
       }} />
     </header>
-    <main className="sheet core">
-      {receipt ? <>
+    {shell(receipt ? <>
         <Notice>{interpolate(t['dataRights.receipt'], {
           date: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'America/Bogota' })
             .format(new Date(receipt.deleted_at)),
@@ -403,7 +410,6 @@ export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry
           })}>{t.signOut}</Button>
         </footer>}
         {!profile && entry === 'home' && <Link href="/v" className="page-link">{t.verifierTitle}</Link>}
-      </>}
-    </main>
+      </>)}
   </>
 }
