@@ -2,6 +2,24 @@
    Concept: the carbon-copy receipt book. Whatever both parties confirmed has a copy behind it;
    whatever only one party declared does not. */
 
+/* Brand faces, self-hosted (OFL, licenses in public/). Latin subset only: it covers en and es-CO.
+   Atkinson Hyperlegible Next is a variable font, so one file serves 400 and 700. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Zilla Slab";
+  src: url("/zilla-slab-600-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Color: base */
   --paper: #fbfbf8;          /* page background */
@@ -68,9 +86,20 @@ body {
   font-size: var(--text-m);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: lining-nums;
 }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Headings that receive focus programmatically (screen changes) are not controls: no ring. */
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+
+/* Browser surfaces carry the palette too. */
+::selection { background: var(--carbon-copy); color: var(--ink); }
+input, select, textarea { caret-color: var(--carbon); }
+a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+h1, h2, h3, h4 { text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
