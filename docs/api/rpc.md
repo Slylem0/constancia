@@ -11,7 +11,7 @@ A date uses `YYYY-MM-DD`. Timestamps represent a server instant.
 | `create_profile` | `name: string`, `data_consent: boolean`, `is_adult: boolean`, `notice_version: string`, optional `locale: string = 'en'`, optional `time_zone: string = 'America/Bogota'` | Profile object | Signed-in account completing its own profile |
 | `my_profile` | None | Array with the caller's profile, or an empty array before onboarding | Signed-in account |
 | `update_profile` | `name: string`, `locale: string`, `time_zone: string` | Updated profile object | Signed-in owner of an existing profile |
-| `invite_witness` | `display_name: string` | 64-character lowercase hex token. Use `/unirse#i=<token>` | Signed-in worker with an existing profile |
+| `invite_witness` | `display_name: string` | 64-character lowercase hex token. Use `/join#i=<token>` | Signed-in worker with an existing profile |
 | `preview_invitation` | `token: string` | One row in an array with `worker_name`, `display_name`, `expires_at` | Signed-in account with verified email, distinct from the worker by account and email |
 | `accept_invitation` | `token: string`, `notice_version: string` | Activated link UUID | Same as preview, with an existing profile |
 | `leave_link` | `link_id: uuid` | Deactivated link UUID | Witness on the active link |
@@ -30,7 +30,7 @@ leaves.
 
 | RPC | Parameters | Success | Who may call |
 |---|---|---|---|
-| `record_payment` | `link_id: uuid` plus payment fields below | New payment UUID. Use `/confirmar#p=<payment_id>` | Worker on the active link |
+| `record_payment` | `link_id: uuid` plus payment fields below | New payment UUID. Use `/confirm#p=<payment_id>` | Worker on the active link |
 | `correct_payment` | `payment_id: uuid`, `current_hash: string` plus payment fields below | New version UUID | Either party on the active link |
 | `respond_to_version` | `version_id: uuid`, `seen_hash: string`, `decision: 'confirm' \| 'unrecognized'` | Confirmation UUID. An identical retry against the current version returns the same UUID | The other party on the active link. The witness can choose `unrecognized` |
 
