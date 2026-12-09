@@ -6,6 +6,7 @@
       // so local development and tests run without the Google client secret.
       "backend": {
         "auth": {
+          "appName": "Constancia",
           "emailAndPassword": {
             "enabled": false
           },
@@ -40,6 +41,7 @@
       "maxBackendCapacityUnits": 1
     },
     "auth": {
+      "appName": "Constancia",
       "emailAndPassword": {
         "enabled": false
       },
