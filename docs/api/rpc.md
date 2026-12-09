@@ -141,13 +141,12 @@ contain `{ status: "active", content, digest, chain_intact }`. Other responses a
 Malformed and unknown tokens receive the same response. `content` is canonical JSON **text**.
 Send the public call without a session, even if the visitor has another tab signed in.
 
-For spec 009, call `private.withdraw_account_certificates(account_id)` in the account deletion
-transaction before anonymizing profiles or links. The hook purges names and payment aggregates
-from affected snapshots, marks active certificates as withdrawn, and records the witness
-closure date for future snapshots. Revoked and expired certificates retain their status. A
-list row retains its period and code after purge, and `witness_withdrawal` signals the owner
-banner. Spec 009 owns account deletion and related letter cleanup. Spec 008 can include the
-versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary checks.
+The account-deletion transaction calls `private.withdraw_account_certificates(account_id)`
+before anonymizing profiles or links. The hook purges names and payment aggregates
+from affected snapshots and marks active certificates as withdrawn. Revoked and expired
+certificates retain their status. The content purge deletes their letters and reviews.
+For surviving workers, affected list rows retain the period and code, and
+`witness_withdrawal` signals the owner banner.
 
 | Code | Messages |
 |---|---|
@@ -195,7 +194,7 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
 - `export_my_data()` (authenticated, security invoker) returns a JSON object with the caller's
   profile, consents, links, full payment histories and certificates. Ledger and certificate
   reads use the caller's RLS policies. Amounts in minor units are decimal strings to preserve
-  PostgreSQL bigint precision in JSON clients. The current schema has no letter storage.
+  PostgreSQL bigint precision in JSON clients. The export currently returns an empty `letters` array.
 - `my_data_export_identity()` (authenticated) reads the current account's email, signup time
   and consent records for the export. It takes no account parameter. The export omits party
   account IDs, certificate token hashes, and invitation secrets.
@@ -221,6 +220,7 @@ versioned terms in `src/lib/verifier/forbidden-terms.json` in its vocabulary che
 - `consume_account_notices(notice_kind)` supplies and clears anonymous notices for the caller.
   The app consumes worker-deletion notices when opening My Witnesses and witness-deletion
   notices when opening the app.
+
 ## Reference letters
 
 `POST /api/letter` accepts a worker's bearer JWT and exactly

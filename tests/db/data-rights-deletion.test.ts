@@ -351,6 +351,19 @@ test.each(['worker first', 'witness first'] as const)(
       seedConfirmedLink(worker.id, witness.id, firstLink, firstLabel, 4300, 1)
       seedConfirmedLink(survivor.id, witness.id, secondLink, secondLabel, 6800, 3)
 
+      const letters: { id: string; worker_id: string }[] = query(`
+        select c.worker_id, public.store_letter(c.worker_id, false, jsonb_build_object(
+          'constancia_id', c.id, 'constancia_digest', c.digest, 'language', 'en', 'purpose', 'rent',
+          'origin', 'template', 'input_tokens', 0, 'output_tokens', 0, 'notice', 'disabled',
+          'final_text', concat(c.content::jsonb->>'worker_name', ' · ', c.content::jsonb#>>'{witnesses,0,display_name}')
+        ))->>'id' as id
+        from public.certificate c join private.certificate_link cl on cl.certificate_id = c.id
+        where cl.link_id in ('${firstLink}', '${secondLink}')
+      `)
+      expect(letters).toHaveLength(2)
+      const workerLetter = letters.find(letter => letter.worker_id === worker.id)!.id
+      const survivorLetter = letters.find(letter => letter.worker_id === survivor.id)!.id
+
       if (order === 'witness first') {
         expect(linkColumnMatches(firstLink, secondLink)).toEqual(expect.arrayContaining([
           expect.objectContaining({ first_table: 'link', first_column: 'witness_id',
@@ -367,6 +380,8 @@ test.each(['worker first', 'witness first'] as const)(
         expect(query(`select id from auth."user" where id = '${deleted.id}'`)).toEqual([])
         scanIdentityResidue(deleted.id, deleted.email, deleted.name, false,
           deleted === witness ? [firstLabel, secondLabel] : [])
+        expect(query(`select id from public.letter where id in ('${workerLetter}', '${survivorLetter}')`))
+          .toEqual(order === 'worker first' && deleted === worker ? [{ id: survivorLetter }] : [])
         if (order === 'witness first' && deleted === witness) {
           expect(linkColumnMatches(firstLink, secondLink)).toEqual([])
         }

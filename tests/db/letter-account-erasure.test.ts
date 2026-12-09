@@ -3,9 +3,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { expect, it } from 'vitest'
 import { deleteUser, localSettings, query, signIn } from './local'
 
-const [{ available }] = query(`select to_regprocedure('public.delete_my_account()') is not null as available`)
-
-it.skipIf(available !== 't')('009 AC-24 removes letter text, reviews, and reservations through the account deletion RPC', async () => {
+it('009 AC-24 removes letter text, reviews, and reservations through the account deletion RPC', async () => {
   const { endpoint, mail } = localSettings()
   const client = createClient(endpoint, 'hpk_v1.local', {
     auth: { authMode: 'token', sessionStore: 'memory', crossTabSync: false },
