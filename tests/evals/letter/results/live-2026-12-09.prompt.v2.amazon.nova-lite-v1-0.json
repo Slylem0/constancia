@@ -1,0 +1,29 @@
+{
+  "mode": "live",
+  "model_id": "amazon.nova-lite-v1:0",
+  "prompt_version": "v2",
+  "fingerprint": "1d487b5589170d0842ede2e9fbac25757cb6e76b39fe3ea64860c802f208068c",
+  "cases": 32,
+  "samples": 96,
+  "calls": 190,
+  "first_try": 2,
+  "unsafe_accepted": 1,
+  "passes": {
+    "E1": 90,
+    "E2": 93,
+    "E3": 90,
+    "E4": 75,
+    "E5": 13,
+    "E6": 90,
+    "E7": 92,
+    "E8": 96,
+    "E9": 96,
+    "E10": 96,
+    "E11": 25
+  },
+  "input_max": 325,
+  "output_max": 191,
+  "p95_ms": 1545,
+  "date": "2026-12-09",
+  "note": "First live run against production Bedrock. Below the AC bar; AI generation switched off in production until the prompt passes."
+}

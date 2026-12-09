@@ -15,17 +15,17 @@ The worker records a payment and shares a request with the payer. The payer sign
 ## Try it
 
 - Live app: <https://constancia.amplify.app>
-- Judge demo certificate (synthetic data, no sign-in): `<DEMO_CERTIFICATE_URL>`
+- Judge demo certificate (synthetic data, no sign-in): <https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ>
 - Demo video: `<VIDEO_URL>`
 - Article: `<ARTICLE_URL>`
 
-The certificate link is filled after the production demo seed is run; see the [demo runbook](docs/ops/demo.md). Until then, use the live app to explore the flow. The demo certificate is explicitly labelled “Demo data” and is kept separate from real accounts.
+The demo certificate was seeded with the [demo runbook](docs/ops/demo.md) and is valid until March 9, 2027. The demo certificate is explicitly labelled “Demo data” and is kept separate from real accounts.
 
 ## How it uses AWS Amplify Gen 3
 
 - Amplify Basic hosts the Next.js app and a managed PostgreSQL backend. SQL migrations define the tables, row-level security (RLS), grants, functions and hash-chain checks. Amplify's managed auth supports email one-time codes and Google sign-in in production.
 - The Amplify Data API exposes narrowly granted reads under RLS. Application data writes go through PostgreSQL RPCs rather than direct table writes; auth operations use managed auth APIs. The public verifier calls only the anonymous certificate RPC.
-- The verifier is a static `/v` page served by the CDN; the token is in the URL fragment, not the HTML request. Next.js server routes handle letter generation and the two-step account deletion. The letter route is integrated with Amazon Bedrock Nova Lite in code, but AI inference is off in production until the integration and budget are enabled. A deterministic letter is available without the model.
+- The verifier is a static `/v` page served by the CDN; the token is in the URL fragment, not the HTML request. Next.js server routes handle letter generation and the two-step account deletion. The letter route is wired to Amazon Bedrock Nova Lite through Amplify Gen 3's first-party Bedrock integration, pinned to one model ARN with a scoped invocation policy. AI generation is switched off in production (`AI_ENABLED=false`) until the prompt passes the live evals; the deterministic template letter is what users get today.
 - HTML routes use `Cache-Control: no-cache`; hashed Next.js assets keep immutable caching. A scheduled GitHub Actions heartbeat calls the Data API daily to avoid the Basic backend's inactivity pause and finishes pending auth deletions. It is **not** a Lambda/EventBridge deployment.
 
 Architecture and trade-offs: [ADR-001](docs/decisions/ADR-001-plataforma-amplify.md), [ADR-002](docs/decisions/ADR-002-arquitectura-constancia.md), [ADR-003](docs/decisions/ADR-003-account-deletion.md). Some older architecture prose still describes the originally proposed Lambda keep-alive; the workflow above is what is built.
@@ -37,10 +37,10 @@ Estimate for approximately 300 reference letters per month and demo-scale traffi
 | Service | Estimated monthly cost | Condition |
 |---|---:|---|
 | Amplify Gen 3 Basic (hosting, Postgres, auth, Data API, SSR) | USD 0 | Within Basic quotas; the service pauses at limits rather than charging Amplify overage. |
-| Amazon Bedrock Nova Lite | ≈ USD 0.07 | About 300 model-generated letters; off in production now. A 100-call/day global quota caps the estimated monthly model spend below USD 1 (≈ USD 0.75 at the letter estimate). |
+| Amazon Bedrock Nova Lite | ≈ USD 0.07 | About 300 model-generated letters. A 100-call/day global quota caps the estimated monthly model spend below USD 1 (≈ USD 0.75 at the letter estimate). |
 | GitHub Actions (public-repo CI and daily heartbeat) | USD 0 | Public repository allowance. |
 
-AWS Budget alerts at USD 1 and USD 5 are **pending setup**, not active cost controls. The quota is an application limit, not an AWS billing hard stop. Screenshot reading (spec 007) is not included in this estimate. See [AWS Amplify pricing](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md) and [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) for service terms.
+An AWS Budget sends alerts at USD 1 and USD 5 of actual monthly spend. The quota is an application limit, not an AWS billing hard stop. Screenshot reading (spec 007) is not included in this estimate. See [AWS Amplify pricing](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md) and [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) for service terms.
 
 ## Trust and privacy
 
@@ -50,7 +50,7 @@ Users can download their data, see their data rights and request deletion. Delet
 
 ## Status
 
-As of December 9, 2026 on `main`: specs 001–006 (accounts, payments, correction, integrity, certificates, verifier), 008 (reference letter with template fallback), 009 (data rights and two-step deletion), and 010 (pilot instrumentation and isolated demo accounts) have implementation and tests. Spec 007 (AI screenshot reading) is in progress and **not built**. Bedrock inference is **off in production** until Pablo enables the integration and sets AWS Budget alerts; the template path works without it. The production app is live, but the judge demo certificate placeholder above still needs the seed URL. The pilot uses demo data only; there are no measured real-user outcomes or landlord acceptance claims.
+As of December 9, 2026 on `main`: specs 001–006 (accounts, payments, correction, integrity, certificates, verifier), 008 (reference letter with template fallback), 009 (data rights and two-step deletion), and 010 (pilot instrumentation and isolated demo accounts) have implementation and tests. Spec 007 (AI screenshot reading) is in progress and **not built**. The Bedrock Nova Lite integration is connected in production (pinned model, scoped invocation policy, AWS Budget alerts at USD 1 and 5), but AI generation is **off**: the first live eval (96 samples) passed the validator on the first try only 2 times, so letters use the template until the prompt is fixed ([live results](tests/evals/letter/results/live-2026-12-09.prompt.v2.amazon.nova-lite-v1-0.json)). The production app is live with the judge demo certificate above. The pilot uses demo data only; there are no measured real-user outcomes or landlord acceptance claims.
 
 ## How it was built
 
