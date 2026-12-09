@@ -1,7 +1,8 @@
 # Constancia privacy notice and data policy
 
 > **DRAFT. Not reviewed by a lawyer.** Written in plain English as the source text. Before the
-> pilot it needs: (1) the operator's details filled in (all `[BRACKETS]`), (2) a full Spanish
+> pilot it needs: (1) a working privacy mailbox and the controller's required contact details,
+> (2) a full Spanish
 > (es-CO) translation, which is the version pilot users will read, and (3) review by a Colombian
 > data-protection lawyer. Legal basis and open questions: `docs/legal/risks.md`.
 >
@@ -9,8 +10,8 @@
 > WhatsApp every day but not contracts.
 
 - Version: 0.1 (draft) · Effective from: [DATE]
-- Who is responsible for your data: **[OPERATOR NAME]**, [ID NUMBER], [ADDRESS], [CITY, COUNTRY]
-- Contact for anything about your data: **[PRIVACY EMAIL]**
+- Who is responsible for your data: **Pablo Nicolás Marín** (individual controller)
+- Contact for anything about your data: **<PRIVACY_EMAIL>** (mailbox pending; not ready for publication)
 
 ---
 
@@ -126,7 +127,7 @@ Under Colombian law (Ley 1581 de 2012) you can:
 - **Complain** to the Superintendencia de Industria y Comercio (SIC), after you have first asked
   us (Ley 1581, art. 16).
 
-**How:** use "Delete my account" in your profile, or write to **[PRIVACY EMAIL]**. It is free.
+**How:** use "Delete my account" in your profile, or write to **<PRIVACY_EMAIL>**. It is free.
 
 **How long we take:** questions, up to 10 business days. Requests to correct or delete, up to 15
 business days. If we need more time, we tell you why, and we never take more than 5 (questions) or
@@ -176,5 +177,9 @@ your data for a new purpose, we ask you again.
   (art. 13); a short notice for the sign-up screen is in `risks.md` §4.2.
 - The app must link this notice from sign-up, the invitation page, the profile and the footer of
   the verifier page.
+- Before publication, replace `<PRIVACY_EMAIL>` with a working mailbox and obtain the controller's
+  required domicile, address and phone details through a private channel; do not invent or publish
+  them here. Decreto 1377 de 2013 art. 13 requires these details in the policy (source in
+  `docs/legal/risks.md` §6). Review the publication format with counsel.
 - Section 3 "screenshots" applies only if spec 007 ships. Section 5.3 only if spec 008 ships.
 - Section 8 and 10 depend on the deletion design (`risks.md` §3) and spec 009 being built.

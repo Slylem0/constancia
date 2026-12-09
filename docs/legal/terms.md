@@ -1,12 +1,12 @@
 # Constancia terms of use
 
 > **DRAFT. Not reviewed by a lawyer.** Plain-English source text. Before the pilot it needs: the
-> operator's details (`[BRACKETS]`), a full Spanish (es-CO) translation (the version pilot users
+> working contact mailbox, a full Spanish (es-CO) translation (the version pilot users
 > read), and review by a Colombian lawyer (consumer, labor and data protection). Reasons behind
 > each clause: `docs/legal/risks.md`.
 
 - Version: 0.1 (draft) · Effective from: [DATE]
-- Operator: **[OPERATOR NAME]**, [ID NUMBER], [ADDRESS] · Contact: **[CONTACT EMAIL]**
+- Operator: **Pablo Nicolás Marín** (individual) · Contact: **<PRIVACY_EMAIL>** (mailbox pending)
 
 ---
 
@@ -134,7 +134,7 @@ If you don't agree, you can delete your account.
 ## 13. Law and contact
 
 These terms follow the laws of Colombia. [LAWYER: confirm governing law and forum given where the
-operator is established.] Questions: **[CONTACT EMAIL]**.
+operator is established.] Questions: **<PRIVACY_EMAIL>**.
 
 ---
 
@@ -150,3 +150,5 @@ operator is established.] Questions: **[CONTACT EMAIL]**.
   general ("may be a crime"); we are not qualifying anyone's conduct.
 - Never use in this text or its translation: verified income, official, employer, salary,
   certificado laboral, certificación de ingresos (see `risks.md` §2).
+- Replace `<PRIVACY_EMAIL>` with a working mailbox before publication; controller contact details
+  still need counsel's review (privacy notice, section 13 team notes).
