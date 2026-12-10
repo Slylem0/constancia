@@ -1,6 +1,6 @@
 # Constancia architecture
 
-- Status — proposed (accompanies `docs/decisions/ADR-002-arquitectura-constancia.md`)
+- Status — proposed 2026-12-07 (accompanies `docs/decisions/ADR-002-arquitectura-constancia.md`). The overview diagram, §5.3 (account deletion), §7.2 (keep-alive) and §9 (cost) were updated on 2026-12-10 to match what is deployed. Other sections still use the original proposal's names (for example `/api/carta`, `latido`, `ver_constancia`), which the code renamed to `/api/letter`, `heartbeat` and `verify_certificate`.
 - Date: 2026-12-07
 - Platform: new AWS Amplify ("Gen 3"), Basic plan, us-east-1 (ADR-001)
 
@@ -20,13 +20,13 @@ Constancia is a Next.js app hosted on Amplify. It uses **one Amplify backend** (
 flowchart LR
   subgraph Clientes["Clients"]
     T["Worker<br/>(mobile, signed in)"]
-    W["Witness / employer<br/>(mobile, signed in by code)"]
+    W["Client (the person who paid)<br/>(mobile, signed in by code)"]
     V["Verifier<br/>(landlord, no account)"]
   end
 
   subgraph Amplify["AWS Amplify (Gen 3) · Basic plan · us-east-1"]
     CDN["CDN + managed firewall<br/>static pages: /, /v, /join"]
-    SSR["SSR compute (Next.js)<br/>only /api/carta"]
+    SSR["SSR compute (Next.js)<br/>/api/letter, /api/screenshot, /api/account/*"]
     subgraph BE["Amplify backend (1 per app)"]
       AUTH["/auth · Better Auth<br/>email code (OTP)"]
       API["/rest · Data API (PostgREST)<br/>roles anon / authenticated"]
@@ -35,8 +35,8 @@ flowchart LR
   end
 
   BR["Amazon Bedrock<br/>fixed model (Nova Lite)"]
-  KA["EventBridge Scheduler → Lambda<br/>daily heartbeat + canary"]
-  CW["CloudWatch alarms → email<br/>AWS Budgets USD 1 / 5"]
+  GH["GitHub Actions (keep-alive.yml)<br/>daily heartbeat + pending deletions"]
+  BUD["AWS Budgets<br/>alerts at USD 1 and 5"]
 
   T -->|HTTPS| CDN
   W -->|HTTPS| CDN
@@ -45,14 +45,13 @@ flowchart LR
   T -->|RPC as authenticated| API
   W -->|RPC as authenticated| API
   V -->|rpc ver_constancia as anon| API
-  T -->|POST /api/carta with token| SSR
+  T -->|POST /api/letter, /api/screenshot, /api/account/delete with token| SSR
   SSR -->|as the user| API
   SSR -->|InvokeModel on the fixed model only| BR
   API --> PG
   AUTH --> PG
-  KA -->|rpc latido as anon| API
-  KA -->|GET /v demo| CDN
-  KA -. errors .-> CW
+  GH -->|rpc heartbeat as anon| API
+  GH -->|POST /api/account/finish-deletions| SSR
 ```
 
 ### Components and purpose
@@ -64,8 +63,8 @@ flowchart LR
 | Data API (PostgREST), `/rest` and `/rest/rpc/<fn>` | Reads governed by RLS and writes through functions | https://docs.aws.amazon.com/amplify/latest/userguide/backend-data-api.md |
 | Auth (managed Better Auth), email OTP | Passwordless sign-in for the worker and witness | https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-passwordless.md |
 | First-party Bedrock integration | Reference letter or screenshot reading (see §5) | https://docs.aws.amazon.com/amplify/latest/userguide/integrations-amazon-bedrock.md |
-| Lambda + EventBridge Scheduler (documented Amplify pattern) | Keep the backend active and monitor its health | https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda-schedule.md |
-| Metrics `AWS/AmplifyGen3` + CloudWatch alarms | Monitoring | https://docs.aws.amazon.com/amplify/latest/userguide/monitoring-with-cloudwatch.md |
+| GitHub Actions workflow `.github/workflows/keep-alive.yml` | Daily `heartbeat` call so the Basic backend does not pause after seven idle days, then the sweep that finishes pending auth deletions (§5.3, §7.2). It runs outside AWS, and no Lambda or EventBridge schedule is deployed | `.github/workflows/keep-alive.yml`; pause rule in https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.md |
+| AWS Budgets | Alerts at USD 1 and USD 5 of actual monthly spend | `scripts/check-ai-config` checks that both thresholds are subscribed |
 
 We omit S3 because we do not store images. We omit Aurora DSQL and SES. Auth sends sign-in emails, and the worker shares invitations over WhatsApp.
 
@@ -121,7 +120,8 @@ src/lib/backend.ts            # createClient + generated types
 src/lib/db.types.ts           # generado por `aws amplifygen3 local gen-types`
 src/lib/canonico.ts           # JCS + SHA-256 (Web Crypto)
 src/lib/carta/                # versioned prompt (PDD), Zod schema, fallback template
-functions/latido/             # Lambda de keep-alive + canario (AWS SAM)
+scripts/check-ai-config       # verifies the Bedrock integration scope and the budget alerts
+.github/workflows/            # check.yml (CI) and keep-alive.yml (daily heartbeat + deletion sweep)
 tests/unit · tests/db · tests/e2e · tests/evals
 docs/specs/004-vectores.json  # hash test vectors (spec 004, AC-4)
 ```
@@ -358,7 +358,10 @@ The [core RPC contract](api/rpc.md) lists parameter defaults, response shapes an
 | `respond_to_version(version_id, seen_hash, decision)` | authenticated | The caller is the **other** party; the version is the current version; `seen_hash = hash` (spec 003 AC-2, 3, 4, 8 and 9) |
 | `prepare_certificate(…)` / `issue_certificate(…)` / `revoke_certificate(id)` | authenticated | Only the owner; period ≤ 12 months; at least one confirmed payment (spec 005) |
 | `verify_certificate(token)` | **anon**, authenticated | `sha256(token)`; if it does not exist or is malformed, it returns the same generic response; if it is expired or revoked, only the date; if it is valid, `content`, `digest`, dates and `chain_intact` of the links included (spec 006) |
-| `heartbeat()` | anon | Returns `now()`. It is used by keep-alive (§6) |
+| `heartbeat()` | anon | Returns `now()`. The GitHub Actions keep-alive calls it daily (§7.2) |
+| `delete_my_account()` | authenticated | Step 1 of the two-step account deletion: erases application data in one transaction and locks the account (§5.3, ADR-003) |
+| `pending_auth_deletions()` | service_role only | Returns up to 20 locked accounts whose auth user still exists; throttled to one effective run per 10 minutes (§5.3) |
+| `operator_delete_account(user_id)` | service_role only | The same erasure for an emailed request, run by the operator (§5.3) |
 
 Useful limits. Queries time out after **3 s** as `anon` and **8 s** as `authenticated`. A read returns up to 1,000 rows.
 — https://docs.aws.amazon.com/amplify/latest/userguide/quotas-chapter.md
@@ -429,6 +432,24 @@ https://docs.aws.amazon.com/amplify/latest/userguide/quotas-chapter.md
 
 `/v#t=<token>` → HTML from the CDN → `rpc/ver_constancia(token)` as `anon` → the browser calculates the SHA-256 of `contenido` and compares it to `digest` (green or red) → the visitor enters the short code from the printed copy → "Matches the printed copy". States: valid, expired, revoked, not found and **service on pause** (any network error, 5xx or timeout > 8 s; spec 006 AC-10).
 
+### 5.3 Account deletion in two steps (ADR-003, spec 009)
+
+Postgres cannot delete a managed auth user: `auth."user"` is read-only to SQL and migrations. Amplify deletes users only through the CLI or `createServerAdmin().deleteUser` in server code. One transaction therefore cannot cover both the application data and the sign-in account, and deletion runs in two steps.
+— https://docs.aws.amazon.com/amplify/latest/userguide/backend-users.html
+
+1. **Database step, one transaction.** After a fresh email code, the `/api/account/delete` route calls `delete_my_account()` as the user. `private.erase_account` erases or anonymizes the application data, writes a deletion record with a random id (no account id) and inserts a tombstone row in `private.erased_account`. The tombstone holds only the auth id and has a foreign key to `auth."user"` with `on delete cascade`. Every RPC passes through `private.require_user()`, which rejects a tombstoned account with `account_deleted`, so the account is locked from this point. If the transaction fails, nothing changed.
+2. **Auth step.** The same route calls `deleteUser` on the auth admin API. That removes the user, sessions and sign-in accounts, and the cascade deletes the tombstone. If this call fails (503, throttling, paused backend), the route revokes sessions on a best-effort basis and still returns success, because the data is already gone and the account is locked.
+3. **Sweep.** `POST /api/account/finish-deletions` calls `pending_auth_deletions()` with a service-role client and retries `deleteUser` for up to 20 tombstoned ids. It is idempotent, returns only a count, and the database throttle allows one effective run per 10 minutes. The GitHub Actions keep-alive calls it once a day (§7.2), so the worst-case lag of the auth step is about 24 hours. The usual case is immediate.
+
+| Failure point | State left | Recovery |
+|---|---|---|
+| Wrong or expired code | Unchanged | Retry |
+| Database step fails | Unchanged (rolled back) | Retry |
+| Database step commits, response lost | Data erased, tombstone present, account locked | Retry returns `already_deleted` and continues to step 2, or the sweep |
+| `deleteUser` fails | Data erased, auth row and tombstone remain, account locked | Sweep on the next delete request or the daily run |
+
+Surviving payment chains still verify because they hash author roles, not account ids. The one-person erasure path for emailed requests is `operator_delete_account(user_id)`, restricted to `service_role`, followed by the same sweep.
+
 ## 6. Bedrock: what it does and how much it can spend
 
 ### 6.1 Proposed use: reference letter from an issued certificate
@@ -489,14 +510,14 @@ Integration: `aws amplifygen3 integration connect bedrock --name constancia-ia -
 
 ### 7.2 Mitigation
 
-1. **Daily heartbeat (keep-alive).** EventBridge Scheduler (`rate(1 day)`) invokes Lambda (SAM template in `functions/latido/`, official pattern).
-   - Calls `rpc/latido` **as `anon` with the publishable key**. The Lambda role has permissions only for logs and has no Amplify IAM access.
-   - Sends a GET to `/v#t=<demo>`, checks the HTML, and calls `ver_constancia(<token demo>)`. Any failure raises an error.
+1. **Daily heartbeat (keep-alive), as built.** The scheduled GitHub Actions workflow `.github/workflows/keep-alive.yml` runs at 12:17 UTC every day (and on manual dispatch). It has two steps:
+   - `POST <backend>/rest/v1/rpc/heartbeat` as `anon` with the publishable key, both read from repository variables. It fails the job on any non-2xx response.
+   - `POST <app>/api/account/finish-deletions`, which finishes pending auth-user deletions (§5.3).
 
-   A CloudWatch alarm on Lambda `Errors` (≥ 1 in 1 day) sends an email via SNS. — https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda-schedule.md
+   The workflow has `contents: read` permission only and holds no AWS credentials. The repository defines no Lambda, EventBridge Scheduler, SAM template or CloudWatch alarm for it. This replaces the Lambda canary of the 2026-12-07 proposal, which was not built.
 
-  **[NOT CONFIRMED]** Whether an `anon` request counts as "used" for the seven-day timer. Test this in week one by calling `latido` and checking whether `Last used` changes in `aws amplifygen3 app get`. If only signed traffic counts, switch Lambda to SigV4 with `amplifygen3:Connect` on the `production` branch **only**. — https://docs.aws.amazon.com/amplify/latest/userguide/backend-lambda.md
-2. **Redundancy.** A GitHub Actions workflow runs the same GET and RPC every three days. GitHub disables cron workflows after 60 days of repository inactivity. January 15 to February 28 is 44 days. **[INFERENCE]**
+   **[NOT CONFIRMED]** Whether an `anon` request counts as "used" for the seven-day timer. It has not been checked against `Last used` in `aws amplifygen3 app get`, and a real pause and resume has not been exercised. A failing run appears in the GitHub Actions history; no AWS-side alert is defined in the repository.
+2. **Redundancy.** There is none today. GitHub disables scheduled workflows after 60 days without repository activity (public repositories; not re-checked for private ones). January 15 to February 28 is 44 days. **[INFERENCE]** The Monday manual check below covers this gap.
 3. **BCU budget.** The heartbeat wakes the backend for about 5–6 min each day, at most ≈ 3 BCU-h/month. The rest depends on traffic. **[NOT CONFIRMED]** The minimum capacity of an awake backend. At 1 BCU, each isolated visit costs ≤ ~8 minutes. We expect 10–60 BCU-h/month during judging. To stay below 100, develop against the **local** backend (no BCU usage), reserve `preview` for predeployment tests, and avoid Git branches with backends.
 4. **Measured deployments.** Keep automatic Git branch deployments disconnected. Use `aws amplifygen3 deploy` for preview and `--env production` with human confirmation, as required by the skill. **Freeze `production` on January 15**, except for critical fixes. Measure vCPU-h per build at first deployment.
 5. **Manual check** every Monday through February 28 (5 min):
@@ -507,8 +528,7 @@ Integration: `aws amplifygen3 integration connect bedrock --name constancia-ia -
    aws amplifygen3 backend resume --app constancia
    ```
    The guard also looks at the plan usage page (https://console.aws.amazon.com/amplifygen3/plan/usage).
-6. **Alarms** (all within 10 free CloudWatch):
-   - `Errors` of the Canary Lambda;
+6. **Alarms** (candidates; none is defined in the repository, and all would fit within 10 free CloudWatch alarms):
    - `Backend5xxErrors > 0` for 5 minutes (official example);
    - `BackendThrottledCount > 0`;
    - a peak of `AuthFailureCount`. — https://docs.aws.amazon.com/amplify/latest/userguide/monitoring-with-cloudwatch.md
@@ -540,7 +560,7 @@ Use a test pyramid from fast tests to slow tests. Run database tests **against t
 | Types | `db.types.ts` matches migrations | `local gen-types` + `git diff --exit-code` | Local backend |
 | E2E | Full flow in two browser contexts: invite → Mailpit code → accept → register → "Does not match" → correct → confirm → emit → `/v` green → paper code; 360 px viewport; fallen backend → pause message (network locked with Playwright) | Playwright | `aws amplifygen3 local run` |
 | Evals IA | Letter: 10 synthetic records, without invented digits and with valid markers | Vitest (`tests/evals`), with a real model and on demand | Credentials of AWS |
-| Post-deploy smoke test | `/`, green demo at `/v`, `rpc/latido`, remote `db lint` | Node script | Preview or production URL |
+| Post-deploy smoke test | `/`, green demo at `/v`, `rpc/heartbeat`, remote `db lint` | Node script | Preview or production URL |
 
 ### 8.1 Proposed scripts (`package.json`)
 
@@ -579,20 +599,18 @@ Assumptions for judging month: ~5,000 page views, ~300 sessions that reach the b
 | Amplify Basic: backend (Postgres, Auth, Data API) | 10–60 BCU-h (includes ~3 BCU-h for the heartbeat) | 100 BCU-h per backend | USD 0 |
 | Amplify Basic: Database storage | < 0.1 GB | 2 GB-month per account, 1 GiB per branch | USD 0 |
 | Auth mail (shared sender) | < 30/day | ~100/day per account | USD 0 |
-| Amazon Bedrock, Nova Lite | 300 letters → 0.36 M tokens input and 0.2 M output | No free tier | **$0.07** (hard cap: $0.75) |
-| AWS Lambda (heartbeat + canary) | ~30 invocations, < 1 000 GB-s | 1 M requests, 400 000 GB-s | USD 0 |
-| EventBridge Scheduler | ~30 invocations | 14 M invocations | USD 0 |
-| CloudWatch: logs, metrics and alarms | < 1 GB log, 4 alarms | 5 GB, 10 alarms | USD 0 |
-| SNS (alarm email) | < 20 emails | **[NOT CONFIRMED]** the free tier does not appear on the price page | < USD 0.01 |
+| Amazon Bedrock, Nova Lite | 300 letters → 0.36 M tokens input and 0.2 M output | No free tier | **$0.07** (letter worst case at the 100-per-day application cap: $0.75) |
+| Amazon Bedrock, Nova Lite, screenshot reading (spec 007) | Not estimated. Output is capped at 128 tokens; input is the image, whose token count has not been measured. Each call logs its token counts. Calls draw on the same 100-per-day global cap as letters, plus 10 per user per day | No free tier | Not estimated. The USD 0.07 and USD 0.75 figures above cover letters only |
+| AWS Lambda, EventBridge Scheduler, SNS | Not used. The keep-alive is the GitHub Actions workflow in §7.2 | n/a | USD 0 |
+| CloudWatch: logs and metrics | Default Amplify metrics. No custom alarm is defined | 5 GB, 10 alarms | USD 0 |
 | AWS Budgets | 2 budgets with alerts | Monitoring and notifications are free | USD 0 |
-| GitHub Actions | CI + cron | Free in public repositories | USD 0 |
-| **Total** | | | **$0.07/month; worst case < USD 1** |
+| GitHub Actions | CI + one short daily run | Free Actions allowance of the repository's plan (not measured) | USD 0 |
+| **Total (letters; screenshot reading not included)** | | | **$0.07/month estimated; letter worst case ≈ USD 0.75** |
 
 Sources: https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md ·
-https://aws.amazon.com/lambda/pricing/ · https://aws.amazon.com/eventbridge/pricing/ ·
 https://aws.amazon.com/cloudwatch/pricing/ · https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/ ·
 prices for Bedrock in ADR-001.
 
-**For the article:** "Constancia costs about 7 cents a month to operate. Hosting, database, sign-in, and API fit within Amplify’s free plan, which cannot charge overage fees. AI is the only paid usage, at about 0.02 cents per letter. A daily cap keeps the worst case below one dollar."
+**For the article:** "Letters cost an estimated 7 cents a month at 300 letters. Hosting, database, sign-in and API fit within Amplify’s free plan, which cannot charge overage fees. Bedrock is the only metered line, at about 0.02 cents per letter. Screenshot reading is also metered and its cost has not been measured."
 
 Scaling **[INFERENCE]**. Above 100 BCU-h per month (several hundred daily active users), the next step is Pro (USD 20/month, 300 BCU-h, firewall rate limits, and seven-day point-in-time recovery).
