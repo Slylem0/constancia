@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
@@ -61,5 +62,18 @@ test('011 AC-6: landing copy passes the legal vocabulary list in both languages'
       // risks.md §2: no "verified income" in any form, and no claim of proving income.
       expect(value, key).not.toMatch(/verified|proof of income|income proof|verificad[oa]s? |comprobante de ingresos/iu)
     }
+  }
+})
+
+test('judge-polish: the landing example uses the demo certificate\'s synthetic names and amount', () => {
+  const seeds = readdirSync('migrations').map(file => readFileSync(`migrations/${file}`, 'utf8')).join('\n')
+  for (const name of ['Demo Worker', 'Demo household Luz']) expect(seeds, name).toContain(name)
+  for (const [locale, amount] of [['en', 'COP 105,000'], ['es-CO', '$ 105.000']] as const) {
+    const rendered = text(render(locale, demo)).replace(/\u00a0/g, ' ')
+    expect(rendered).toContain(amount)
+    expect(catalogs[locale]['landing.example.paidBy']).toContain('Demo household Luz')
+    expect(catalogs[locale]['landing.example.status']).toContain('Demo Worker')
+    expect(catalogs[locale]['landing.example.status']).toContain('Demo household Luz')
+    expect(rendered).not.toMatch(/Marisol|Doña Luz/)
   }
 })

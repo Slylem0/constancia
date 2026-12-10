@@ -8,7 +8,9 @@ import { money, paymentDate } from './payment-values'
 // Spec 011: the public landing for signed-out visitors on `/`. Everything above the sign-in section
 // is static (no backend data), so it renders even when the backend is paused. The example receipt
 // is illustrative copy, labelled as an example, and uses the product's own states and vocabulary.
-const exampleAmount = 45000000
+// Same story as the demo certificate (docs/ops/demo.md): its synthetic names, and a payment of the
+// size its seed records (COP 105,000 by bank transfer).
+const exampleAmount = 10500000
 const exampleDate = '2026-10-14'
 
 export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL ?? '', children }: {

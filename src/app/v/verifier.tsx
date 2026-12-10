@@ -120,8 +120,9 @@ function PaperCheck({ digest, locale }: { digest: string; locale: Locale }) {
     <section className="verifier-seal">
       <p role="status"><span aria-hidden="true">✓ </span>{t('match', { code: shortCode(digest) })}</p>
       <label htmlFor="paper-code">{t('paperCode')}</label>
+      <p id="paper-code-hint" className="verifier-hint">{t('paperHint')}</p>
       <input id="paper-code" type="text" value={code} onChange={event => setCode(event.target.value)}
-        spellCheck={false} autoComplete="off" />
+        aria-describedby="paper-code-hint" spellCheck={false} autoComplete="off" />
       <div role="status">{code.trim() && t(matchesPaper(code, digest) ? 'paperMatch' : 'paperMismatch')}</div>
     </section>
   )

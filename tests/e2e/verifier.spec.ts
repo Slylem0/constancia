@@ -39,6 +39,11 @@ test('005 AC-19 and 006 AC-1/2/3/4/9/12/14: active view, paper comparison and lo
   await expect(page.getByText('What it doesn’t mean', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
   await expect(page.getByText('The content matches code', { exact: false })).toBeVisible()
+  await expect(page.getByText('1 payment is disputed and is not counted.', { exact: true })).toBeVisible()
+  await expect(page.getByText('2 payments are declared only: the clients have not confirmed them. They are not counted.', { exact: true })).toBeVisible()
+  const hint = 'On the printed certificate, find “Document fingerprint” next to the QR code. Type the short bold code after it: 16 letters and numbers, like AB12-CD34-EF56-7890.'
+  await expect(page.getByText(hint, { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Code on the paper')).toHaveAccessibleDescription(hint)
   await page.getByLabel('Code on the paper').fill(digest.slice(0, 16).toUpperCase())
   await expect(page.getByText('Matches the paper', { exact: true })).toBeVisible()
   if (process.env.VERIFIER_SCREENSHOTS) {
@@ -50,6 +55,9 @@ test('005 AC-19 and 006 AC-1/2/3/4/9/12/14: active view, paper comparison and lo
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(page.getByText('$ 770.000', { exact: true })).toBeVisible()
   await expect(page.getByText('El contenido coincide con el código', { exact: false })).toBeVisible()
+  await expect(page.getByText('1 pago está en desacuerdo y no se cuenta.', { exact: true })).toBeVisible()
+  await expect(page.getByText('2 pagos están solo declarados: los clientes aún no los han confirmado. No se cuentan.', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Código en el papel')).toHaveAccessibleDescription(/Huella del documento/)
   expect(calls).toBe(1)
 })
 
@@ -97,4 +105,13 @@ test('006 AC-10: a hanging backend reaches the eight-second deadline', async ({ 
   await page.goto(path)
   await expect(page.getByText('Checking…')).toBeVisible()
   await expect(page.getByText('The service is paused; please try again in a few minutes')).toBeVisible({ timeout: 10_000 })
+})
+
+test('judge-polish: a certificate with no declared or disputed payments shows no explanation line', async ({ page }) => {
+  const clean = content.replace('"declared_count":"2"', '"declared_count":"0"').replace('"disputed_count":"1"', '"disputed_count":"0"')
+  await page.route(rpc, route => route.fulfill({
+    json: { ...active, content: clean, digest: createHash('sha256').update(clean).digest('hex') } }))
+  await page.goto(path)
+  await expect(page.getByText('COP 770,000')).toBeVisible()
+  await expect(page.getByText(/not counted/)).toHaveCount(0)
 })

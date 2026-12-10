@@ -14,6 +14,13 @@ export function CertificateDetails({ certificate, locale }: { certificate: Certi
   const t = verifierMessages(locale)
   const date = (value: string) => displayDate(value, locale)
   const count = (value: string) => new Intl.NumberFormat(locale).format(BigInt(value))
+  // Disputed and declared-only payments never enter the totals; say so next to their counts.
+  const notCounted = (value: string, one: 'disputedOne' | 'declaredOne', many: 'disputedMany' | 'declaredMany') =>
+    BigInt(value) === 0n ? null : BigInt(value) === 1n ? t(one) : t(many, { count: count(value) })
+  const notes = [
+    notCounted(certificate.disputed_count, 'disputedOne', 'disputedMany'),
+    notCounted(certificate.declared_count, 'declaredOne', 'declaredMany'),
+  ].filter(note => note !== null)
 
   return (
     <>
@@ -25,6 +32,11 @@ export function CertificateDetails({ certificate, locale }: { certificate: Certi
         <div><dt>{t('declared')}</dt><dd>{count(certificate.declared_count)}</dd></div>
         <div><dt>{t('disputed')}</dt><dd>{count(certificate.disputed_count)}</dd></div>
       </dl>
+      {notes.length > 0 && (
+        <ul className="verifier-count-notes">
+          {notes.map(note => <li key={note}>{note}</li>)}
+        </ul>
+      )}
       <section className="verifier-explanation">
         <h2>{t('meansTitle')}</h2>
         <p>{t('means', { worker: certificate.worker_name })}</p>

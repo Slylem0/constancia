@@ -81,6 +81,19 @@ test('011 AC-1/5: signed-out visitors see the statement, three steps and both ac
   await screenshot(page, `${info.project.name}-es-CO`)
 })
 
+test('judge-polish: the example card tells the demo certificate\'s story, in en and es-CO', async ({ page }) => {
+  await signedOut(page)
+  await page.goto('/')
+  const card = page.locator('.landing-receipt-sheet')
+  await expect(card).toContainText('COP 105,000')
+  await expect(card).toContainText('Paid by Demo household Luz · Bank transfer')
+  await expect(card).toContainText('Confirmed by Demo Worker and Demo household Luz')
+  await page.getByRole('button', { name: 'Español' }).click()
+  await expect(card).toContainText('$ 105.000')
+  await expect(card).toContainText('Pagó Demo household Luz · Transferencia bancaria')
+  await expect(card).toContainText('Confirmado por Demo Worker y Demo household Luz')
+})
+
 test('011 AC-2: "See a sample certificate" opens the demo URL, or is absent when none is configured', async ({ page }) => {
   await signedOut(page)
   await page.goto('/')
