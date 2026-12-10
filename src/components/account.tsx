@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import type { Api, Profile } from '../lib/api'
-import { Button, Field, interpolate, Notice, PrivacyLink, ScreenTitle, type Messages, type Task } from './core-controls'
+import { Button, Field, interpolate, Notice, PrivacyLink, ScreenTitle, type MessageKey, type Messages, type Task } from './core-controls'
 import { isEmbeddedBrowser } from './google-browser'
 import { todayIn } from './payment-values'
 
@@ -35,7 +35,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
 
   return <>
     <ScreenTitle>{t.signIn}</ScreenTitle>
-    <p>{entry === 'invite' ? t.inviteSignIn : entry === 'payment' ? t.paymentSignIn : t.homeDescription}</p>
+    <p>{entry === 'invite' ? t.inviteSignIn : entry === 'payment' ? t.paymentSignIn : t.homeSignIn}</p>
     {!sent ? <form onSubmit={event => { event.preventDefault(); requestCode() }}>
       <Field label={t.email} value={email} onChange={event => setEmail(event.target.value)}
         type="email" autoComplete="email" autoCapitalize="none" required disabled={busy} />
@@ -72,12 +72,49 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
   </>
 }
 
+// One IANA zone per country. Countries that span several zones list their main cities. The stored value
+// stays the IANA id in `time_zone`; people only ever see a country (and city).
+export const zoneChoices: { zone: string; region: string; city?: MessageKey }[] = [
+  { zone: 'America/Bogota', region: 'CO' },
+  { zone: 'America/Lima', region: 'PE' },
+  { zone: 'America/Guayaquil', region: 'EC' },
+  { zone: 'America/Caracas', region: 'VE' },
+  { zone: 'America/Panama', region: 'PA' },
+  { zone: 'America/Santiago', region: 'CL' },
+  { zone: 'America/Argentina/Buenos_Aires', region: 'AR' },
+  { zone: 'America/Mexico_City', region: 'MX', city: 'zone.mexicoCity' },
+  { zone: 'America/Cancun', region: 'MX', city: 'zone.cancun' },
+  { zone: 'America/Tijuana', region: 'MX', city: 'zone.tijuana' },
+  { zone: 'America/Sao_Paulo', region: 'BR', city: 'zone.saoPaulo' },
+  { zone: 'America/Manaus', region: 'BR', city: 'zone.manaus' },
+  { zone: 'America/New_York', region: 'US', city: 'zone.newYork' },
+  { zone: 'America/Chicago', region: 'US', city: 'zone.chicago' },
+  { zone: 'America/Denver', region: 'US', city: 'zone.denver' },
+  { zone: 'America/Los_Angeles', region: 'US', city: 'zone.losAngeles' },
+]
+
+export const fallbackZone = 'America/Bogota'
+
+/** The browser's zone when the list covers it, otherwise Bogotá. */
+export function defaultZone(browserZone?: string) {
+  return zoneChoices.find(choice => choice.zone === browserZone)?.zone ?? fallbackZone
+}
+
+/** Options for the country select. A saved zone outside the list is kept, shown as its own id. */
+export function zoneOptions(t: Messages, locale: Locale, current?: string) {
+  const names = new Intl.DisplayNames(locale, { type: 'region' })
+  const options = zoneChoices.map(({ zone, region, city }) => ({
+    zone, label: city ? `${names.of(region)} (${t[city]})` : names.of(region) ?? region,
+  }))
+  return current && !options.some(option => option.zone === current) ? [...options, { zone: current, label: current }] : options
+}
+
 export function ProfileForm({ t, locale, profile, operator, busy, run, save }: {
   t: Messages; locale: Locale; profile?: Profile; operator?: string; busy: boolean; run: Task
   save: (name: string, zone: string) => Promise<void>
 }) {
   const [name, setName] = useState('')
-  const [zone, setZone] = useState(profile?.time_zone ?? 'America/Bogota')
+  const [zone, setZone] = useState(() => profile?.time_zone ?? defaultZone(Intl.DateTimeFormat().resolvedOptions().timeZone))
   const [age, setAge] = useState(false)
   const [consent, setConsent] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -101,8 +138,14 @@ export function ProfileForm({ t, locale, profile, operator, busy, run, save }: {
     }}>
       {!profile && <Field label={t.yourName} autoComplete="name" value={name}
         onChange={event => setName(event.target.value)} required pattern=".*\S.*" maxLength={80} />}
-      <Field label={t.timeZone} value={zone} onChange={event => setZone(event.target.value)} required
-        aria-invalid={invalidZone} aria-describedby={invalidZone ? 'zone-error' : undefined} />
+      <label className="field">{t.timeZone}
+        <select value={zone} onChange={event => setZone(event.target.value)} required
+          aria-invalid={invalidZone} aria-describedby={invalidZone ? 'zone-help zone-error' : 'zone-help'}>
+          {zoneOptions(t, locale, profile?.time_zone).map(option =>
+            <option key={option.zone} value={option.zone}>{option.label}</option>)}
+        </select>
+      </label>
+      <p id="zone-help" className="help">{t.timeZoneHelp}</p>
       {invalidZone && <div id="zone-error"><Notice error>{t.invalidZone}</Notice></div>}
       {!profile && <>
         <label className="check">

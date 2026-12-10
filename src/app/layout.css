@@ -147,6 +147,12 @@ main.sheet.core {
 }
 
 .core-nav button[aria-current] { border-bottom-color: var(--carbon); font-weight: 700; }
+
+/* Four tabs do not fit one row at 360 px; a 2 x 2 grid avoids a lone orphan on the second line. */
+@media (max-width: 480px) {
+  .core-nav { display: grid; grid-template-columns: 1fr 1fr; }
+  .core-nav button { text-align: start; justify-self: start; }
+}
 .core-footer { border-top: 1px solid var(--rule); margin-top: var(--space-6); padding-top: var(--space-4); }
 .core .core-footer .action { width: auto; }
 

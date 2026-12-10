@@ -22,6 +22,7 @@ async function mock(page: Page, options: {
   magicLink?: boolean
   googleUser?: typeof worker
   locale?: string
+  zone?: string
   rpcError?: Record<string, string>
   receipt?: typeof payment
   links?: (Omit<typeof link, 'witness_id' | 'accepted_at'> & { witness_id: string | null; accepted_at: string | null })[]
@@ -33,7 +34,7 @@ async function mock(page: Page, options: {
   const writes: { name: string; body: Record<string, unknown> }[] = []
   const receipt = structuredClone(options.receipt ?? payment)
   const profile = () => user && hasProfile ? {
-    user_id: user.id, name: user.id === worker.id ? 'Marisol' : 'Patricia', locale: locale, time_zone: 'America/Bogota',
+    user_id: user.id, name: user.id === worker.id ? 'Marisol' : 'Patricia', locale: locale, time_zone: options.zone ?? 'America/Bogota',
   } : null
   const session = () => user ? {
     user, session: { id: 'session', userId: user.id, token: 'mock-session', expiresAt: '2099-01-01T00:00:00Z' },
@@ -282,14 +283,14 @@ test('001 AC-14/15 and 002 AC-12/14: profile locale, Bogotá and translated valu
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO')
   await expect(page.getByText('$ 110.000')).toBeVisible()
   await page.getByRole('button', { name: 'Perfil', exact: true }).click()
-  await expect(page.getByLabel('Zona horaria')).toHaveValue('America/Bogota')
-  await page.getByLabel('Zona horaria').fill('BogotaTime')
-  await page.getByRole('button', { name: 'Guardar perfil' }).click()
-  await expect(page.getByText('Elige una zona horaria válida, como America/Bogota.')).toBeVisible()
+  await expect(page.getByLabel('País')).toHaveValue('America/Bogota')
+  await expect(page.getByLabel('País').getByRole('option', { name: 'Colombia' })).toHaveCount(1)
+  await expect(page.getByLabel('País').getByRole('option', { name: 'México (Ciudad de México)' })).toHaveCount(1)
   expect(writes).toEqual([])
   await page.getByRole('button', { name: 'English' }).click()
   await expect.poll(() => writes.length).toBe(1)
-  await page.getByLabel('Time zone').fill('America/Lima')
+  await expect(page.getByLabel('Country').getByRole('option', { name: 'Mexico (Mexico City)' })).toHaveCount(1)
+  await page.getByLabel('Country').selectOption({ label: 'Peru' })
   await page.getByRole('button', { name: 'Save profile' }).click()
   await expect(page.getByText('Profile saved.')).toBeVisible()
   await screenshot(page, 'profile-settings', info.project.name)
@@ -297,6 +298,36 @@ test('001 AC-14/15 and 002 AC-12/14: profile locale, Bogotá and translated valu
     ['update_profile', 'en', 'America/Bogota'],
     ['update_profile', 'en', 'America/Lima'],
   ])
+})
+
+test('001 AC-14: a saved zone outside the list stays selectable and is kept', async ({ page }) => {
+  const writes = await mock(page, { signedIn: worker, zone: 'Europe/Madrid' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
+  await expect(page.getByLabel('Country')).toHaveValue('Europe/Madrid')
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByText('Profile saved.')).toBeVisible()
+  expect(writes.map(({ body }) => body.time_zone)).toEqual(['Europe/Madrid'])
+})
+
+test('001 AC-14: a saved zone that is not valid is rejected before any request', async ({ page }) => {
+  const writes = await mock(page, { signedIn: worker, zone: 'BogotaTime', locale: 'es-CO' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Perfil', exact: true }).click()
+  await page.getByRole('button', { name: 'Guardar perfil' }).click()
+  await expect(page.getByText('Elige un país de la lista.')).toBeVisible()
+  expect(writes).toEqual([])
+})
+
+test('001 AC-3/14: a new profile defaults to the browser zone when listed, else Bogotá', async ({ browser, baseURL }) => {
+  for (const [timezoneId, expected] of [['America/Lima', 'America/Lima'], ['Europe/Berlin', 'America/Bogota']]) {
+    const context = await browser.newContext({ baseURL, timezoneId })
+    const page = await context.newPage()
+    await mock(page, { signedIn: worker, newProfile: true })
+    await page.goto('/')
+    await expect(page.getByLabel('Country')).toHaveValue(expected)
+    await context.close()
+  }
 })
 
 test('002 AC-3/7/13: future dates and server-side rejection keep the form available', async ({ page }) => {

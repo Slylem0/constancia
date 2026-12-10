@@ -19,6 +19,9 @@ export function PaymentList({ t, locale, profile, payments, links, active, recor
   t: Messages; locale: Locale; profile: Profile; payments: Payment[]; links: WitnessLink[]; active: boolean
   record: () => void; detail: (id: string) => void; invite: () => void
 }) {
+  // A payer who only confirms other people's payments has no witnesses of their own to invite first.
+  const witnessOnly = !links.some(link => link.worker_id === profile.user_id)
+    && links.some(link => link.witness_id === profile.user_id)
   const entries = payments.flatMap(payment => {
     const version = currentVersion(payment)
     return version ? [{ payment, version }] : []
@@ -29,8 +32,11 @@ export function PaymentList({ t, locale, profile, payments, links, active, recor
     <p>{interpolate(t.greeting, { name: profile.name })}</p>
     {active
       ? <Button onClick={record}>{t.recordPayment}</Button>
-      : <><p>{t.needWitness}</p><Button onClick={invite}>{t.inviteWitness}</Button></>}
-    {entries.length === 0 && <p>{t.emptyPayments}</p>}
+      : <>
+        <p>{witnessOnly ? t.witnessOnly : t.needWitness}</p>
+        <Button secondary={witnessOnly} onClick={invite}>{t.inviteWitness}</Button>
+      </>}
+    {active && entries.length === 0 && <p>{t.emptyPayments}</p>}
     {entries.length > 0 && <ul className="receipt-list">
       {entries.map(({ payment, version }) => <li key={payment.id} className={`receipt ${paymentStatus(version)}`}>
         <button className="receipt-link" onClick={() => detail(payment.id)}>
@@ -161,7 +167,8 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
       </>}
       <Field label={t.amount} value={amount} onChange={event => { cancelReading(); setAmount(event.target.value) }}
         inputMode={currency === 'COP' || currency === 'CLP' ? 'numeric' : 'decimal'} required
-        aria-invalid={error === 'invalidAmount'} aria-describedby={error === 'invalidAmount' ? 'amount-error' : undefined} />
+        aria-invalid={error === 'invalidAmount'} aria-describedby={error === 'invalidAmount' ? 'amount-hint amount-error' : 'amount-hint'} />
+      <p id="amount-hint" className="help">{currency === 'COP' || currency === 'CLP' ? t.amountHintWhole : t.amountHintDecimal}</p>
       {error === 'invalidAmount' && <div id="amount-error"><Notice error>{t.invalidAmount}</Notice></div>}
       {!version && <label className="field">{t.currency}
         <select value={currency} onChange={event => { cancelReading(); setCurrency(event.target.value as Currency) }}>
@@ -263,7 +270,7 @@ export function PaymentDetail({ payment, profile, t, locale, links, run, busy, r
       <p className="metadata">{interpolate(t.version, { number: version.version_number })}</p>
     </article>
     {!active && <Notice>{t.inactiveLink}</Notice>}
-    {active && status === 'declared' && !canRespond && <Notice>{t.waiting}</Notice>}
+    {active && status === 'declared' && !canRespond && <Notice>{worker && ownVersion ? t.waitingShare : t.waiting}</Notice>}
     {mode === 'correction' && canCorrect ? <>
       <PaymentForm key={version.id} t={t} links={[]} payments={[]} profile={profile}
         version={version} run={run} busy={busy} save={async (_, values) => { await correct(version, values); setMode(undefined) }} />

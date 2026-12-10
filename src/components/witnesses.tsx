@@ -15,6 +15,7 @@ export function InviteForm({ t, busy, run, invite }: {
   const [token, setToken] = useState<string>()
   if (token) return <>
     <ScreenTitle>{t.invitationReady}</ScreenTitle>
+    <p>{interpolate(t.invitationSend, { name: name.trim() })}</p>
     <p>{t.invitationExpires}</p>
     <ShareLink t={t} invitation path={`/join#i=${encodeURIComponent(token)}`} />
   </>

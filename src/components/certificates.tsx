@@ -87,6 +87,7 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
           <input type="radio" name="validity" value={days} checked={validity === days} onChange={() => setValidity(days)} />
           <span>{interpolate(t['certificate.days'], { days })}</span>
         </label>)}
+        <p className="help">{t['certificate.validityHint']}</p>
       </fieldset>
       {invalid && <p className="field-error" role="alert">{t[invalid]}</p>}
       <Button type="submit" disabled={busy}>{busy ? t.working : t['certificate.preview']}</Button>
