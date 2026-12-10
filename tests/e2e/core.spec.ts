@@ -96,6 +96,7 @@ async function mock(page: Page, options: {
       case 'my_profile': return reply(profile() ? [profile()] : [])
       case 'payment': return reply(url.searchParams.has('id') ? receipt : [receipt])
       case 'link': return reply(options.links ?? [link])
+      case 'list_certificates': return reply([])
       case 'preview_invitation': return reply([{ worker_name: 'Marisol', display_name: link.display_name, expires_at: '2099-01-01T00:00:00Z' }])
     }
     if (body) writes.push({ name, body })
@@ -251,7 +252,7 @@ for (const [message, copy] of [
   })
 }
 
-test('001 AC-10/11/12/13: link states, three independent links, leaving and invite limit', async ({ page }) => {
+test('001 AC-10/11/12/13: link states, three independent links, leaving and invite limit', async ({ page }, info) => {
   const links = [
     { ...link, id: 'one', display_name: 'Patricia' },
     { ...link, id: 'two', display_name: 'Sofia' },
@@ -262,13 +263,15 @@ test('001 AC-10/11/12/13: link states, three independent links, leaving and invi
   const writes = await mock(page, { signedIn: worker, links, rpcError: { invite_witness: 'invitation_daily_limit' } })
   await page.goto('/')
   await page.getByRole('button', { name: 'My clients' }).click()
-  const own = page.getByRole('list').first()
-  await expect(own.getByText(/^Active ·/)).toHaveCount(3)
-  await expect(own.getByText(/^Pending invitation ·/)).toHaveCount(1)
+  // Phones list each client as a card ("Active · date"); desktop shows a table with a status column.
+  const desktop = info.project.name === 'desktop'
+  const own = desktop ? page.getByRole('table').first() : page.getByRole('list').first()
+  await expect(desktop ? own.getByRole('cell', { name: 'Active', exact: true }) : own.getByText(/^Active ·/)).toHaveCount(3)
+  await expect(desktop ? own.getByRole('cell', { name: 'Pending invitation', exact: true }) : own.getByText(/^Pending invitation ·/)).toHaveCount(1)
   await page.getByRole('button', { name: 'Leave this link' }).click()
   await expect(page.getByText('Your earlier confirmations stay in the payment history.')).toBeVisible()
   await page.getByRole('button', { name: 'Leave link', exact: true }).click()
-  await expect(page.getByText(/^Inactive ·/)).toBeVisible()
+  await expect(desktop ? page.getByRole('cell', { name: 'Inactive', exact: true }) : page.getByText(/^Inactive ·/)).toBeVisible()
   await page.getByRole('button', { name: 'Invite a client' }).click()
   await page.getByLabel('Client display name').fill('Elena')
   await page.getByRole('button', { name: 'Create invitation' }).click()
@@ -364,14 +367,14 @@ test('003 AC-7/11: worker confirms a witness’s version, then creates a fresh c
   const writes = await mock(page, { signedIn: worker, receipt: { ...payment, payment_version: [first, second] } })
   await page.goto('/')
   await page.getByRole('button', { name: /COP 120,000/ }).click()
-  await expect(page.getByText('Declared', { exact: true })).toBeVisible()
+  await expect(page.locator('article').getByText('Declared', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Confirm payment' }).click()
   await expect(page.locator('.receipt.confirmed')).toBeVisible()
   await page.getByRole('button', { name: 'Ask for a correction' }).click()
   await page.getByLabel('Amount').fill('125000')
   await page.getByRole('button', { name: 'Save correction' }).click()
-  await expect(page.getByText('COP 125,000', { exact: true })).toBeVisible()
-  await expect(page.getByText('Declared', { exact: true })).toBeVisible()
+  await expect(page.locator('article').getByText('COP 125,000', { exact: true })).toBeVisible()
+  await expect(page.locator('article').getByText('Declared', { exact: true })).toBeVisible()
   expect(writes[0].body.seen_hash).toBe('witness-hash')
   expect(writes[1].body.current_hash).toBe('witness-hash')
 })
