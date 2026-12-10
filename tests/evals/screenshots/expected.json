@@ -1,0 +1,92 @@
+[
+  {
+    "file": "nequi-01.png",
+    "provider": "Nequi",
+    "displayed_amount": "$ 110.000",
+    "amount_minor": 11000000,
+    "currency": "COP",
+    "date": "2025-12-05",
+    "method": "wallet"
+  },
+  {
+    "file": "nequi-02.jpg",
+    "provider": "Nequi",
+    "displayed_amount": "$ 25.500",
+    "amount_minor": 2550000,
+    "currency": "COP",
+    "date": "2026-06-09",
+    "method": "wallet"
+  },
+  {
+    "file": "nequi-03.png",
+    "provider": "Nequi",
+    "displayed_amount": "$ 1.275.000",
+    "amount_minor": 127500000,
+    "currency": "COP",
+    "date": "2025-01-31",
+    "method": "wallet"
+  },
+  {
+    "file": "nequi-04.jpg",
+    "provider": "Nequi",
+    "displayed_amount": "$ 9.000",
+    "amount_minor": 900000,
+    "currency": "COP",
+    "date": "2026-02-12",
+    "method": "wallet"
+  },
+  {
+    "file": "daviplata-01.png",
+    "provider": "DaviPlata",
+    "displayed_amount": "$ 108.500",
+    "amount_minor": 10850000,
+    "currency": "COP",
+    "date": "2025-03-20",
+    "method": "wallet"
+  },
+  {
+    "file": "daviplata-02.jpg",
+    "provider": "DaviPlata",
+    "displayed_amount": "$ 59.000",
+    "amount_minor": 5900000,
+    "currency": "COP",
+    "date": "2025-07-15",
+    "method": "wallet"
+  },
+  {
+    "file": "daviplata-03.png",
+    "provider": "DaviPlata",
+    "displayed_amount": "$ 64.000",
+    "amount_minor": 6400000,
+    "currency": "COP",
+    "date": "2025-11-28",
+    "method": "wallet"
+  },
+  {
+    "file": "bancolombia-01.jpg",
+    "provider": "Bancolombia",
+    "displayed_amount": "$ 339.000",
+    "amount_minor": 33900000,
+    "currency": "COP",
+    "date": "2026-08-03",
+    "method": "transfer"
+  },
+  {
+    "file": "bancolombia-02.png",
+    "provider": "Bancolombia",
+    "displayed_amount": "$ 518.000",
+    "amount_minor": 51800000,
+    "currency": "COP",
+    "date": "2025-09-18",
+    "method": "transfer"
+  },
+  {
+    "file": "bancolombia-03.jpg",
+    "provider": "Bancolombia",
+    "displayed_amount": "$ 71.000",
+    "amount_minor": 7100000,
+    "currency": "COP",
+    "date": "2025-10-25",
+    "method": "transfer"
+  }
+]

@@ -1,0 +1,14 @@
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const mode = process.argv[2]
+if (process.argv.length > 3 || (mode && mode !== '--live')) {
+  console.error('Usage: npm run screenshot:evals -- [--live]')
+  process.exit(1)
+}
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const result = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--project', 'evals',
+  'tests/evals/screenshots/screenshot.test.ts'], { cwd: root, stdio: 'inherit',
+  env: { ...process.env, SCREENSHOT_EVAL_MODE: mode === '--live' ? 'live' : 'mock' } })
+process.exitCode = result.status ?? 1

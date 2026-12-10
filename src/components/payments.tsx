@@ -1,8 +1,8 @@
 'use client'
 
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
-import { PilotBackend, recordConfirmationOpened } from '../lib/api'
+import { PilotBackend, recordConfirmationOpened, requestScreenshot, screenshotEnabled } from '../lib/api'
 import type { Currency, Decision, Method, Payment, PaymentValues, Profile, Version, WitnessLink } from '../lib/api'
 import { Button, Field, interpolate, Notice, ScreenTitle, ShareLink, type MessageKey, type Messages, type Task } from './core-controls'
 import { formerWitnessLabel } from './data-rights'
@@ -58,7 +58,58 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
   const [error, setError] = useState<MessageKey>()
   const [duplicate, setDuplicate] = useState<PaymentValues>()
 
+  const [picker, setPicker] = useState(false)
+  const [suggested, setSuggested] = useState(false)
+  const [reading, setReading] = useState(false)
+  const [screenshotNotice, setScreenshotNotice] = useState<MessageKey>()
+  const screenshotRequest = useRef<AbortController>(null)
+  const screenshotInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => screenshotRequest.current?.abort(), [])
+
+  function cancelReading() {
+    screenshotRequest.current?.abort()
+    setReading(false)
+  }
+
+  async function handleScreenshot(file?: File) {
+    if (!link) return
+    screenshotRequest.current?.abort()
+    const controller = new AbortController()
+    screenshotRequest.current = controller
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])
+    setReading(true)
+    setScreenshotNotice(undefined)
+    try {
+      if (!file) {
+        const enabled = await screenshotEnabled(signal)
+        if (signal.aborted) return
+        setPicker(enabled)
+        if (!enabled) setScreenshotNotice('screenshot.failed')
+      } else {
+        const proposal = await requestScreenshot(file, link, signal)
+        if (signal.aborted) return
+        if (proposal.date > today) throw new Error('screenshot.failed')
+        setAmount(String(majorAmount(proposal.amount_minor, proposal.currency)))
+        setCurrency(proposal.currency)
+        setDate(proposal.date)
+        setMethod(proposal.method)
+        setError(undefined)
+        setSuggested(true)
+      }
+    } catch (cause) {
+      if (controller.signal.aborted) return
+      const reason = cause instanceof Error ? cause.message : ''
+      setScreenshotNotice(reason === 'screenshot.limit' || reason === 'screenshot.invalidFile'
+        ? reason : 'screenshot.failed')
+    } finally {
+      if (screenshotRequest.current === controller) setReading(false)
+    }
+  }
+
   function submit() {
+    cancelReading()
+
     setError(undefined)
     if (!currencies.includes(currency) || !methods.includes(method)) return setError('invalidPayment')
     const minor = amountMinor(amount.trim(), currency)
@@ -66,7 +117,8 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
     if (!date || date > today) return setError('invalidDate')
     if (!version && !active.some(entry => entry.id === link)) return setError('inactiveLink')
     if (version && minor === version.amount_minor && date === version.payment_date) return setError('unchanged')
-    const values = { amount_minor: minor, currency: currency, date: date, method: method }
+    const values: PaymentValues = { amount_minor: minor, currency, date, method,
+      ...(suggested ? { origin: 'ai_suggested' } : {}) }
     if (!version && payments.some(payment => {
       const latest = currentVersion(payment)
       return payment.link.id === link && latest?.amount_minor === minor && latest.currency === currency && latest.payment_date === date
@@ -83,24 +135,44 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
       <Button secondary disabled={busy} onClick={() => setDuplicate(undefined)}>{t.reviewFields}</Button>
     </div> : <form noValidate onSubmit={event => { event.preventDefault(); submit() }}>
       {!version && <label className="field">{t.witness}
-        <select value={link} onChange={event => setLink(event.target.value)} required>
+        <select value={link} onChange={event => { cancelReading(); setLink(event.target.value) }} required>
           {active.map(entry => <option key={entry.id} value={entry.id}>{entry.display_name}</option>)}
         </select>
       </label>}
-      <Field label={t.amount} value={amount} onChange={event => setAmount(event.target.value)}
+      {!version && link && <>
+        <Button secondary disabled={busy || reading} aria-expanded={picker}
+          onClick={() => picker ? setPicker(false) : void handleScreenshot()}>
+          {t['screenshot.use']}
+        </Button>
+        {picker && <>
+          <p id="screenshot-crop">{t['screenshot.crop']}</p>
+          <input ref={screenshotInput} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+            hidden disabled={busy || reading} onChange={event => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file) void handleScreenshot(file)
+            }} />
+          <Button secondary disabled={busy || reading} aria-describedby="screenshot-crop"
+            onClick={() => screenshotInput.current?.click()}>{t['screenshot.file']}</Button>
+        </>}
+        {reading && <Notice>{t['screenshot.reading']}</Notice>}
+        {screenshotNotice && <Notice>{t[screenshotNotice]}</Notice>}
+        {suggested && <Notice>{t['screenshot.review']}</Notice>}
+      </>}
+      <Field label={t.amount} value={amount} onChange={event => { cancelReading(); setAmount(event.target.value) }}
         inputMode={currency === 'COP' || currency === 'CLP' ? 'numeric' : 'decimal'} required
         aria-invalid={error === 'invalidAmount'} aria-describedby={error === 'invalidAmount' ? 'amount-error' : undefined} />
       {error === 'invalidAmount' && <div id="amount-error"><Notice error>{t.invalidAmount}</Notice></div>}
       {!version && <label className="field">{t.currency}
-        <select value={currency} onChange={event => setCurrency(event.target.value as Currency)}>
+        <select value={currency} onChange={event => { cancelReading(); setCurrency(event.target.value as Currency) }}>
           {currencies.map(value => <option key={value}>{value}</option>)}
         </select>
       </label>}
-      <Field label={t.date} type="date" value={date} max={today} onChange={event => setDate(event.target.value)} required
+      <Field label={t.date} type="date" value={date} max={today} onChange={event => { cancelReading(); setDate(event.target.value) }} required
         aria-invalid={error === 'invalidDate'} aria-describedby={error === 'invalidDate' ? 'date-error' : undefined} />
       {error === 'invalidDate' && <div id="date-error"><Notice error>{t.invalidDate}</Notice></div>}
       {!version && <label className="field">{t.method}
-        <select value={method} onChange={event => setMethod(event.target.value as Method)}>
+        <select value={method} onChange={event => { cancelReading(); setMethod(event.target.value as Method) }}>
           {methods.map(value => <option key={value} value={value}>{t[value]}</option>)}
         </select>
       </label>}

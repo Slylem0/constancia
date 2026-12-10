@@ -21,10 +21,13 @@ export type WitnessLink = {
 }
 export type Currency = 'COP' | 'PEN' | 'MXN' | 'CLP' | 'ARS' | 'USD'
 export type Method = 'cash' | 'wallet' | 'transfer' | 'other'
-export type PaymentValues = { amount_minor: number; currency: Currency; date: string; method: Method }
+export type PaymentValues = {
+  amount_minor: number; currency: Currency; date: string; method: Method
+  origin?: 'manual' | 'ai_suggested'
+}
 export type Decision = 'confirm' | 'unrecognized'
 export type Confirmation = { signer_id: string; role: 'worker' | 'witness'; decision: Decision; created_at: string }
-export type Version = Omit<PaymentValues, 'date'> & {
+export type Version = Omit<PaymentValues, 'date' | 'origin'> & {
   id: string
   version_number: number
   payment_date: string
@@ -200,11 +203,11 @@ export function createApi(client: ReturnType<typeof createClient>) {
         .order('number', { referencedTable: 'payment_version', ascending: false })
         .maybeSingle().overrideTypes<Payment | null, { merge: false }>())
     },
-    async record(link_id: string, { date, ...values }: PaymentValues): Promise<string> {
-      return unwrap(await client.rpc('record_payment', { link_id, ...values, paid_on: date, origin: 'manual' }))
+    async record(link_id: string, { date, origin = 'manual', ...values }: PaymentValues): Promise<string> {
+      return unwrap(await client.rpc('record_payment', { link_id, ...values, paid_on: date, origin }))
     },
-    async correct(payment_id: string, current_hash: string, { date, ...values }: PaymentValues) {
-      unwrap(await client.rpc('correct_payment', { payment_id, current_hash, ...values, paid_on: date }))
+    async correct(payment_id: string, current_hash: string, { date, amount_minor, currency, method }: PaymentValues) {
+      unwrap(await client.rpc('correct_payment', { payment_id, current_hash, amount_minor, currency, method, paid_on: date }))
     },
     async respond(version_id: string, seen_hash: string, decision: Decision) {
       unwrap(await client.rpc('respond_to_version', { version_id, seen_hash, decision }))
@@ -236,3 +239,4 @@ export function connect(config: BackendConfig, locale: Locale): Api {
 }
 
 export { PilotBackend, recordConfirmationOpened } from './pilot'
+export { requestScreenshot, screenshotEnabled } from './screenshot'

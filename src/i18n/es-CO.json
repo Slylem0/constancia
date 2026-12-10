@@ -325,5 +325,13 @@
   "landing.example.label": "Pago recibido",
   "landing.example.number": "N.º 0014",
   "landing.example.paidBy": "Pagó Doña Luz · Efectivo",
-  "landing.example.status": "Confirmado por Marisol y Doña Luz"
+  "landing.example.status": "Confirmado por Marisol y Doña Luz",
+  "screenshot.use": "Usar captura",
+  "screenshot.crop": "Si puedes, recorta nombres y números de teléfono.",
+  "screenshot.file": "Elige un archivo JPG o PNG (hasta 5 MB)",
+  "screenshot.reading": "Leyendo la captura…",
+  "screenshot.review": "Sugerido: revísalo",
+  "screenshot.failed": "No pudimos leer la captura. Completa el formulario a mano.",
+  "screenshot.limit": "Alcanzaste el límite de hoy. Completa el formulario a mano.",
+  "screenshot.invalidFile": "Elige un archivo JPG o PNG válido de hasta 5 MB."
 }

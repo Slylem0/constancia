@@ -381,6 +381,10 @@ export type Database = {
         Args: { certificate_id: string; worker: string }
         Returns: boolean
       }
+      consume_screenshot_quota: {
+        Args: { link_id: string; worker: string }
+        Returns: boolean
+      }
       correct_payment: {
         Args: {
           amount_minor: number

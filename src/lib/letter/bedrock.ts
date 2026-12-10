@@ -40,22 +40,41 @@ export function responseText(result: ConverseResult) {
 }
 
 export const callBedrock: Model = async (context, signal) => {
+  const output = await invokeConverse(converseBody(context), signal)
+  return { ...output, text: responseText({ output: { message: { content: [{ text: output.text }] } },
+    stopReason: output.stopReason }) }
+}
+
+type ConverseBody = {
+  system: { text: string }[]
+  messages: { role: string; content: ({ text: string } |
+    { image: { format: 'jpeg' | 'png'; source: { bytes: string } } })[] }[]
+  inferenceConfig: { maxTokens: number; temperature: number; stopSequences?: string[] }
+}
+
+export async function invokeConverse(input: ConverseBody, signal: AbortSignal, requiredRegion?: string) {
   const region = process.env.BEDROCK_REGION
   const configuredId = process.env.BEDROCK_MODEL_ID
-  if (!region || !/^[a-z]{2}-[a-z]+-\d$/.test(region) || configuredId !== modelId) {
+  if (!region || !/^[a-z]{2}-[a-z]+-\d$/.test(region) || configuredId !== modelId ||
+    (requiredRegion && region !== requiredRegion)) {
     throw new Error('bedrock_config')
   }
   const hostname = `bedrock-runtime.${region}.amazonaws.com`
   const path = `/model/${encodeURIComponent(configuredId)}/converse`
   const signer = new SignatureV4({ region, service: 'bedrock', credentials: fromNodeProviderChain(),
     sha256: Sha256 })
-  const body = JSON.stringify(converseBody(context))
+  const body = JSON.stringify(input)
   const request = await signer.sign({ protocol: 'https:', hostname, path, method: 'POST', body,
     headers: { host: hostname, 'content-type': 'application/json' } })
+  signal.throwIfAborted()
   const response = await fetch(`https://${hostname}${path}`, { method: request.method, headers: request.headers,
     body, cache: 'no-store', redirect: 'error', signal })
   if (!response.ok) throw new Error('bedrock_unavailable')
   const result = await response.json()
-  return { text: responseText(result),
-    inputTokens: result.usage?.inputTokens ?? 0, outputTokens: result.usage?.outputTokens ?? 0 }
+  const tokenCount = (value: unknown) =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
+  const text = result.output?.message?.content?.[0]?.text
+  return { text: typeof text === 'string' ? text : '', stopReason: typeof result.stopReason === 'string' ?
+    result.stopReason : undefined,
+    inputTokens: tokenCount(result.usage?.inputTokens), outputTokens: tokenCount(result.usage?.outputTokens) }
 }

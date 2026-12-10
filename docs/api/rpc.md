@@ -266,3 +266,21 @@ compute is paused. RLS and atomic quotas enforce access and bound spend on Ampli
 The draft label, review gate and provenance make the origin of the text clear.
 The letter keeps the certificate's evidence and wording separate by giving the
 model only the prose task and inserting every fact from the frozen snapshot in code.
+
+## Assisted screenshot reading
+
+`GET /api/screenshot` returns the current server-side feature availability as `{ enabled }`.
+The default is disabled unless `AI_ENABLED=true`.
+
+`POST /api/screenshot` accepts raw JPEG or PNG bytes with a matching `Content-Type`, a
+`Content-Length` up to 5,000,000 bytes, an authenticated bearer token, and the selected
+active witness link UUID in `X-Payment-Link`. The caller must own the link as its worker.
+A successful response contains exactly `amount_minor`, `currency`, `date` (ISO date), and
+`method`. The form shows an editable proposal and calls `record_payment` only on explicit
+submission. It labels a reviewed proposal `ai_suggested` even if the worker edits it.
+
+The service-only `consume_screenshot_quota(link_id, worker)` verifies the active worker
+link and atomically reserves one of 10 daily worker readings (America/Bogota) and one of
+100 daily AI calls shared with letters (UTC). A denial returns HTTP 429 before inference.
+The browser uses a no-store upload request. The endpoint keeps the image in memory. Logs contain status,
+latency, token counts and a fixed validation reason.
