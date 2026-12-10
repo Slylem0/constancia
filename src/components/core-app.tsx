@@ -11,6 +11,8 @@ import { ProfileForm, SignIn } from './account'
 import { CertificateList, IssueCertificate } from './certificates'
 import { Button, interpolate, Notice, ScreenTitle, type MessageKey } from './core-controls'
 import { PaymentDetail, PaymentForm, PaymentList } from './payments'
+import { PaymentsDesktop } from './payments-desktop'
+import { AppShell, useWide, wideQuery, type NavItem, type Section } from './app-shell'
 import { todayIn } from './payment-values'
 import { InvitationScreen, InviteForm, Witnesses } from './witnesses'
 import { Landing } from './landing'
@@ -78,6 +80,9 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   const apiRef = useRef<{ locale: Locale; client: Api } | null>(null)
   const retry = useRef<(() => Promise<void>) | null>(null)
   const t = catalogs[locale]
+  const wide = useWide()
+  // Desktop frame for the signed-in app. Phones and tablets keep the single column.
+  const inShell = wide && entry === 'home' && Boolean(profile) && !receipt
 
   const getApi = useCallback((language: Locale) => {
     if (apiRef.current?.locale !== language) {
@@ -120,6 +125,10 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
     const [nextLinks, nextPayments] = await Promise.all([client.links(), client.payments(id)])
     setLinks(nextLinks)
     setPayments(nextPayments)
+    // The desktop checklist needs to know whether a certificate was ever issued, so it asks once payments exist.
+    if (window.matchMedia(wideQuery).matches && nextPayments.length > 0 && nextLinks.some(link => link.worker_id === id)) {
+      setCertificates(await client.certificates().then(rows => rows ?? [], () => []))
+    }
     setScreen('myPayments')
   }, [])
 
@@ -220,13 +229,29 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
     }
   }
 
+  function showWitnesses() {
+    navigate('myWitnesses')
+    void run(async () => {
+      const client = api()
+      setLinks(await client.links())
+      const current = await client.profile()
+      const notices = current?.worker_deleted_notice
+        ? await client.accountNotices('worker_deleted').catch(() => null) : null
+      setWorkerDeleted(notices?.worker_deleted === true)
+    })
+  }
+
   function showCertificates() {
     navigate('myCertificates')
     void run(async () => setCertificates(await api().certificates()))
   }
 
   async function loadPayment(id: string) {
-    setPayment(await api().payment(id))
+    const next = await api().payment(id)
+    setPayment(next)
+    // The desktop list stays on screen next to the detail, so it takes the fresh version without another request.
+    if (next) setPayments(current => current.some(entry => entry.id === next.id)
+      ? current.map(entry => entry.id === next.id ? next : entry) : [next, ...current])
     setScreen('paymentDetails')
   }
 
@@ -234,8 +259,10 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
     if (!payment) return
     const id = payment.id
     const refresh = async () => {
-      setPayment(null)
-      setScreen('unavailable')
+      if (!inShell) {
+        setPayment(null)
+        setScreen('unavailable')
+      }
       await loadPayment(id)
     }
     retry.current = refresh
@@ -251,6 +278,37 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
     setAnimate(message === 'confirmedMessage')
     setFeedback(message)
   }
+
+  const signOut = () => void run(async () => {
+    await api().signOut()
+    setWitnessDeleted(false)
+    setWorkerDeleted(false)
+    setProfile(undefined)
+    setLinks([])
+    setPayments([])
+    setPayment(null)
+    setCertificates([])
+    setScreen('signIn')
+  })
+
+  const changeLocale = (next: Locale) => {
+    setLocale(next)
+    if (profile) void run(async () => {
+      await getApi(locale).preferences({ ...profile, locale: next })
+      setProfile({ ...profile, locale: next })
+    })
+  }
+
+  const section: Section | undefined = screen === 'myPayments' || screen === 'paymentDetails' || screen === 'recordPayment' ? 'payments'
+    : screen === 'myWitnesses' || screen === 'inviteWitness' ? 'clients'
+    : screen === 'myCertificates' || screen === 'issueCertificate' ? 'certificates'
+    : screen === 'profile' || screen === 'yourData' ? 'profile' : undefined
+  const navItems: NavItem[] = [
+    { section: 'payments', label: t.myPayments, go: showPayments },
+    { section: 'clients', label: t.myWitnesses, go: showWitnesses },
+    { section: 'certificates', label: t['certificate.title'], go: showCertificates },
+    { section: 'profile', label: t.profile, go: () => navigate('profile') },
+  ]
 
   const download = () => void run(async () => downloadDataExport(await api().exportData()))
 
@@ -280,20 +338,17 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   const landing = entry === 'home' && !profile && !receipt && !deletion && (screen === 'signIn' || screen === 'loading')
   const shell = (content: ReactNode) => landing
     ? <Landing t={t} locale={locale}>{content}</Landing>
-    : <main className="sheet core">{content}</main>
+    : inShell && profile
+      ? <AppShell t={t} locale={locale} name={profile.name} current={section} items={navItems} screen={screen} busy={busy}
+        changeLocale={changeLocale} signOut={signOut}>{content}</AppShell>
+      : <main className="sheet core">{content}</main>
 
   return <>
-    <header className={landing ? 'site-header core-header landing-header' : 'site-header core-header'}>
+    {!inShell && <header className={landing ? 'site-header core-header landing-header' : 'site-header core-header'}>
       <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
       {landing && <p className="site-tagline">{t['landing.eyebrow']}</p>}
-      <LanguageSwitch locale={locale} onChange={next => {
-        setLocale(next)
-        if (profile) void run(async () => {
-          await getApi(locale).preferences({ ...profile, locale: next })
-          setProfile({ ...profile, locale: next })
-        })
-      }} />
-    </header>
+      <LanguageSwitch locale={locale} onChange={changeLocale} />
+    </header>}
     {shell(receipt ? <>
         <Notice>{interpolate(t['dataRights.receipt'], {
           date: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'America/Bogota' })
@@ -322,19 +377,9 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
         {offline && <Notice>{t.offline}</Notice>}
         {deletionError}
         {feedback && <Notice>{t[feedback]}</Notice>}
-        {profile && entry === 'home' && <nav aria-label={t.navigation} className="core-nav">
+        {profile && entry === 'home' && !inShell && <nav aria-label={t.navigation} className="core-nav">
           <button disabled={busy} aria-current={screen === 'myPayments' ? 'page' : undefined} onClick={showPayments}>{t.myPayments}</button>
-          <button disabled={busy} aria-current={screen === 'myWitnesses' ? 'page' : undefined} onClick={() => {
-            navigate('myWitnesses')
-            void run(async () => {
-              const client = api()
-              setLinks(await client.links())
-              const current = await client.profile()
-              const notices = current?.worker_deleted_notice
-                ? await client.accountNotices('worker_deleted').catch(() => null) : null
-              setWorkerDeleted(notices?.worker_deleted === true)
-            })
-          }}>{t.myWitnesses}</button>
+          <button disabled={busy} aria-current={screen === 'myWitnesses' ? 'page' : undefined} onClick={showWitnesses}>{t.myWitnesses}</button>
           <button disabled={busy} aria-current={screen === 'myCertificates' || screen === 'issueCertificate' ? 'page' : undefined}
             onClick={showCertificates}>{t['certificate.title']}</button>
           <button disabled={busy} aria-current={screen === 'profile' ? 'page' : undefined} onClick={() => navigate('profile')}>{t.profile}</button>
@@ -374,7 +419,25 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
             setFeedback('accepted')
           }} />}
         {screen === 'accepted' && <Link className="action" href="/">{t.homeLink}</Link>}
-        {profile && screen === 'myPayments' && <PaymentList t={t} locale={locale} profile={profile} payments={payments} links={links}
+        {profile && inShell && (screen === 'myPayments' || screen === 'paymentDetails') && <PaymentsDesktop t={t} locale={locale}
+          profile={profile} payments={payments} links={links}
+          active={links.some(link => link.worker_id === profile.user_id && link.status === 'active')}
+          record={() => navigate('recordPayment')} invite={() => navigate('inviteWitness')}
+          select={id => void run(async () => { setAnimate(false); await loadPayment(id) })}
+          selectedId={screen === 'paymentDetails' ? payment?.id : undefined}
+          closePane={() => navigate('myPayments')}
+          certificateIssued={certificates.length > 0} issueCertificate={() => {
+            navigate('issueCertificate')
+            void run(async () => setLinks(await api().links()))
+          }}
+          pane={screen === 'paymentDetails' && (payment ? <PaymentDetail key={payment.id} panel payment={payment}
+            profile={profile} t={t} locale={locale} links={links} run={run} busy={busy} shared={false} animate={animate}
+            respond={(version: Version, decision: Decision) => updatePayment(
+              () => api().respond(version.id, version.hash, decision), decision === 'confirm' ? 'confirmedMessage' : 'disputedMessage',
+            )}
+            correct={(version: Version, values: PaymentValues) => updatePayment(() => api().correct(payment.id, version.hash, values), 'correctionSaved')}
+          /> : <Notice error>{t.paymentUnavailable}</Notice>)} />}
+        {profile && !inShell && screen === 'myPayments' && <PaymentList t={t} locale={locale} profile={profile} payments={payments} links={links}
           active={links.some(link => link.worker_id === profile.user_id && link.status === 'active')}
           record={() => navigate('recordPayment')} invite={() => navigate('inviteWitness')}
           detail={id => void run(async () => { setAnimate(false); await loadPayment(id) })} />}
@@ -406,7 +469,7 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
             await loadPayment(id)
             setFeedback('recorded')
           }} />}
-        {profile && screen === 'paymentDetails' && (payment ? <PaymentDetail key={payment.id} payment={payment}
+        {profile && !inShell && screen === 'paymentDetails' && (payment ? <PaymentDetail key={payment.id} payment={payment}
           profile={profile} t={t} locale={locale} links={links} run={run} busy={busy} shared={entry === 'payment'} animate={animate}
           respond={(version: Version, decision: Decision) => updatePayment(
             () => api().respond(version.id, version.hash, decision), decision === 'confirm' ? 'confirmedMessage' : 'disputedMessage',
@@ -416,18 +479,8 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
         {(screen === 'loading' || screen === 'unavailable') && (!error
           ? <Notice>{t.loading}</Notice>
           : <Button disabled={busy} onClick={() => { if (retry.current) void run(retry.current) }}>{t.retry}</Button>)}
-        {(profile || screen === 'setupProfile') && screen !== 'accepted' && <footer className="core-footer">
-          <Button secondary disabled={busy} onClick={() => void run(async () => {
-            await api().signOut()
-            setWitnessDeleted(false)
-            setWorkerDeleted(false)
-            setProfile(undefined)
-            setLinks([])
-            setPayments([])
-            setPayment(null)
-            setCertificates([])
-            setScreen('signIn')
-          })}>{t.signOut}</Button>
+        {(profile || screen === 'setupProfile') && screen !== 'accepted' && !inShell && <footer className="core-footer">
+          <Button secondary disabled={busy} onClick={signOut}>{t.signOut}</Button>
         </footer>}
         {!profile && entry === 'home' && <Link href="/v" className="page-link">{t.verifierTitle}</Link>}
       </>)}

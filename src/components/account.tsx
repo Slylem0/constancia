@@ -120,7 +120,7 @@ export function ProfileForm({ t, locale, profile, operator, busy, run, save }: {
   const [submitted, setSubmitted] = useState(false)
   const [invalidZone, setInvalidZone] = useState(false)
 
-  return <>
+  return <div className="form-screen">
     <ScreenTitle>{profile ? t.profile : t.setupProfile}</ScreenTitle>
     <form onSubmit={event => {
       event.preventDefault()
@@ -162,5 +162,5 @@ export function ProfileForm({ t, locale, profile, operator, busy, run, save }: {
       </>}
       <Button type="submit" disabled={busy}>{busy ? t.working : t.saveProfile}</Button>
     </form>
-  </>
+  </div>
 }

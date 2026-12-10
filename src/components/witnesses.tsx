@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import type { Invitation, WitnessLink } from '../lib/api'
+import { PageHeader, useWide } from './app-shell'
 import { Button, Field, interpolate, PrivacyLink, ScreenTitle, ShareLink, type Messages, type Task } from './core-controls'
 import { formerWitnessLabel } from './data-rights'
 import { validWitness } from './payment-values'
@@ -13,13 +14,13 @@ export function InviteForm({ t, busy, run, invite }: {
   const [name, setName] = useState('')
   const [invalid, setInvalid] = useState(false)
   const [token, setToken] = useState<string>()
-  if (token) return <>
+  if (token) return <div className="form-screen">
     <ScreenTitle>{t.invitationReady}</ScreenTitle>
     <p>{interpolate(t.invitationSend, { name: name.trim() })}</p>
     <p>{t.invitationExpires}</p>
     <ShareLink t={t} invitation path={`/join#i=${encodeURIComponent(token)}`} />
-  </>
-  return <>
+  </div>
+  return <div className="form-screen">
     <ScreenTitle>{t.inviteWitness}</ScreenTitle>
     <form noValidate onSubmit={event => {
       event.preventDefault()
@@ -31,7 +32,7 @@ export function InviteForm({ t, busy, run, invite }: {
       <p id="witness-hint" className={invalid ? 'field-error' : 'help'} role={invalid ? 'alert' : undefined}>{t.witnessHint}</p>
       <Button type="submit" disabled={busy}>{busy ? t.working : t.createInvitation}</Button>
     </form>
-  </>
+  </div>
 }
 
 export function InvitationScreen({ t, locale, invitation, accept, run, busy }: {
@@ -63,6 +64,50 @@ export function Witnesses({ t, locale, links, id, openInvite, leave, run, busy }
   const others = links.filter(link => link.witness_id === id)
   const status = { invited: t.invited, active: t.active, inactive: t.inactive, closed: t.inactive }
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+  const wide = useWide()
+  if (wide) return <>
+    <PageHeader title={<ScreenTitle>{t.myWitnesses}</ScreenTitle>} action={<Button onClick={openInvite}>{t.inviteWitness}</Button>} />
+    {!own.length && <p className="empty-sheet">{t.emptyWitnesses}</p>}
+    {own.length > 0 && <table className="data-table">
+      <caption className="sr-only">{t.myWitnesses}</caption>
+      <thead><tr>
+        <th scope="col">{t['table.name']}</th>
+        <th scope="col">{t['table.status']}</th>
+        <th scope="col">{t['table.since']}</th>
+      </tr></thead>
+      <tbody>{own.map(link => <tr key={link.id}>
+        <td>{formerWitnessLabel(t, link, own)}</td>
+        <td>{status[link.status]}</td>
+        <td>{date.format(new Date(link.accepted_at ?? link.created_at))}</td>
+      </tr>)}</tbody>
+    </table>}
+    {others.length > 0 && <>
+      <h3>{t.witnessLinks}</h3>
+      <table className="data-table">
+        <caption className="sr-only">{t.witnessLinks}</caption>
+        <thead><tr>
+          <th scope="col">{t['table.name']}</th>
+          <th scope="col">{t['table.status']}</th>
+          <th scope="col">{t['table.since']}</th>
+          <th scope="col" className="col-action"><span className="sr-only">{t['table.actions']}</span></th>
+        </tr></thead>
+        <tbody>{others.map(link => <tr key={link.id}>
+          <td>{link.worker?.name ?? t.workerRole}</td>
+          <td>{status[link.status]}</td>
+          <td>{date.format(new Date(link.accepted_at ?? link.created_at))}</td>
+          <td className="col-action">
+            {link.status === 'active' && (leaving === link.id ? <div className="inline-confirm">
+              <p>{t.leaveNotice}</p>
+              <Button disabled={busy} onClick={() => void run(async () => { await leave(link.id); setLeaving(undefined) })}>
+                {busy ? t.working : t.leaveConfirm}
+              </Button>
+              <Button secondary disabled={busy} onClick={() => setLeaving(undefined)}>{t.cancel}</Button>
+            </div> : <Button secondary onClick={() => setLeaving(link.id)}>{t.leave}</Button>)}
+          </td>
+        </tr>)}</tbody>
+      </table>
+    </>}
+  </>
   return <>
     <ScreenTitle>{t.myWitnesses}</ScreenTitle>
     {!own.length && <p>{t.emptyWitnesses}</p>}

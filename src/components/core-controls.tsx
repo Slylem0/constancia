@@ -23,10 +23,13 @@ export function Notice({ children, error = false }: { children: string; error?: 
   return <p className={error ? 'notice error' : 'notice'} role={error ? 'alert' : 'status'}>{children}</p>
 }
 
-export function ScreenTitle({ children }: { children: string }) {
+export function ScreenTitle({ children, level = 2, id, focus = true }: {
+  children: string; level?: 2 | 3; id?: string; focus?: boolean
+}) {
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { heading.current?.focus() }, [children])
-  return <h2 tabIndex={-1} ref={heading}>{children}</h2>
+  useEffect(() => { if (focus) heading.current?.focus() }, [children, focus])
+  const Tag = level === 3 ? 'h3' : 'h2'
+  return <Tag tabIndex={-1} ref={heading} id={id}>{children}</Tag>
 }
 
 export function PrivacyLink({ t, locale }: { t: Messages; locale: Locale }) {

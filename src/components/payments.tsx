@@ -5,13 +5,14 @@ import type { Locale } from '../i18n/catalogs'
 import { PilotBackend, recordConfirmationOpened, requestScreenshot, screenshotEnabled } from '../lib/api'
 import type { Currency, Decision, Method, Payment, PaymentValues, Profile, Version, WitnessLink } from '../lib/api'
 import { Button, Field, interpolate, Notice, ScreenTitle, ShareLink, type MessageKey, type Messages, type Task } from './core-controls'
+import { useSplit } from './app-shell'
 import { formerWitnessLabel } from './data-rights'
 import { amountMinor, currencies, currentVersion, majorAmount, methods, money, paymentDate, paymentStatus, todayIn } from './payment-values'
 
-function Status({ version, t }: { version: Version; t: Messages }) {
+export function Status({ version, t, short = false }: { version: Version; t: Messages; short?: boolean }) {
   const status = paymentStatus(version)
   return <span className={`receipt-status ${status}`}>
-    <span className="status-icon" aria-hidden="true" /><span>{t[status]}</span>
+    <span className="status-icon" aria-hidden="true" /><span>{short && status === 'confirmed' ? t['stamp.confirmed'] : t[status]}</span>
   </span>
 }
 
@@ -50,8 +51,8 @@ export function PaymentList({ t, locale, profile, payments, links, active, recor
   </>
 }
 
-export function PaymentForm({ t, links, profile, payments, version, save, run, busy }: {
-  t: Messages; links: WitnessLink[]; profile: Profile; payments: Payment[]; version?: Version
+export function PaymentForm({ t, links, profile, payments, version, save, run, busy, headingLevel }: {
+  t: Messages; links: WitnessLink[]; profile: Profile; payments: Payment[]; version?: Version; headingLevel?: 2 | 3
   save: (link: string, values: PaymentValues) => Promise<void>; run: Task; busy: boolean
 }) {
   const active = links.filter(link => link.status === 'active' && link.worker_id === profile.user_id)
@@ -132,8 +133,8 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
     void run(() => save(link, values))
   }
 
-  return <>
-    <ScreenTitle>{version ? t.correctionTitle : t.recordPayment}</ScreenTitle>
+  return <div className="form-screen">
+    <ScreenTitle level={headingLevel}>{version ? t.correctionTitle : t.recordPayment}</ScreenTitle>
     {version && <p>{t.correctionHelp}</p>}
     {duplicate ? <div>
       <Notice>{t.duplicate}</Notice>
@@ -186,7 +187,7 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
       {error && error !== 'invalidAmount' && error !== 'invalidDate' && <Notice error>{t[error]}</Notice>}
       <Button type="submit" disabled={busy}>{busy ? t.working : version ? t.saveCorrection : t.savePayment}</Button>
     </form>}
-  </>
+  </div>
 }
 
 function Author({ author, payment, id, t, links }: { author: string; payment: Payment; id: string; t: Messages; links: WitnessLink[] }) {
@@ -229,12 +230,13 @@ function VersionHistory({ payment, version, t, locale, id, zone, links }: {
   </details>
 }
 
-export function PaymentDetail({ payment, profile, t, locale, links, run, busy, respond, correct, shared, animate }: {
+export function PaymentDetail({ payment, profile, t, locale, links, run, busy, respond, correct, shared, animate, panel = false }: {
   payment: Payment; profile: Profile & { medicion_investigacion?: boolean }; t: Messages; locale: Locale
   links: WitnessLink[]; run: Task; busy: boolean; shared: boolean
   respond: (version: Version, decision: Decision) => Promise<void>; correct: (version: Version, values: PaymentValues) => Promise<void>
-  animate: boolean
+  animate: boolean; panel?: boolean
 }) {
+  const split = useSplit()
   const version = currentVersion(payment)
   const [mode, setMode] = useState<'correction' | 'dispute'>()
   const backend = useContext(PilotBackend)
@@ -257,7 +259,9 @@ export function PaymentDetail({ payment, profile, t, locale, links, run, busy, r
   if (!(shared ? witness : worker || witness)) return <Notice error>{t.accessDenied}</Notice>
   const canCorrect = active && (canRespond || status === 'confirmed' || status === 'disputed')
   return <>
-    <ScreenTitle>{shared ? t.reviewPayment : t.paymentDetails}</ScreenTitle>
+    {panel
+      ? <ScreenTitle level={3} id="payment-panel-title" focus={!split}>{t.paymentDetails}</ScreenTitle>
+      : <ScreenTitle>{shared ? t.reviewPayment : t.paymentDetails}</ScreenTitle>}
     <article className={`receipt featured ${status} ${animate && status === 'confirmed' ? 'just-confirmed' : ''}`}>
       <strong className="amount">{money(version.amount_minor, version.currency, locale)}</strong>
       <Status version={version} t={t} />
@@ -272,7 +276,7 @@ export function PaymentDetail({ payment, profile, t, locale, links, run, busy, r
     {!active && <Notice>{t.inactiveLink}</Notice>}
     {active && status === 'declared' && !canRespond && <Notice>{worker && ownVersion ? t.waitingShare : t.waiting}</Notice>}
     {mode === 'correction' && canCorrect ? <>
-      <PaymentForm key={version.id} t={t} links={[]} payments={[]} profile={profile}
+      <PaymentForm key={version.id} t={t} links={[]} payments={[]} profile={profile} headingLevel={panel ? 3 : 2}
         version={version} run={run} busy={busy} save={async (_, values) => { await correct(version, values); setMode(undefined) }} />
       <Button secondary disabled={busy} onClick={() => setMode(undefined)}>{t.cancel}</Button>
     </> : mode === 'dispute' && canRespond ? <>

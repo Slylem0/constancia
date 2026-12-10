@@ -8,6 +8,7 @@ import { displayDate, type Certificate } from '../lib/verifier/certificate'
 import { CertificateDetails, displayWitnessLabel } from '../lib/verifier/certificate-details'
 import { verifierMessages } from '../lib/verifier/messages'
 import { PrintableCertificate, defaultValidityDays, verificationQr } from '../lib/verifier/printable'
+import { PageHeader, useWide } from './app-shell'
 import { Button, Field, interpolate, Notice, ScreenTitle, type MessageKey, type Messages, type Task } from './core-controls'
 import { formerWitnessLabel } from './data-rights'
 import '../app/v/verifier.css'
@@ -50,12 +51,12 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
   const [validity, setValidity] = useState<Validity>(initial?.validity ?? defaultValidityDays as Validity)
   const [invalid, setInvalid] = useState<MessageKey>()
 
-  if (choices.length === 0) return <>
+  if (choices.length === 0) return <div className="form-screen">
     <ScreenTitle>{t['certificate.issueNew']}</ScreenTitle>
     <p>{t['certificate.noWitnesses']}</p>
-  </>
+  </div>
 
-  return <>
+  return <div className="form-screen">
     <ScreenTitle>{t['certificate.issueNew']}</ScreenTitle>
     <p>{t['certificate.formIntro']}</p>
     <form noValidate onSubmit={event => {
@@ -92,7 +93,7 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
       {invalid && <p className="field-error" role="alert">{t[invalid]}</p>}
       <Button type="submit" disabled={busy}>{busy ? t.working : t['certificate.preview']}</Button>
     </form>
-  </>
+  </div>
 }
 
 export function CertificatePreview({ t, locale, certificate, busy, run, issue, edit }: {
@@ -189,6 +190,42 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
   const date = (value: string) => displayDate(value, locale)
   const witnesses = (row: CertificateRow) => row.witnesses?.map(witness =>
     displayWitnessLabel(witness, locale)).join(', ') || t['certificate.contentRemoved']
+  const wide = useWide()
+  const revocation = (row: CertificateRow) => revoking === row.id ? <div className="inline-confirm">
+    <p>{t['certificate.revokeNotice']}</p>
+    <Button disabled={busy} onClick={() => void run(async () => { await revoke(row.id); setRevoking(undefined) })}>
+      {busy ? t.working : t['certificate.revokeConfirm']}
+    </Button>
+    <Button secondary disabled={busy} onClick={() => setRevoking(undefined)}>{t.cancel}</Button>
+  </div> : <Button secondary onClick={() => setRevoking(row.id)}>{t['certificate.revoke']}</Button>
+  if (wide) return <>
+    <PageHeader title={<ScreenTitle>{t['certificate.title']}</ScreenTitle>} action={<Button onClick={issue}>{t['certificate.issueNew']}</Button>} />
+    {certificates.some(row => row.witness_withdrawal) && <Notice>{t['verifier.withdrawalNotice']}</Notice>}
+    <p className="intro">{t['certificate.intro']}</p>
+    {certificates.length === 0 ? <p className="empty-sheet">{t['certificate.empty']}</p> : <table className="data-table certificates-table">
+      <caption className="sr-only">{t['certificate.title']}</caption>
+      <thead><tr>
+        <th scope="col">{t['table.status']}</th>
+        <th scope="col">{t['certificate.period']}</th>
+        <th scope="col">{t['certificate.witnessList']}</th>
+        <th scope="col">{t['certificate.code']}</th>
+        <th scope="col">{t['certificate.expires']}</th>
+      </tr></thead>
+      {certificates.map(row => <tbody key={row.id} className={`certificate-row ${row.status}`}>
+        <tr>
+          <td className="certificate-status">{t[`certificate.status.${row.status}`]}</td>
+          <td>{v('dateRange', { from: date(row.from_date), to: date(row.to_date) })}</td>
+          <td>{witnesses(row)}</td>
+          <td><code>{row.short_code}</code></td>
+          <td>{date(row.expires_at)}</td>
+        </tr>
+        {row.status !== 'withdrawn' && (row.witnesses !== null || row.status === 'active') && <tr className="row-tools"><td colSpan={5}>
+          {row.witnesses !== null && <LetterPanel id={row.id} locale={locale} inactive={row.status !== 'active'} />}
+          {row.status === 'active' && revocation(row)}
+        </td></tr>}
+      </tbody>)}
+    </table>}
+  </>
   return <>
     <ScreenTitle>{t['certificate.title']}</ScreenTitle>
     {certificates.some(row => row.witness_withdrawal) && <Notice>{t['verifier.withdrawalNotice']}</Notice>}

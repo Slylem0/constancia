@@ -292,6 +292,321 @@ main.sheet.core {
   .certificate-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
 }
 
+/* ------------------------------------------------------------------------------------------
+   Desktop app (>= 1024 px). The signed-in app gets a sidebar and a wide main area.
+   Everything here hangs off .app-shell, which only renders on wide screens, so the phone
+   layout above is untouched. Same paper, ink and carbon-copy identity: rules and tables instead
+   of cards, one stamp per state, icons only in the sidebar.
+   ------------------------------------------------------------------------------------------ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: -4rem;
+  inset-inline-start: var(--space-3);
+  z-index: 10;
+  padding: var(--space-3) var(--space-4);
+  background: var(--sheet);
+  border: 2px solid var(--carbon);
+  border-radius: var(--radius-control);
+  color: var(--carbon);
+  font-weight: 700;
+}
+.skip-link:focus { inset-block-start: var(--space-3); }
+
+.app-shell {
+  --panel: #f4f4ee;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  background: var(--panel);
+  border-inline-end: 1px solid var(--rule);
+}
+
+/* The sidebar column stretches with the page; its content stays in view while the page scrolls. */
+.app-sidebar-inner {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  height: 100vh;
+  padding: var(--space-5) var(--space-4);
+  overflow-y: auto;
+}
+
+.app-sidebar .wordmark { margin: 0 0 0 var(--space-2); }
+.app-sidebar .wordmark a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--ink);
+  text-decoration: none;
+}
+.app-sidebar .wordmark a::before {
+  content: "";
+  width: var(--space-6);
+  height: var(--space-6);
+  margin-inline-end: var(--space-1);
+  background: center / contain no-repeat url("../../design/brand/constancia-symbol.svg");
+}
+
+.app-sidebar ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+
+.app-sidebar nav button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-s);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.app-sidebar nav button:hover:not(:disabled) { background: rgba(27, 33, 64, 0.06); }
+.app-sidebar nav button[aria-current] { background: var(--carbon-tint); color: var(--carbon); font-weight: 700; }
+.app-sidebar nav button:disabled { opacity: .6; cursor: default; }
+.nav-icon { flex: 0 0 auto; }
+
+.app-account {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-block-start: auto;
+  padding-block-start: var(--space-4);
+  border-top: 1px solid var(--rule-strong);
+}
+.app-account strong { padding-inline: var(--space-2); overflow-wrap: anywhere; }
+.app-account .lang { padding-inline: var(--space-2); }
+.app-account .action { width: 100%; }
+
+.app-main {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-6) max(var(--space-7), calc((100% - 70rem) / 2)) var(--space-8);
+}
+
+.app-main p { max-width: 65ch; }
+.app-main .notice { max-width: 46rem; }
+.app-main .action { width: auto; padding-inline: var(--space-5); }
+.app-main .core-footer { display: flex; flex-wrap: wrap; gap: var(--space-3); max-width: 35rem; }
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-block-end: var(--space-5);
+}
+.page-header h2 { margin: 0; }
+.page-header p { margin-block: var(--space-1) 0; }
+
+/* Forms keep a comfortable width, left-aligned, with the explanation above them. */
+.app-main .form-screen { max-width: 35rem; }
+.app-main .form-screen .action,
+.app-main .share .action { justify-self: start; }
+.app-main[data-screen="yourData"] > p,
+.app-main[data-screen="yourData"] > dl { max-width: 45rem; }
+.app-main > p.intro,
+.app-main > .intro { margin-block-start: 0; }
+
+.empty-sheet {
+  max-width: 40rem;
+  margin-block: var(--space-4);
+  padding: var(--space-5);
+  background: var(--sheet);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-paper);
+}
+
+.text-action {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--carbon);
+  font: inherit;
+  font-size: var(--text-s);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Next steps: a ruled list, not a card. The box is square like a sheet and fills when the step is done. */
+.next-steps {
+  margin-block: 0 var(--space-6);
+  border-top: 1px solid var(--ink);
+}
+.next-steps h3 { margin: var(--space-3) 0 var(--space-2); font: 600 var(--text-l) / 1.2 var(--font-display); }
+.next-steps ol { margin: 0; padding: 0; list-style: none; }
+.next-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+.next-steps strong, .next-steps .help { display: block; }
+.next-steps .help { max-width: 48ch; }
+.next-steps li[data-done] strong { color: var(--ink-2); }
+.next-steps .step-done { color: var(--ink-2); font-size: var(--text-s); font-weight: 700; }
+.tick {
+  position: relative;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 2px solid var(--ink-3);
+  border-radius: var(--radius-paper);
+}
+li[data-done] > .tick { border-color: var(--carbon); background: var(--carbon); }
+li[data-done] > .tick::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 7px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--sheet);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+/* Ledger header: three entries on ruled lines. Each one filters the list below. */
+.ledger-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-block: 0 var(--space-5);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.ledger { display: flex; flex-wrap: wrap; }
+.ledger-cell {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 12rem;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-4);
+  border: 0;
+  border-inline-start: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.ledger-cell:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.ledger-cell:hover { background: var(--sheet); }
+.ledger-cell[aria-pressed="true"] { background: var(--carbon-tint); box-shadow: inset 0 -2px 0 var(--carbon); }
+.ledger-cell[aria-pressed="true"] .ledger-label { font-weight: 700; }
+.ledger-label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink-2); font-size: var(--text-s); }
+.ledger-cell[aria-pressed="true"] .ledger-label { color: var(--ink); }
+.ledger-figures { display: flex; align-items: baseline; gap: var(--space-3); }
+.ledger-count { font: 600 var(--text-xl) / 1.1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+.ledger-total { color: var(--ink-2); font-size: var(--text-s); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Tables: ruled lines on the page, amounts right-aligned in tabular figures. */
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--text-s); }
+.data-table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  font-weight: 700;
+  text-align: start;
+  white-space: nowrap;
+}
+.data-table td { padding: var(--space-3); border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.data-table th:first-child, .data-table td:first-child { padding-inline-start: 0; }
+.data-table th:last-child, .data-table td:last-child { padding-inline-end: 0; }
+.data-table .num { text-align: end; font-variant-numeric: lining-nums tabular-nums; }
+.data-table .col-action { width: 1%; text-align: end; white-space: nowrap; }
+.data-table .col-action .action { min-height: 40px; padding-block: var(--space-1); padding-inline: var(--space-3); }
+.data-table time { white-space: nowrap; }
+.app-main h3 + .data-table { margin-block-start: var(--space-2); }
+.app-main .data-table + h3 { margin-block-start: var(--space-6); }
+
+.payments-table tbody tr { cursor: pointer; }
+.payments-table tbody tr:hover { background: var(--sheet); }
+.payments-table tbody tr.selected { background: var(--carbon-tint); }
+.row-select {
+  min-height: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--carbon);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.payments-table .receipt-status { white-space: nowrap; }
+.row-select:hover { text-decoration-thickness: 2px; }
+
+.data-table td.certificate-status { display: table-cell; font-weight: 700; }
+.certificates-table tbody { border-bottom: 1px solid var(--rule); }
+.certificates-table tbody td { border-bottom: 0; }
+.certificates-table .row-tools td { padding-block-start: 0; padding-inline: 0; }
+.certificates-table .row-tools td > * { margin-inline-end: var(--space-3); vertical-align: top; }
+.certificates-table .row-tools .certificate-sheet { margin-block: var(--space-3); }
+.inline-confirm { display: grid; gap: var(--space-3); justify-items: start; max-width: 35rem; }
+.inline-confirm p { margin: 0; text-align: start; white-space: normal; }
+.data-table .col-action .inline-confirm { margin-inline-start: auto; justify-items: end; }
+
+/* List and detail side by side. Under 1200 px the detail replaces the list instead. */
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.workspace-list { min-width: 0; container-type: inline-size; }
+@container (max-width: 54rem) { .payments-table .col-action { display: none; } }
+
+.detail-panel { min-width: 0; }
+.detail-bar { display: flex; justify-content: flex-end; margin-block-end: var(--space-2); }
+.detail-panel h3 { margin-block-start: 0; font: 600 var(--text-l) / 1.2 var(--font-display); }
+.detail-panel .receipt.featured { margin-block: var(--space-4); }
+.detail-panel .featured .amount { font-size: var(--text-2xl); }
+.detail-panel .featured .facts { display: block; }
+.detail-panel .payment-actions .action, .detail-panel .share .action { width: 100%; }
+
+@media (min-width: 1200px) {
+  .has-detail .workspace { grid-template-columns: minmax(0, 1fr) 25rem; }
+  .detail-panel { padding-inline-start: var(--space-5); border-inline-start: 1px solid var(--rule); }
+}
+@media (max-width: 1199.98px) {
+  .has-detail .workspace-list, .has-detail .ledger-wrap { display: none; }
+  .detail-panel { max-width: 35rem; }
+}
+
+@media print {
+  .app-sidebar, .skip-link { display: none !important; }
+  .app-shell { display: block; }
+  .app-main { padding: 0; }
+}
+
+
 @media print {
   .site-header, .core-nav, .core-footer, .core > .notice, .core > h2, .core > p, .no-print { display: none !important; }
   .sheet.core { padding: 0; max-width: none; box-shadow: none; border: 0; }
