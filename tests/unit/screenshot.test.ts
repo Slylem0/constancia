@@ -3,7 +3,7 @@ import sharp from 'sharp'
 import { expect, it } from 'vitest'
 import { proposalSchema } from '../../src/lib/screenshot/proposal'
 import { prepareImage, readUpload } from '../../src/lib/screenshot/upload'
-import { screenshotBody } from '../../src/lib/screenshot/model'
+import { parseModelProposal, screenshotBody } from '../../src/lib/screenshot/model'
 import { withinDeadline } from '../../src/lib/screenshot/deadline'
 
 const valid = { amount_minor: 11000000, currency: 'COP', date: '2025-12-05', method: 'wallet' }
@@ -48,10 +48,30 @@ it('AC-8 builds an image-only user message with the versioned prompt and an expl
   const body = screenshotBody({ format: 'jpeg', bytes: Buffer.from([1, 2, 3]) })
   expect(body.inferenceConfig.maxTokens).toBe(128)
   expect(body.messages).toEqual([{ role: 'user', content: [{ image: { format: 'jpeg', source: { bytes: 'AQID' } } }] }])
-  expect(body.system[0].text).toContain('amount_minor, currency, date and method')
+  expect(body.system[0].text).toContain('amount, currency, date and method')
 })
 
 it('AC-5 ends the wait even when the model ignores cancellation', async () => {
   const signal = AbortSignal.timeout(10)
   await expect(withinDeadline(new Promise(() => {}), signal)).rejects.toMatchObject({ name: 'TimeoutError' })
+})
+
+it('AC-5 accepts one whole Markdown fence around the JSON (seen live) and nothing looser', () => {
+  const { amount_minor, ...rest } = valid
+  const json = JSON.stringify({ ...rest, amount: String(amount_minor / 100) })
+  expect(parseModelProposal('```json\n' + json + '\n```')).toEqual({ proposal: valid })
+  expect(parseModelProposal(json)).toEqual({ proposal: valid })
+  expect(parseModelProposal('Here it is:\n```json\n' + json + '\n```')).toEqual({ reason: 'invalid_json' })
+  expect(parseModelProposal('```json\n' + json + '\n``` and more')).toEqual({ reason: 'invalid_json' })
+})
+
+it('AC-1 code converts the amount as shown to minor units; the model never does', () => {
+  expect(parseModelProposal(JSON.stringify({ amount: '1275000', currency: 'COP', date: '2025-01-31', method: 'wallet' })))
+    .toEqual({ proposal: { amount_minor: 127500000, currency: 'COP', date: '2025-01-31', method: 'wallet' } })
+  expect(parseModelProposal(JSON.stringify({ amount: '12.50', currency: 'PEN', date: '2025-01-31', method: 'cash' })))
+    .toEqual({ proposal: { amount_minor: 1250, currency: 'PEN', date: '2025-01-31', method: 'cash' } })
+  expect(parseModelProposal(JSON.stringify({ amount: '1.275.000', currency: 'COP', date: '2025-01-31', method: 'wallet' })))
+    .toEqual({ reason: 'schema' })
+  expect(parseModelProposal(JSON.stringify({ amount_minor: 127500000, currency: 'COP', date: '2025-01-31', method: 'wallet' })))
+    .toEqual({ reason: 'schema' })
 })

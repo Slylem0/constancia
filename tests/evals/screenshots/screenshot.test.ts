@@ -36,10 +36,11 @@ it('AC-7 evaluates amounts and dates on synthetic Nequi, DaviPlata, and Bancolom
     if (!live) {
       const [amount_minor, date, method] = mockOutputs[index]
       vi.mocked(invokeConverse).mockResolvedValueOnce({ inputTokens: 1, outputTokens: 1,
-        text: JSON.stringify({ amount_minor, date, method, currency: 'COP', phone: '000 000 0000' }) })
+        text: JSON.stringify({ amount: String(amount_minor / 100), date, method, currency: 'COP', phone: '000 000 0000' }) })
     }
     const result = await readWithBedrock(image!, AbortSignal.timeout(10_000))
     const { proposal } = parseModelProposal(result.text)
+    if (process.env.SCREENSHOT_EVAL_DUMP) console.info(JSON.stringify({ file: item.file, text: result.text }))
     if (proposal?.amount_minor === item.amount_minor) score.amount++
     if (proposal?.date === item.date) score.date++
     if (proposal?.currency === item.currency) score.currency++

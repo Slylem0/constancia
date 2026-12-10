@@ -50,7 +50,8 @@ it('AC-1/2/3/4/5/6/8/10/12 authenticates the worker, debits quotas, and keeps in
     const direct = await clients[0].rpc('consume_screenshot_quota', { link_id: link, worker })
     expect(direct.error).not.toBeNull()
     const proposal = { amount_minor: 11000000, currency: 'COP', date: '2025-12-05', method: 'wallet' }
-    mock.mockResolvedValueOnce({ text: JSON.stringify({ ...proposal,
+    const modelText = { amount: '110000', currency: 'COP', date: '2025-12-05', method: 'wallet' }
+    mock.mockResolvedValueOnce({ text: JSON.stringify({ ...modelText,
       name: 'Synthetic Payer', phone: '000-000-0101', account: 'fake-account-123' }), inputTokens: 100, outputTokens: 30 })
     const response = await POST(upload())
     expect(response.status).toBe(200)
@@ -82,7 +83,7 @@ it('AC-1/2/3/4/5/6/8/10/12 authenticates the worker, debits quotas, and keeps in
     expect(logger).toHaveBeenCalledWith(expect.objectContaining({ status: 502, schema_failure: 'schema' }))
 
     query(`update private.quota_usage set used_count = 9 where user_id = '${worker}' and action = 'screenshot'`)
-    mock.mockResolvedValue({ text: JSON.stringify(proposal), inputTokens: 100, outputTokens: 30 })
+    mock.mockResolvedValue({ text: JSON.stringify(modelText), inputTokens: 100, outputTokens: 30 })
     const parallel = await Promise.all([POST(upload()), POST(upload())])
     expect(parallel.map(result => result.status).sort()).toEqual([200, 429])
     expect((await POST(upload())).status).toBe(429)

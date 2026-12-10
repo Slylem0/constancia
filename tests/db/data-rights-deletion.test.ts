@@ -88,6 +88,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
   query(`begin;
     do $$
     declare
+      bogota_day date := (now() at time zone 'America/Bogota')::date;
       owned uuid;
       owned_payment uuid;
       declared_payment uuid;
@@ -120,27 +121,27 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       insert into public.link(worker_id,witness_id,display_name,status,accepted_at)
         values ('erasure-worker','erasure-independent','Independent witness','active',now()) returning id into independent;
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      declared_payment := public.record_payment(surviving, 900,'COP',current_date,'cash');
+      declared_payment := public.record_payment(surviving, 900,'COP',bogota_day,'cash');
       declared_version := private.current_version_for_payment(declared_payment);
       assert (select s.status = 'declared' from public.payment_status s where s.payment_id = declared_payment);
-      pay := public.record_payment(surviving, 1200,'COP',current_date,'cash');
+      pay := public.record_payment(surviving, 1200,'COP',bogota_day,'cash');
       version := private.current_version_for_payment(pay);
       insert into private.pilot_event values ('confirmacion_abierta',version.id,now());
       perform set_config('request.jwt.claims','{"sub":"erasure-mixed"}',true);
       perform public.respond_to_version(version.id,version.hash,'confirm');
-      owned_payment := public.record_payment(owned, 2400,'COP',current_date,'cash');
+      owned_payment := public.record_payment(owned, 2400,'COP',bogota_day,'cash');
       perform public.invite_witness('Erased Pending Invitation');
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate(current_date,current_date,array[surviving],7));
-      certificate := public.issue_certificate(current_date,current_date,array[surviving],7,snapshot,
+      snapshot := private.certificate_jcs(public.prepare_certificate(bogota_day,bogota_day,array[surviving],7));
+      certificate := public.issue_certificate(bogota_day,bogota_day,array[surviving],7,snapshot,
         encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
-      independent_payment := public.record_payment(independent, 3200,'COP',current_date,'cash');
+      independent_payment := public.record_payment(independent, 3200,'COP',bogota_day,'cash');
       version := private.current_version_for_payment(independent_payment);
       perform set_config('request.jwt.claims','{"sub":"erasure-independent"}',true);
       perform public.respond_to_version(version.id,version.hash,'confirm');
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate(current_date,current_date,array[independent],7));
-      unaffected := public.issue_certificate(current_date,current_date,array[independent],7,snapshot,
+      snapshot := private.certificate_jcs(public.prepare_certificate(bogota_day,bogota_day,array[independent],7));
+      unaffected := public.issue_certificate(bogota_day,bogota_day,array[independent],7,snapshot,
         encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
       version := private.current_version_for_payment(pay);
       original_hash := version.hash;
@@ -155,7 +156,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
         assert sqlerrm = 'link_not_found';
       end;
       begin
-        perform public.correct_payment(owned_payment,'old',2400,'COP',current_date,'cash');
+        perform public.correct_payment(owned_payment,'old',2400,'COP',bogota_day,'cash');
         raise exception 'former payment remained addressable';
       exception when sqlstate 'PT404' then
         assert sqlerrm = 'payment_not_found';
@@ -171,7 +172,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       end;
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
       begin
-        perform public.correct_payment(declared_payment, declared_version.hash, 950,'COP',current_date,'cash');
+        perform public.correct_payment(declared_payment, declared_version.hash, 950,'COP',bogota_day,'cash');
         raise exception 'closed link accepted a correction';
       exception when insufficient_privilege then
         assert sqlerrm = 'active_party_link_required';
@@ -187,9 +188,9 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       assert public.verify_certificate(certificate->>'token')->'content' is null;
       assert public.verify_certificate(unaffected->>'token')->>'status' = 'active';
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate(current_date,current_date,array[surviving],7));
+      snapshot := private.certificate_jcs(public.prepare_certificate(bogota_day,bogota_day,array[surviving],7));
       assert snapshot::jsonb->'witnesses' = '[{"former_witness":"true"}]';
-      replacement := public.issue_certificate(current_date,current_date,array[surviving],7,snapshot,
+      replacement := public.issue_certificate(bogota_day,bogota_day,array[surviving],7,snapshot,
         encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
       assert public.verify_certificate(replacement->>'token')->>'chain_intact' = 'true';
       assert (public.verify_certificate(replacement->>'token')->>'content')::jsonb->'witnesses'
