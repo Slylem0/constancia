@@ -15,6 +15,9 @@ function scale(currency: Currency) {
 
 export function amountMinor(value: string, currency: Currency) {
   const wholeOnly = currency === 'COP' || currency === 'CLP'
+  // COP and CLP have no cents, so "450.000", "$ 450.000" or "450,000" can only group thousands.
+  if (wholeOnly) value = value.replace(/^\$\s*/, '').replace(/^(\d{1,3})((?:\.\d{3})+|(?:,\d{3})+)$/,
+    (_, head: string, groups: string) => head + groups.replace(/[.,]/g, ''))
   if (!(wholeOnly ? /^\d+$/ : /^\d+([.,]\d{1,2})?$/).test(value)) return null
   const [whole, fraction = ''] = value.split(/[.,]/)
   const minor = Number(whole) * scale(currency) + Number(fraction.padEnd(2, '0'))

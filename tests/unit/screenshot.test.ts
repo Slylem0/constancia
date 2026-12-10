@@ -71,6 +71,8 @@ it('AC-1 code converts the amount as shown to minor units; the model never does'
   expect(parseModelProposal(JSON.stringify({ amount: '12.50', currency: 'PEN', date: '2025-01-31', method: 'cash' })))
     .toEqual({ proposal: { amount_minor: 1250, currency: 'PEN', date: '2025-01-31', method: 'cash' } })
   expect(parseModelProposal(JSON.stringify({ amount: '1.275.000', currency: 'COP', date: '2025-01-31', method: 'wallet' })))
+    .toEqual({ proposal: { amount_minor: 127500000, currency: 'COP', date: '2025-01-31', method: 'wallet' } })
+  expect(parseModelProposal(JSON.stringify({ amount: '1275000.00', currency: 'COP', date: '2025-01-31', method: 'wallet' })))
     .toEqual({ reason: 'schema' })
   expect(parseModelProposal(JSON.stringify({ amount_minor: 127500000, currency: 'COP', date: '2025-01-31', method: 'wallet' })))
     .toEqual({ reason: 'schema' })

@@ -84,7 +84,7 @@
   "inviteLimit": "Llegaste al límite de invitaciones de hoy",
   "recordPayment": "Registrar pago",
   "amount": "Valor",
-  "amountHintWhole": "Escribe solo números, sin puntos, comas ni «$». Por ejemplo: 450000.",
+  "amountHintWhole": "Pesos enteros, sin centavos. Por ejemplo: 450.000 o 450000.",
   "amountHintDecimal": "Escribe el valor sin «$», con punto o coma para los centavos. Por ejemplo: 450,50.",
   "currency": "Moneda",
   "date": "Fecha del pago",

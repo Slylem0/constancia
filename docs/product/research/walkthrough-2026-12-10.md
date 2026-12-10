@@ -116,7 +116,7 @@ Simulated walkthrough with Playwright, not a test with real people. It does not 
 | 5 | Home, no witness | "Testigo" unexplained; two contradictory sentences | confusing | yes (copy); vocabulary open |
 | 6 | All screens | "Perfil" tab wraps alone at 360 px | polish | yes |
 | 7 | Invite ready | Does not say who the link is for | polish | yes |
-| 8 | Record payment | `450.000` rejected with a generic error | confusing | partly (hint; parsing is outside scope) |
+| 8 | Record payment | `450.000` rejected with a generic error | confusing | yes (COP/CLP accept thousands separators; orchestrator follow-up) |
 | 9 | Record payment | "Usar captura" is vague | polish | yes (es) |
 | 10 | Payment saved | Waiting note not tied to "Pedir confirmación" | confusing | yes |
 | 11 | Certificate form | Validity period unexplained | polish | yes |

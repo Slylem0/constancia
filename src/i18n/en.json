@@ -84,7 +84,7 @@
   "inviteLimit": "You've reached today's invitation limit",
   "recordPayment": "Record payment",
   "amount": "Amount",
-  "amountHintWhole": "Type numbers only, with no dots, commas or “$”. For example: 450000.",
+  "amountHintWhole": "Whole pesos, no cents. For example: 450.000 or 450000.",
   "amountHintDecimal": "Type the amount without “$”, using a dot or comma for cents. For example: 450.50.",
   "currency": "Currency",
   "date": "Payment date",

@@ -209,12 +209,8 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   await page.getByRole('button', { name: 'Mis pagos', exact: true }).click()
   await page.getByRole('button', { name: 'Registrar pago' }).click()
   await shot(page, 'record-payment-empty')
-  // Colombians write 450.000. The form wants digits only, so the first try fails.
+  // Colombians write 450.000: the form reads the dot as a thousands separator for COP.
   await page.getByLabel('Valor').fill('450.000')
-  await page.getByRole('button', { name: 'Guardar pago' }).click()
-  await expect(page.getByText('Escribe un valor válido para esta moneda.')).toBeVisible()
-  await shot(page, 'record-payment-dotted-amount')
-  await page.getByLabel('Valor').fill('450000')
   await shot(page, 'record-payment-filled')
   await page.getByRole('button', { name: 'Guardar pago' }).click()
   await expect(page.getByText('Pago registrado.')).toBeVisible()
