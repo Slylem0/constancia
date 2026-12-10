@@ -174,9 +174,9 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   // 3. Home without a witness, then invite one.
   await expect(page.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()
   await shot(page, 'home-empty')
-  await page.getByRole('button', { name: 'Invitar testigo' }).click()
+  await page.getByRole('button', { name: 'Invitar a un cliente' }).click()
   await shot(page, 'invite-form')
-  await page.getByLabel('Nombre visible del testigo').fill('Doña Luz')
+  await page.getByLabel('Nombre visible del cliente').fill('Doña Luz')
   await page.getByRole('button', { name: 'Crear invitación' }).click()
   await expect(page.getByRole('heading', { name: 'Invitación lista' })).toBeVisible()
   await shot(page, 'invite-ready')

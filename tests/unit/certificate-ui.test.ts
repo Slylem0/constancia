@@ -97,8 +97,8 @@ test('005 AC-8/15: the list shows period, witnesses, status and short code, with
   expect(markup).toContain('4413-6FA3-55B3-678A')
   expect(markup).toContain('October 1, 2026 to December 9, 2026')
   expect(markup).toContain('Witness a')
-  expect(markup).toContain('Former witness (account closed on November 1, 2026)')
-  expect(markup).toContain('A witness closed their account. Issue a new certificate.')
+  expect(markup).toContain('Former client (account closed on November 1, 2026)')
+  expect(markup).toContain('A client closed their account. Issue a new certificate.')
   expect(markup.match(new RegExp(`>${t['certificate.revoke']}<`, 'g'))).toHaveLength(1)
 })
 

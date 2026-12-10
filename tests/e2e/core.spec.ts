@@ -173,14 +173,14 @@ test('001 AC-4/11/18 and 002 AC-1/2/8/9/10/15: witnesses, payment form, duplicat
   await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
   await expect(page.getByText('Declared', { exact: true })).toBeVisible()
   await screenshot(page, 'payments', info.project.name)
-  await page.getByRole('button', { name: 'My witnesses' }).click()
+  await page.getByRole('button', { name: 'My clients' }).click()
   await expect(page.getByText('Mrs. Patricia', { exact: true })).toBeVisible()
   await screenshot(page, 'witnesses', info.project.name)
-  await page.getByRole('button', { name: 'Invite witness' }).click()
-  await page.getByLabel('Witness display name').fill('Mrs. Patricia2')
+  await page.getByRole('button', { name: 'Invite a client' }).click()
+  await page.getByLabel('Client display name').fill('Mrs. Patricia2')
   await page.getByRole('button', { name: 'Create invitation' }).click()
   expect(writes).toEqual([])
-  await page.getByLabel('Witness display name').fill('Mrs. Patricia')
+  await page.getByLabel('Client display name').fill('Mrs. Patricia')
   await screenshot(page, 'invite-witness', info.project.name)
   await page.getByRole('button', { name: 'Create invitation' }).click()
   await expect(page.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', /join%23i%3D/)
@@ -239,7 +239,7 @@ test('003 AC-2/4: confirming adds the carbon copy and removes the action', async
 })
 
 for (const [message, copy] of [
-  ['self_witness', "You can't be your own witness"],
+  ['self_witness', "You can't be your own client"],
   ['invalid_invitation', 'This link was already used or has expired. Ask for a new one.'],
 ]) {
   test(`001 AC-6/7: rejected invitations block acceptance (${message})`, async ({ page }) => {
@@ -261,7 +261,7 @@ test('001 AC-10/11/12/13: link states, three independent links, leaving and invi
   ]
   const writes = await mock(page, { signedIn: worker, links, rpcError: { invite_witness: 'invitation_daily_limit' } })
   await page.goto('/')
-  await page.getByRole('button', { name: 'My witnesses' }).click()
+  await page.getByRole('button', { name: 'My clients' }).click()
   const own = page.getByRole('list').first()
   await expect(own.getByText(/^Active ·/)).toHaveCount(3)
   await expect(own.getByText(/^Pending invitation ·/)).toHaveCount(1)
@@ -269,8 +269,8 @@ test('001 AC-10/11/12/13: link states, three independent links, leaving and invi
   await expect(page.getByText('Your earlier confirmations stay in the payment history.')).toBeVisible()
   await page.getByRole('button', { name: 'Leave link', exact: true }).click()
   await expect(page.getByText(/^Inactive ·/)).toBeVisible()
-  await page.getByRole('button', { name: 'Invite witness' }).click()
-  await page.getByLabel('Witness display name').fill('Elena')
+  await page.getByRole('button', { name: 'Invite a client' }).click()
+  await page.getByLabel('Client display name').fill('Elena')
   await page.getByRole('button', { name: 'Create invitation' }).click()
   await expect(page.getByText("You've reached today's invitation limit")).toBeVisible()
   expect(writes).toEqual([{ name: 'leave_link', body: { link_id: 'incoming' } }])
@@ -352,7 +352,7 @@ test('003 AC-3/12: payment link blocks the worker and disables inactive witness 
   await page.unroute(/\/(auth|rest)\//)
   await mock(page, { signedIn: witness, receipt: { ...payment, link: { ...link, status: 'inactive' } } })
   await page.reload()
-  await expect(page.getByText('This witness link is inactive.')).toBeVisible()
+  await expect(page.getByText('This client link is inactive.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirm payment' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Doesn’t match' })).toHaveCount(0)
 })

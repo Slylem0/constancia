@@ -61,7 +61,7 @@ describe('letter rendering', () => {
 it('AC-11 supports anonymized former witnesses without a closing date', () => {
   const content = { ...snapshot, witnesses: [{ former_witness: 'true' as const }] }
   const text = letterText(content, 'a'.repeat(64), 'en', template('en'), 'template')
-  expect(text).toContain('Former witness (account deleted)')
+  expect(text).toContain('Former client (account deleted)')
   expect(text).not.toContain('undefined')
   expect(text).not.toContain('January 2, 2025')
 })
