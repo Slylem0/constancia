@@ -52,7 +52,10 @@ type ConverseBody = {
   inferenceConfig: { maxTokens: number; temperature: number; stopSequences?: string[] }
 }
 
-export async function invokeConverse(input: ConverseBody, signal: AbortSignal, requiredRegion?: string) {
+export type ConverseOutput = { text: string; stopReason?: string; inputTokens: number; outputTokens: number }
+
+export async function invokeConverse(input: ConverseBody, signal: AbortSignal, requiredRegion?: string):
+  Promise<ConverseOutput> {
   const region = process.env.BEDROCK_REGION
   const configuredId = process.env.BEDROCK_MODEL_ID
   if (!region || !/^[a-z]{2}-[a-z]+-\d$/.test(region) || configuredId !== modelId ||
@@ -74,7 +77,7 @@ export async function invokeConverse(input: ConverseBody, signal: AbortSignal, r
   const tokenCount = (value: unknown) =>
     typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
   const text = result.output?.message?.content?.[0]?.text
-  return { text: typeof text === 'string' ? text : '', stopReason: typeof result.stopReason === 'string' ?
-    result.stopReason : undefined,
+  const stopReason: unknown = result.stopReason
+  return { text: typeof text === 'string' ? text : '', stopReason: typeof stopReason === 'string' ? stopReason : undefined,
     inputTokens: tokenCount(result.usage?.inputTokens), outputTokens: tokenCount(result.usage?.outputTokens) }
 }
