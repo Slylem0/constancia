@@ -43,7 +43,7 @@ migrations applied.
 
 The magic-link fallback appears when the backend advertises the Amplify `magicLink` plugin.
 Amplify is configured to issue six-digit codes with a ten-minute expiry and to enable magic links.
-The sign-up and invitation screens currently show draft notice version `0.1-draft`.
+The sign-up and invitation screens currently show draft notice version `2026-12-07`.
 Set `CONSTANCIA_OPERATOR_NAME` once the controller is named and publish the reviewed
 bilingual notice before pilot use.
 

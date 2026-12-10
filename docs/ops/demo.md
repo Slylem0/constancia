@@ -43,3 +43,32 @@ curl -I "http://localhost:3000$asset"
 
 The HTML should return `Cache-Control: no-cache`; Next.js serves the hashed asset
 with `Cache-Control: public, max-age=31536000, immutable`.
+
+## Run the real browser journey locally
+
+Install dependencies with `npm ci` and Chromium with `npx playwright install chromium`.
+In a dedicated worktree, create the gitignored `amplify.local.json` with a
+`project.name` unique to that checkout. Start the Gen 3 stack and its own Next.js
+dev server with the isolated ports below. Mailpit SMTP uses the next free port
+assigned by Amplify.
+
+```bash
+env -u AI_ENABLED -u AMPLIFY_BACKEND_URL -u AMPLIFY_BACKEND_PUBLISHABLE_KEY \
+  -u NEXT_PUBLIC_AMPLIFY_BACKEND_URL -u NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY \
+  PORT=3400 aws amplifygen3 local run --port 3401 --db-port 5832 --gui-port 54723 --mail-port 8425
+```
+
+If the CLI's bundled libffi breaks Node, put an npm wrapper that runs
+`env -u LD_LIBRARY_PATH /absolute/path/to/npm "$@"` on `PATH` before starting
+Amplify. Keep `AI_ENABLED` unset in both the shell and local Next.js env files.
+
+Once the dev server is ready, run `npm run test:e2e:real` in a second terminal.
+If you used different ports, set `REAL_E2E_URL` and `REAL_E2E_MAILPIT_URL` to the
+dev-server and Mailpit URLs reported by Amplify. Each run creates fresh synthetic
+accounts in local Postgres and reads their email codes from that stack's Mailpit
+API. The Chromium journey uses a 360 px Spanish worker, an English desktop
+payer, and a separate signed-out verifier. It exercises the same co-confirmation
+and certificate checks shown in the demo and uses no Bedrock calls.
+
+Stop the frontend with Ctrl+C and run `aws amplifygen3 local stop` from that
+worktree when finished. The mocked suite still runs with `npx playwright test`.

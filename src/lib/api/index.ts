@@ -59,7 +59,7 @@ export type IssuedCertificate = { id: string; token: string; expires_at: string;
 
 const linkColumns = 'id,worker_id,witness_id,display_name,status,created_at,accepted_at,worker:profile!link_worker_id_fkey(name)'
 const paymentColumns = `id,link(${linkColumns}),payment_version(id,version_number:number,amount_minor,currency,payment_date:paid_on,method,author_id,created_at,hash,confirmation(signer_id,role,decision,created_at))`
-export const noticeVersion = '0.1-draft'
+export const noticeVersion = '2026-12-07'
 
 const errorMessages = {
   INVALID_OTP: 'invalidCode', OTP_EXPIRED: 'invalidCode', TOO_MANY_ATTEMPTS: 'invalidCode',

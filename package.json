@@ -19,7 +19,8 @@
     "check:full": "npm run check && npm run db:lint && npm run test:db && npm run test:e2e",
     "letter:evals": "scripts/letter-evals",
     "letter:check-config": "scripts/check-ai-config",
-    "screenshot:evals": "node scripts/screenshot-evals"
+    "screenshot:evals": "node scripts/screenshot-evals",
+    "test:e2e:real": "playwright test --config playwright.real.config.ts"
   },
   "dependencies": {
     "@aws-amplifygen3/backend-client-js": "^1.0.0",

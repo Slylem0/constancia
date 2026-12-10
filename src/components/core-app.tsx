@@ -34,7 +34,26 @@ function fragment(key: string) {
   return new URLSearchParams(window.location.hash.slice(1)).get(key) ?? ''
 }
 
-export function CoreApp({ config, entry }: { config: BackendConfig; entry: Entry }) {
+export function CoreApp(props: { config: BackendConfig; entry: Entry }) {
+  const [revision, setRevision] = useState(0)
+  const { entry } = props
+  useEffect(() => {
+    if (entry !== 'invite' && entry !== 'payment') return
+    const key = entry === 'invite' ? 'i' : 'p'
+    let token = fragment(key)
+    const update = () => {
+      const next = fragment(key)
+      if (next === token) return
+      token = next
+      setRevision(previous => previous + 1)
+    }
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [entry])
+  return <CoreSession key={revision} {...props} />
+}
+
+function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry }) {
   const [locale, setLocale] = useState<Locale>(defaultLocale)
   const [screen, setScreen] = useState<Screen>(config.key && config.url ? 'loading' : 'signIn')
   const [profile, setProfile] = useState<Profile>()
