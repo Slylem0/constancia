@@ -146,7 +146,7 @@ test('real Amplify journey from signup to an anonymous certificate after payer d
       await work.getByRole('link', { name: 'Inicia sesión o crea tu cuenta' }).click()
       await signUp(work, workerEmail, workerName, 'es-CO', seen)
       await expect(work.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()
-      await work.getByRole('button', { name: /Invitar (?:testigo|cliente)/i }).click()
+      await work.getByRole('button', { name: /Invitar (?:a un )?(?:testigo|cliente)/i }).click()
       await work.getByLabel(/Nombre visible d[eo]l? (?:testigo|cliente)/i).fill(displayName)
       await work.getByRole('button', { name: 'Crear invitación' }).click()
       await expect(work.getByRole('heading', { name: 'Invitación lista' })).toBeVisible()
