@@ -159,6 +159,7 @@ export type Database = {
           status: string
           witness_closed_at: string | null
           witness_id: string | null
+          witness_was_new: boolean | null
           worker_id: string
         }
         Insert: {
@@ -171,6 +172,7 @@ export type Database = {
           status?: string
           witness_closed_at?: string | null
           witness_id?: string | null
+          witness_was_new?: boolean | null
           worker_id: string
         }
         Update: {
@@ -183,6 +185,7 @@ export type Database = {
           status?: string
           witness_closed_at?: string | null
           witness_id?: string | null
+          witness_was_new?: boolean | null
           worker_id?: string
         }
         Relationships: [

@@ -16,7 +16,8 @@ export type Certificate = {
 
 export type CertificateWitness =
   | { display_name: string; signed_up_on: string; new_account: 'true' | 'false' }
-  | { former_witness: 'true' }
+  // Spec 009 AC-17 (rev. 7): `new_account` is present, and 'true', only when the deleted account was new.
+  | { former_witness: 'true'; new_account?: 'true' }
   | { closed_on: string }
 
 export function certificateWitnessLabel(witness: CertificateWitness, locale: Locale) {

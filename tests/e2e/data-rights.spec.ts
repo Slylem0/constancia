@@ -180,14 +180,21 @@ test('AC-12/13/26: former witnesses are numbered and deletion notices are shown 
   await expect(page.getByText('A link was closed because the other person deleted their account.', { exact: false })).toHaveCount(0)
 })
 
-test('AC-17: issue and verify a certificate with a former witness and no account dates', async ({ page }, info) => {
+// Spec 009 AC-17 (rev. 7): a deleted account keeps only the "new account" boolean.
+const newAccountLine = {
+  en: 'New account: created less than 30 days before its first confirmation',
+  es: 'Cuenta nueva: creada menos de 30 días antes de su primera confirmación',
+}
+
+for (const flagged of [false, true]) test(`AC-17: issue and verify a certificate with a former witness and no account dates${
+  flagged ? ' (new-account flag kept)' : ''}`, async ({ page }, info) => {
   const user = { id: 'demo-former-owner', email: 'demo-former@example.test' }
   const claims = Buffer.from(JSON.stringify({ sub: user.id, exp: 4102444800 })).toString('base64url')
   const token = 'a'.repeat(42) + 'A'
   const snapshot = {
     demo: 'true', worker_name: 'Demo Worker', from_date: '2026-11-01', to_date: '2026-12-01',
     issued_on: '2026-12-01', expires_on: '2027-01-01', declared_count: '1', disputed_count: '0',
-    witness_count: '1', witnesses: [{ former_witness: 'true' }],
+    witness_count: '1', witnesses: [flagged ? { former_witness: 'true', new_account: 'true' } : { former_witness: 'true' }],
     months: [{ month: '2026-12', confirmed_count: '1', totals_minor: { COP: '10000' } }],
   }
   let issuedContent = ''
@@ -225,15 +232,18 @@ test('AC-17: issue and verify a certificate with a former witness and no account
   await expect(page.getByRole('checkbox', { name: 'Former witness (account deleted)' })).toBeChecked()
   await page.getByRole('button', { name: 'Preview certificate' }).click()
   await expect(page.getByText('Former witness (account deleted)', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(newAccountLine.en, { exact: true })).toHaveCount(flagged ? 1 : 0)
   await page.getByRole('button', { name: 'Issue certificate', exact: true }).click()
   await expect(page.getByText('Former witness (account deleted)', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(newAccountLine.en, { exact: true })).toHaveCount(flagged ? 1 : 0)
   await page.goto('/v#t=' + token)
   const witnesses = page.locator('.verifier-witnesses li')
   await expect(page.locator('main > :first-child')).toHaveText("Demo data: not a real person's payments")
-  await expect(witnesses).toHaveText(['Former witness (account deleted)'])
-  await page.screenshot({ path: info.outputPath('former-witness-en.png'), fullPage: true })
+  await expect(witnesses).toHaveText([flagged ? `Former witness (account deleted)${newAccountLine.en}` : 'Former witness (account deleted)'])
+  await expect(witnesses).not.toContainText(/Account created|Cuenta creada|account closed|cuenta cerrada/i)
+  await page.screenshot({ path: info.outputPath(`former-witness${flagged ? '-new' : ''}-en.png`), fullPage: true })
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(page.locator('main > :first-child')).toHaveText('Datos de demostración: no son pagos de una persona real')
-  await expect(witnesses).toHaveText(['Testigo anterior (cuenta eliminada)'])
-  await page.screenshot({ path: info.outputPath('former-witness-es.png'), fullPage: true })
+  await expect(witnesses).toHaveText([flagged ? `Testigo anterior (cuenta eliminada)${newAccountLine.es}` : 'Testigo anterior (cuenta eliminada)'])
+  await page.screenshot({ path: info.outputPath(`former-witness${flagged ? '-new' : ''}-es.png`), fullPage: true })
 })

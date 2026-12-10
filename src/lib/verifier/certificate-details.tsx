@@ -56,6 +56,7 @@ export function CertificateDetails({ certificate, locale }: { certificate: Certi
                 <div>{t('signedUp', { date: date(witness.signed_up_on) })}</div>
                 {witness.new_account === 'true' && <div>{t('newAccount')}</div>}
               </>}
+              {'former_witness' in witness && witness.new_account === 'true' && <div>{t('newAccount')}</div>}
             </li>
           ))}
         </ul>

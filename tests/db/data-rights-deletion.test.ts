@@ -88,7 +88,6 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
   query(`begin;
     do $$
     declare
-      bogota_day date := (now() at time zone 'America/Bogota')::date;
       owned uuid;
       owned_payment uuid;
       declared_payment uuid;
@@ -121,27 +120,27 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       insert into public.link(worker_id,witness_id,display_name,status,accepted_at)
         values ('erasure-worker','erasure-independent','Independent witness','active',now()) returning id into independent;
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      declared_payment := public.record_payment(surviving, 900,'COP',bogota_day,'cash');
+      declared_payment := public.record_payment(surviving, 900,'COP',(now() at time zone 'America/Bogota')::date,'cash');
       declared_version := private.current_version_for_payment(declared_payment);
       assert (select s.status = 'declared' from public.payment_status s where s.payment_id = declared_payment);
-      pay := public.record_payment(surviving, 1200,'COP',bogota_day,'cash');
+      pay := public.record_payment(surviving, 1200,'COP',(now() at time zone 'America/Bogota')::date,'cash');
       version := private.current_version_for_payment(pay);
       insert into private.pilot_event values ('confirmacion_abierta',version.id,now());
       perform set_config('request.jwt.claims','{"sub":"erasure-mixed"}',true);
       perform public.respond_to_version(version.id,version.hash,'confirm');
-      owned_payment := public.record_payment(owned, 2400,'COP',bogota_day,'cash');
+      owned_payment := public.record_payment(owned, 2400,'COP',(now() at time zone 'America/Bogota')::date,'cash');
       perform public.invite_witness('Erased Pending Invitation');
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate(bogota_day,bogota_day,array[surviving],7));
-      certificate := public.issue_certificate(bogota_day,bogota_day,array[surviving],7,snapshot,
+      snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7));
+      certificate := public.issue_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7,snapshot,
         encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
-      independent_payment := public.record_payment(independent, 3200,'COP',bogota_day,'cash');
+      independent_payment := public.record_payment(independent, 3200,'COP',(now() at time zone 'America/Bogota')::date,'cash');
       version := private.current_version_for_payment(independent_payment);
       perform set_config('request.jwt.claims','{"sub":"erasure-independent"}',true);
       perform public.respond_to_version(version.id,version.hash,'confirm');
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate(bogota_day,bogota_day,array[independent],7));
-      unaffected := public.issue_certificate(bogota_day,bogota_day,array[independent],7,snapshot,
+      snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[independent],7));
+      unaffected := public.issue_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[independent],7,snapshot,
         encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
       version := private.current_version_for_payment(pay);
       original_hash := version.hash;
@@ -156,7 +155,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
         assert sqlerrm = 'link_not_found';
       end;
       begin
-        perform public.correct_payment(owned_payment,'old',2400,'COP',bogota_day,'cash');
+        perform public.correct_payment(owned_payment,'old',2400,'COP',(now() at time zone 'America/Bogota')::date,'cash');
         raise exception 'former payment remained addressable';
       exception when sqlstate 'PT404' then
         assert sqlerrm = 'payment_not_found';
@@ -172,7 +171,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       end;
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
       begin
-        perform public.correct_payment(declared_payment, declared_version.hash, 950,'COP',bogota_day,'cash');
+        perform public.correct_payment(declared_payment, declared_version.hash, 950,'COP',(now() at time zone 'America/Bogota')::date,'cash');
         raise exception 'closed link accepted a correction';
       exception when insufficient_privilege then
         assert sqlerrm = 'active_party_link_required';
@@ -188,13 +187,14 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       assert public.verify_certificate(certificate->>'token')->'content' is null;
       assert public.verify_certificate(unaffected->>'token')->>'status' = 'active';
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate(bogota_day,bogota_day,array[surviving],7));
-      assert snapshot::jsonb->'witnesses' = '[{"former_witness":"true"}]';
-      replacement := public.issue_certificate(bogota_day,bogota_day,array[surviving],7,snapshot,
+      snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7));
+      -- Rev. 7: the fixture witness joined seconds before confirming, so the flag survives.
+      assert snapshot::jsonb->'witnesses' = '[{"former_witness":"true","new_account":"true"}]';
+      replacement := public.issue_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7,snapshot,
         encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
       assert public.verify_certificate(replacement->>'token')->>'chain_intact' = 'true';
       assert (public.verify_certificate(replacement->>'token')->>'content')::jsonb->'witnesses'
-        = '[{"former_witness":"true"}]';
+        = '[{"former_witness":"true","new_account":"true"}]';
       assert (select hash from public.payment_version where id = version.id) = original_hash;
       for relation in select schemaname, tablename from pg_tables where schemaname in ('public','private') loop
         foreach deleted_fixture in array array['erasure-mixed','Name Erasure Mixed','Identity Mixed Witness',
@@ -212,6 +212,90 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       assert not exists (select from public.payment_version v where v.link_id = surviving);
       assert (select worker_id is null and content is null from public.certificate
         where id = (unaffected->>'id')::uuid);
+    end;
+    $$;
+    rollback;`)
+})
+
+test('AC-17 (rev. 7): the new-account flag survives witness deletion as one boolean on the link', () => {
+  query(`begin;
+    do $$
+    declare
+      day date := (now() at time zone 'America/Bogota')::date;
+      young uuid; edge uuid; silent uuid;
+      payment uuid; version public.payment_version;
+      snapshot text; issued jsonb; content jsonb; link_row jsonb;
+      relation record; has_residue boolean; fixture text;
+    begin
+      insert into public.profile(user_id, name, created_at) values
+        ('flag-worker', 'Flag Worker Name', now()),
+        ('flag-young', 'Flag Young Name', now() - interval '29 days'),
+        ('flag-edge', 'Flag Edge Name', now() - interval '30 days'),
+        ('flag-silent', 'Flag Silent Name', now() - interval '1 day');
+      insert into public.link(worker_id, witness_id, display_name, status, accepted_at)
+        values ('flag-worker', 'flag-young', 'Young Label', 'active', now()) returning id into young;
+      insert into public.link(worker_id, witness_id, display_name, status, accepted_at)
+        values ('flag-worker', 'flag-edge', 'Edge Label', 'active', now()) returning id into edge;
+      insert into public.link(worker_id, witness_id, display_name, status, accepted_at)
+        values ('flag-worker', 'flag-silent', 'Silent Label', 'active', now()) returning id into silent;
+      assert (select bool_and(witness_was_new is null) from public.link where worker_id = 'flag-worker'),
+        'live links carry no stored flag';
+
+      perform set_config('request.jwt.claims', '{"sub":"flag-worker"}', true);
+      payment := public.record_payment(young, 1000, 'COP', day, 'cash');
+      version := private.current_version_for_payment(payment);
+      perform set_config('request.jwt.claims', '{"sub":"flag-young"}', true);
+      perform public.respond_to_version(version.id, version.hash, 'confirm');
+      perform set_config('request.jwt.claims', '{"sub":"flag-worker"}', true);
+      payment := public.record_payment(edge, 2000, 'COP', day, 'cash');
+      version := private.current_version_for_payment(payment);
+      perform set_config('request.jwt.claims', '{"sub":"flag-edge"}', true);
+      perform public.respond_to_version(version.id, version.hash, 'confirm');
+
+      perform private.erase_account_data('flag-young');
+      perform private.erase_account_data('flag-edge');
+      perform private.erase_account_data('flag-silent');
+
+      assert (select witness_was_new from public.link where id = young) is true, '29 days keeps the flag';
+      assert (select witness_was_new from public.link where id = edge) is false, '30 days drops the flag';
+      assert (select witness_was_new from public.link where id = silent) is false, 'no confirmation, no flag';
+      assert (select count(*) from public.link where worker_id = 'flag-worker' and status = 'closed') = 3;
+
+      perform set_config('request.jwt.claims', '{"sub":"flag-worker"}', true);
+      snapshot := private.certificate_jcs(public.prepare_certificate(day, day, array[young], 7));
+      assert snapshot::jsonb->'witnesses' = '[{"former_witness":"true","new_account":"true"}]', snapshot;
+      issued := public.issue_certificate(day, day, array[young], 7, snapshot,
+        encode(sha256(convert_to(snapshot, 'UTF8')), 'hex'));
+      content := (public.verify_certificate(issued->>'token')->>'content')::jsonb;
+      assert content->'witnesses' = '[{"former_witness":"true","new_account":"true"}]';
+      assert public.verify_certificate(issued->>'token')->>'chain_intact' = 'true';
+      assert (select digest from public.certificate where id = (issued->>'id')::uuid)
+        = encode(sha256(convert_to(snapshot, 'UTF8')), 'hex'), 'the flag is part of the digest';
+
+      snapshot := private.certificate_jcs(public.prepare_certificate(day, day, array[edge], 7));
+      assert snapshot::jsonb->'witnesses' = '[{"former_witness":"true"}]', snapshot;
+
+      select to_jsonb(l) into link_row from public.link l where l.id = young;
+      assert link_row->'witness_id' = 'null' and link_row->'witness_closed_at' = 'null'
+        and link_row->'accepted_at' = 'null' and link_row->>'display_name' = 'Former witness';
+
+      for relation in select schemaname, tablename from pg_tables where schemaname in ('public','private') loop
+        foreach fixture in array array['flag-young','flag-edge','flag-silent','Flag Young Name',
+          'Flag Edge Name','Flag Silent Name','Young Label','Edge Label','Silent Label'] loop
+          execute format('select exists (select from %I.%I s where position($1 in to_jsonb(s)::text) > 0)',
+            relation.schemaname, relation.tablename) into has_residue using fixture;
+          assert not has_residue, relation.schemaname || '.' || relation.tablename || ' contains ' || fixture;
+        end loop;
+      end loop;
+
+      -- A live link never carries the stored flag, and clients hold no write grant on the table.
+      begin
+        insert into public.link(worker_id, display_name, witness_was_new) values ('flag-worker', 'Pending', true);
+        raise exception 'live link accepted a stored flag';
+      exception when check_violation then null;
+      end;
+      assert not has_table_privilege('authenticated', 'public.link', 'update')
+        and not has_column_privilege('authenticated', 'public.link', 'witness_was_new', 'update');
     end;
     $$;
     rollback;`)
@@ -471,6 +555,8 @@ function linkColumnMatches(first: string, second: string) {
         ('link', 'witness_id', 'null'),
         ('link', 'accepted_at', 'null'),
         ('link', 'witness_closed_at', 'null'),
+        ('link', 'witness_was_new', 'true'),
+        ('link', 'witness_was_new', 'false'),
         ('link', 'last_seq', '2'),
         ('payment_version', 'author_id', '"worker"'),
         ('payment_version', 'author_id', '"witness"'),

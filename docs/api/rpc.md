@@ -284,3 +284,22 @@ link and atomically reserves one of 10 daily worker readings (America/Bogota) an
 100 daily AI calls shared with letters (UTC). A denial returns HTTP 429 before inference.
 The browser uses a no-store upload request. The endpoint keeps the image in memory. Logs contain status,
 latency, token counts and a fixed validation reason.
+
+## Former witness flag (spec 009 rev. 7, AC-17)
+
+- `public.link.witness_was_new boolean` is written only by `delete_my_account()` and
+  `operator_delete_account()` (through `private.erase_account_data`), in the same statement
+  that closes the link. It is `true` when the witness account was created less than 30 days
+  (720 hours) before the witness's first confirmation on that link, and `false` otherwise,
+  including when the witness never confirmed. It is `NULL` on live links and on links closed
+  before migration `20261209040000`. A check constraint allows a value only on `closed`
+  links. Clients hold no write grant on `link`.
+- `prepare_certificate` (and `issue_certificate`, which recomputes it) emits a former-witness
+  entry as `{"former_witness":"true"}`, or `{"former_witness":"true","new_account":"true"}`
+  when the flag is true. The key is absent, never `"false"`, so certificates issued before
+  rev. 7 and certificates for older accounts keep the same bytes and digest. The flag is part
+  of the digest. The verifier shows the spec 005 AC-16 "new account" line under the
+  "Former witness (account deleted)" label in `/v`, the printable view and the issue screen.
+- The flag is the only fact kept about the deleted witness. It carries no id, email, name
+  or date, and the AC-24 residue scan still finds none. In the AC-25 join test the two
+  boolean values are listed as constants.
