@@ -1,4 +1,4 @@
-# Brief: witness-was-new — backend engineer (Codex)
+# Brief: witness-was-new — backend engineer (Kiro; written for Codex)
 
 Read first and follow: `AGENTS.md`, `docs/team/roles/backend-engineer.md`, **spec 009 rev. 7 AC-17**
 (`docs/specs/009-data-rights.md`), spec 005 AC-16 and AC-17, ADR-003, and the deletion migrations on
@@ -28,3 +28,14 @@ One new migration in `migrations/` (timestamp after the newest on `main`), `test
 ## Verify
 `npm run check:full`, migrations apply from scratch **and** incrementally on top of the
 production set. Stop only stacks you start. Do not commit or deploy. Delivery block.
+
+## Notes added at launch (Kiro, 2026-12-09 evening)
+- Name the migration `20261209040000_witness_was_new.sql`: production has applied up to `20261209035001`,
+  and another branch (`screenshot-reading`) holds `20261209035100`. Amplify refuses a migration older
+  than the newest applied one.
+- Another agent may run its own local stack. Before `aws amplifygen3 local run`, write a gitignored
+  `amplify.local.json` in your worktree with a unique project name and ports (copy the shape from the
+  main checkout's `amplify.local.json`, add 200 to every port). If Docker says the address pools are
+  exhausted, run `docker network prune -f`. If `node` fails with a libffi error, use `env -u LD_LIBRARY_PATH`.
+- You may commit on your branch (conventional messages ending with
+  `Co-Authored-By: Kiro <noreply@kiro.dev>`). Do not push, merge or deploy.
