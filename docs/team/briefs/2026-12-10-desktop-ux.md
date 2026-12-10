@@ -42,3 +42,16 @@ payment detail, clients, certificates, certificate form, profile into `test-resu
 (write a small Playwright spec for it using the existing mocks). Commit on your branch (conventional messages ending
 with `Co-Authored-By: Kiro <noreply@kiro.dev>`). Do not push, merge or deploy. Final message: what changed, screenshot
 folder paths, check output.
+
+## Anti-slop (Pablo, mandatory)
+Words: no "seamless", "effortless", "empower", "unlock", "journey", "all in one place", "at a glance", "not X but Y",
+rule-of-three filler, exclamation marks, emoji, cheerful filler ("Great job!"). Short, concrete Spanish a caregiver uses.
+Design — avoid the generic AI-dashboard look:
+- no KPI cards with big number + tiny label + colored trend arrow + icon in a tinted circle;
+- no gradient backgrounds or gradient text, no glassmorphism, no glow, no colored left border stripes on cards;
+- no rounded pill badges with icons everywhere (keep the existing square stamps), no card-inside-card;
+- no generic icon set sprinkled on every label; icons only in the sidebar, simple line icons, same stroke;
+- no identical boxes in a perfect grid; the summary should read like a ledger header (numbers in the display font,
+  tabular figures, thin rules), consistent with the receipt/carbon-copy identity in DESIGN.md;
+- no avatar placeholders with initials in colored circles, no fake charts, no empty "Welcome back!" hero.
+Before delivering, list in your final message which of these you checked on your screenshots.
