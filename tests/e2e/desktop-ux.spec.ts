@@ -313,3 +313,26 @@ test.describe('desktop shell', () => {
     await expect(page.getByRole('main').getByRole('button', { name: 'Invite a client' }).first()).toBeVisible()
   })
 })
+
+for (const locale of ['es-CO', 'en']) {
+  test(`phone navigation stays on one row in ${locale}`, async ({ page }, info) => {
+    await page.clock.setFixedTime(now)
+    await page.setViewportSize({ width: 360, height: 740 })
+    await mock(page, { payments: sixPayments(), locale })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: locale === 'en' ? 'My payments' : 'Mis pagos' })).toBeVisible()
+    const tabs = page.locator('.core-nav').getByRole('button')
+    await expect(tabs).toHaveCount(4)
+    await page.evaluate(() => document.fonts.ready)
+    const boxes = await tabs.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()))
+    expect(new Set(boxes.map(box => box.top)).size).toBe(1)
+    expect(boxes.every(box => box.height >= 44 && box.width >= 44)).toBe(true)
+    await noSideScroll(page)
+    if (shots && info.project.name === 'desktop') {
+      await page.screenshot({ path: `${shots}/360x740-${locale}.png` })
+      await page.setViewportSize(sizes.desktop)
+      await expect(page.locator('.core-nav')).toHaveCount(0)
+      await page.screenshot({ path: `${shots}/1440x900-${locale}.png` })
+    }
+  })
+}
