@@ -30,3 +30,9 @@ features (originality).
 Sources: [Amplify plans and costs](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html),
 [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/), and
 [gradual deployment](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-your-app-gradual-deployments.html).
+
+## Update 2026-12-16
+Pablo approved and completed the GitHub App installation for `Slylem0/constancia`. `app edit --git` now tracks
+`main` for production (deploy on push) and every other branch for `preview` (deploy on push and on pull requests;
+fork pull requests stay disabled so untrusted code never builds with the environment role). Access and firewall
+logs are on for both environments at 100 % sampling to CloudWatch, 7-day retention, expected cost USD 0.

@@ -24,7 +24,7 @@ The app needed hosting, a Postgres database with its schema changes, sign-in and
 
 What Gen 3 cost us: a Basic backend pauses after inactivity, so we run a daily heartbeat. SQL migrations cannot modify the managed auth user table, so account deletion needs a second, server-side step ([ADR-003](docs/decisions/ADR-003-account-deletion.md)). The product is new, and we have no long-run reliability record for it.
 
-What we chose not to enable: team access control (it needs an identity provider through IAM Identity Center), gradual rollout (Pro plan, USD 20 a month), CloudWatch log delivery beyond the defaults (billed above the shared 5 GB free allowance) and pull-request deployments (they need the owner's GitHub authorization in a browser). See [ADR-004](docs/decisions/ADR-004-gen3-platform-features.md).
+What we chose not to enable: team access control (it needs an identity provider through IAM Identity Center), gradual rollout (Pro plan, USD 20 a month) and log delivery to S3. Since December 16, 2026 the repository is connected: a push to `main` deploys production, other branches and pull requests deploy to `preview` (fork PRs are off), and access and firewall logs go to CloudWatch with 7-day retention. See [ADR-004](docs/decisions/ADR-004-gen3-platform-features.md).
 
 ## Problem
 
