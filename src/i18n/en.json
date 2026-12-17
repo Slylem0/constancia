@@ -21,7 +21,7 @@
   "code": "6-digit code",
   "codeSent": "We sent a code to {email}. Enter it here before it expires. If you don’t see it, check your spam folder.",
   "resend": "Send a new code",
-  "changeEmail": "Use another email",
+  "codeConfirmed": "Code confirmed",
   "invalidCode": "The code is invalid or expired; request a new one",
   "magicLink": "Email me a sign-in link",
   "magicSent": "Check your email for the sign-in link. It may open in another browser.",

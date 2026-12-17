@@ -21,7 +21,7 @@
   "code": "Código de 6 dígitos",
   "codeSent": "Enviamos un código a {email}. Escríbelo aquí antes de que venza. Si no lo ves, revisa la carpeta de correo no deseado.",
   "resend": "Enviar otro código",
-  "changeEmail": "Usar otro correo",
+  "codeConfirmed": "Código confirmado",
   "invalidCode": "El código no es válido o venció; pide otro",
   "magicLink": "Enviarme un enlace para iniciar sesión",
   "magicSent": "Revisa tu correo para encontrar el enlace. Puede abrirse en otro navegador.",

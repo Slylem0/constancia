@@ -1,5 +1,6 @@
 'use client'
 
+import { SplitField } from './split-field'
 import Image from 'next/image'
 import { useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
@@ -17,10 +18,20 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
   const [sent, setSent] = useState(false)
   const [magicSent, setMagicSent] = useState(false)
 
+  const [invalid, setInvalid] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+
+  function back() {
+    setSent(false)
+    setMagicSent(false)
+    setInvalid(false)
+  }
+
   function requestCode() {
     void run(async () => {
       await api().sendCode(email.trim())
       setMagicSent(false)
+      setInvalid(false)
       setCode('')
       setSent(true)
     })
@@ -37,27 +48,39 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
     <ScreenTitle>{t.signIn}</ScreenTitle>
     <p>{entry === 'invite' ? t.inviteSignIn : entry === 'payment' ? t.paymentSignIn : t.homeSignIn}</p>
     {!sent ? <form onSubmit={event => { event.preventDefault(); requestCode() }}>
-      <Field label={t.email} value={email} onChange={event => setEmail(event.target.value)}
+      <Field label={t.email} autoFocus={Boolean(email)} value={email} onChange={event => setEmail(event.target.value)}
         type="email" autoComplete="email" autoCapitalize="none" required disabled={busy} />
       <Button type="submit" disabled={busy}>{busy ? t.working : t.sendCode}</Button>
       {magicEnabled && <Button secondary disabled={busy || !email} onClick={event => {
         if (!event.currentTarget.form?.reportValidity()) return
         requestMagicLink()
       }}>{t.magicLink}</Button>}
-    </form> : <form onSubmit={event => {
+    </form> : <form onKeyDown={event => {
+      if (!busy && event.key === 'Escape') back()
+    }} onSubmit={event => {
       event.preventDefault()
       void run(async () => {
-        await api().signIn(email.trim(), code)
+        try {
+          await api().signIn(email.trim(), code)
+        } catch (error) {
+          if (!(error instanceof Error && error.message === 'invalidCode')) throw error
+          setInvalid(true)
+          setCode('')
+          return
+        }
+        setConfirmed(true)
+        await new Promise(resolve => setTimeout(resolve, 850))
         await afterSignIn()
       })
     }}>
-      <Notice>{interpolate(t.codeSent, { email })}</Notice>
-      <Field label={t.code} value={code} onChange={event => setCode(event.target.value)}
-        inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} />
+      <SplitField t={t} value={code} busy={busy} invalid={invalid} confirmed={confirmed}
+        change={value => { setInvalid(false); setCode(value) }} />
+      {invalid && <Notice error>{t.invalidCode}</Notice>}
+      <Notice>{confirmed ? t.codeConfirmed : interpolate(t.codeSent, { email })}</Notice>
       <Button type="submit" disabled={busy}>{busy ? t.working : t.signIn}</Button>
       <Button secondary disabled={busy} onClick={requestCode}>{t.resend}</Button>
       {magicEnabled && <Button secondary disabled={busy} onClick={requestMagicLink}>{t.magicLink}</Button>}
-      <Button secondary disabled={busy} onClick={() => setSent(false)}>{t.changeEmail}</Button>
+      <Button secondary disabled={busy} onClick={back}>{t.back}</Button>
     </form>}
     {magicSent && <Notice>{t.magicSent}</Notice>}
     {googleEnabled && (isEmbeddedBrowser(navigator.userAgent)
