@@ -646,9 +646,10 @@ li[data-done] > .tick::after {
 
 .landing h2, .landing h3 { color: var(--ink); text-wrap: balance; }
 
+/* Phone: headline, subhead, actions, then the drawing. Wide: text on the left, drawing on the
+   right, the text block centred against it. */
 .landing-hero {
   display: grid;
-  gap: var(--space-7);
   padding-block: var(--space-5) var(--space-7);
 }
 
@@ -672,7 +673,7 @@ li[data-done] > .tick::after {
 
 .landing-lede {
   max-width: 34rem;
-  margin-block: var(--space-5) var(--space-6);
+  margin-block: var(--space-4) var(--space-5);
   font-size: clamp(var(--text-m), 2.2vw, var(--text-l));
   line-height: 1.45;
 }
@@ -680,60 +681,110 @@ li[data-done] > .tick::after {
 .landing-actions { display: grid; gap: var(--space-3); }
 .landing-note { margin-block: var(--space-3) 0; font-size: var(--text-s); }
 
-.landing-receipt {
-  margin: 0 var(--space-3) 0 0;
+/* The drawing: an isometric desk (hero-illustration.tsx). Flat colors from the tokens, no
+   gradients and no blur. The ratio is fixed so nothing moves while it plays. */
+.hero-demo {
+  margin: var(--space-6) 0 0;
+  width: 100%;
+  max-width: 32rem;
   justify-self: center;
-  width: min(100% - var(--space-3), 25rem);
 }
 
-/* A receipt-book sheet: perforated stub on the left and its carbon copy behind it, split by a
-   paper-colored gap as in the symbol. Twice the app's copy offset at this size. */
-.landing-receipt-sheet {
-  position: relative;
-  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-7);
-  background: var(--sheet);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-paper);
-  box-shadow: 3px 3px 0 var(--paper), calc(2 * var(--copy-offset)) calc(2 * var(--copy-offset)) 0 var(--carbon-copy);
-}
+.hero-scene { display: block; width: 100%; height: auto; aspect-ratio: 470 / 304; overflow: visible; }
 
-.landing-receipt-sheet::before {
-  content: "";
-  position: absolute;
-  inset-block: var(--space-3);
-  inset-inline-start: var(--space-5);
-  border-inline-start: 2px dashed var(--rule-strong);
-}
+.hs-slab polygon { stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-width: 1px; }
+.hs-desk .top { fill: var(--paper); stroke: var(--rule-strong); }
+.hs-desk .left { fill: var(--rule); stroke: var(--rule-strong); }
+.hs-desk .right { fill: var(--rule-strong); stroke: var(--rule-strong); }
+.hs-grid polyline { fill: none; stroke: var(--rule); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.hs-sheet .top { fill: var(--sheet); stroke: var(--rule-strong); }
+.hs-sheet .left { fill: var(--rule); stroke: var(--rule-strong); }
+.hs-sheet .right { fill: var(--rule-strong); stroke: var(--rule-strong); }
+.hs-carbon polygon { fill: var(--carbon-copy); stroke: var(--carbon-copy); }
 
-.landing-receipt-sheet p { margin: 0; }
+.hs-print text { font-family: var(--font-text); fill: var(--ink-2); }
+.hs-print .hs-small { font-size: 15px; }
+.hs-print .hs-amount { font: 600 28px var(--font-display); fill: var(--ink); font-variant-numeric: lining-nums proportional-nums; }
+.hs-print .hs-amount-small { font-size: 25px; }
+.hs-print .hs-brand { font: 600 21px var(--font-display); fill: var(--ink); }
+.hs-print .hs-code { font: 600 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: var(--ink-2); letter-spacing: 0.04em; }
+.hs-perforation { stroke: var(--rule-strong); stroke-width: 2px; stroke-dasharray: 4 4; }
+.hs-declared { fill: none; stroke: var(--declared); stroke-width: 2px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 
-.landing-receipt-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+.hs-seal rect { fill: var(--confirmed-bg); stroke: var(--confirmed); stroke-width: 1px; }
+.hs-print .hs-seal-text { font: 700 14px var(--font-text); fill: var(--confirmed); }
+.hs-seal-check { fill: none; stroke: var(--confirmed); stroke-width: 2.5px; stroke-linecap: round; stroke-linejoin: round; }
+
+.hs-phone-body { fill: var(--ink); }
+.hs-phone-top { fill: var(--ink-2); }
+.hs-phone-screen { fill: var(--sheet); }
+.hs-phone-sheet { fill: var(--paper); stroke: var(--rule-strong); stroke-width: 1px; }
+.hs-phone-declared { fill: none; stroke: var(--declared); stroke-width: 1.5px; stroke-dasharray: 4 3; }
+.hs-phone-line { stroke: var(--ink); stroke-width: 3px; stroke-linecap: round; }
+.hs-button { fill: var(--carbon); }
+.hs-check { fill: none; stroke: var(--sheet); stroke-width: 3.5px; stroke-linecap: round; stroke-linejoin: round; }
+
+/* One state per step (data-step on the svg). Fades are quick; the only slide is the carbon copy
+   coming out from behind the sheet: 200 ms, ease-out, as in DESIGN.md. Exits are faster than
+   entrances. */
+.hs-copy, .hs-cert-copy { transition: transform 150ms ease-in; }
+.hs-declared, .hs-phone-declared { transition: opacity 150ms ease-in; }
+.hs-phone, .hs-cert, .hs-seal { transition: opacity 150ms ease-in; }
+.hs-button { transition: fill 150ms ease-in; }
+
+.hs-phone, .hs-cert, .hs-seal { opacity: 0; }
+.hero-scene[data-step="1"] .hs-declared { opacity: 1; }
+.hero-scene:not([data-step="1"]) .hs-declared { opacity: 0; }
+
+.hero-scene[data-step="2"] .hs-phone { opacity: 1; transition: opacity 200ms ease-out; }
+.hero-scene[data-step="2"] .hs-button { fill: var(--confirmed); transition: fill 200ms ease-out 450ms; }
+.hero-scene[data-step="2"] .hs-phone-declared { opacity: 0; transition-delay: 450ms; }
+.hero-scene:not([data-step="1"]) .hs-copy { transform: translate(10px, 10px); }
+.hero-scene[data-step="2"] .hs-copy { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1) 650ms; }
+.hero-scene[data-step="3"] .hs-copy { transition: none; }
+
+.hero-scene[data-step="3"] .hs-cert { opacity: 1; transition: opacity 200ms ease-out; }
+.hero-scene[data-step="3"] .hs-cert-copy { transform: translate(10px, 10px); transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1) 300ms; }
+.hero-scene[data-step="3"] .hs-seal { opacity: 1; transition: opacity 450ms ease-out 450ms; }
+
+.hero-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
-  padding-block-end: var(--space-3);
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--text-s);
+  margin-block-start: var(--space-4);
 }
 
-.landing-receipt-number { font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.02em; }
-
-.landing-receipt-sheet .landing-receipt-amount {
-  margin-block: var(--space-4) var(--space-1);
+.hero-step {
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
   color: var(--ink);
-  font: 600 clamp(var(--text-2xl), 9vw, var(--text-3xl)) / 1.1 var(--font-display);
-  font-variant-numeric: lining-nums proportional-nums;
-}
-
-.landing-receipt-line { font-size: var(--text-s); }
-.landing-receipt-sheet .receipt-status { margin-block-start: var(--space-4); }
-
-.landing-receipt figcaption {
-  margin-block-start: calc(var(--space-4) + 2 * var(--copy-offset));
-  color: var(--ink-2);
+  font: inherit;
   font-size: var(--text-s);
+  font-weight: 700;
+  cursor: pointer;
 }
+.hero-step:hover { border-color: var(--carbon); }
+.hero-step[aria-pressed="true"] { border-color: var(--carbon); background: var(--carbon-tint); color: var(--carbon); }
+
+/* All three captions share one grid cell, so the block is as tall as the longest and never
+   changes height when the step changes. */
+.hero-captions { display: grid; margin-block-start: var(--space-4); }
+.hero-caption {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: start;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 150ms ease-in, visibility 0s linear 150ms;
+}
+.hero-caption[data-active="true"] { opacity: 1; visibility: visible; transition: opacity 200ms ease-out; }
+.hero-caption p { margin: 0; }
+.hero-caption-text { color: var(--ink-2); font-size: var(--text-m); max-width: 32rem; }
 
 .landing-steps {
   padding-block: var(--space-7);
@@ -841,9 +892,13 @@ li[data-done] > .tick::after {
 
 @media (min-width: 880px) {
   .landing-hero {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: center;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: var(--space-7);
     padding-block: var(--space-7) var(--space-8);
   }
-  .landing-receipt { justify-self: end; }
+  .landing-hero h2 { grid-area: 2 / 1; font-size: clamp(var(--text-2xl), 4.2vw, 3.5rem); }
+  .landing-lede { grid-area: 3 / 1; }
+  .landing-cta { grid-area: 4 / 1; }
+  .hero-demo { grid-area: 1 / 2 / 6 / 3; align-self: center; justify-self: end; margin-block-start: 0; max-width: none; }
 }

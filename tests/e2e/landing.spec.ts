@@ -81,17 +81,104 @@ test('011 AC-1/5: signed-out visitors see the statement, three steps and both ac
   await screenshot(page, `${info.project.name}-es-CO`)
 })
 
-test('judge-polish: the example card tells the demo certificate\'s story, in en and es-CO', async ({ page }) => {
+test('judge-polish: the hero tells the demo certificate\'s story, in en and es-CO', async ({ page }) => {
   await signedOut(page)
   await page.goto('/')
-  const card = page.locator('.landing-receipt-sheet')
-  await expect(card).toContainText('COP 105,000')
-  await expect(card).toContainText('Paid by Demo household Luz · Bank transfer')
-  await expect(card).toContainText('Confirmed by Demo Worker and Demo household Luz')
+  const scene = page.locator('.hero-scene')
+  const caption = page.locator('.hero-caption[data-active="true"]')
+  await expect(scene).toContainText('COP 105,000')
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+  await expect(caption).toContainText('Confirmed by Demo Worker and Demo household Luz')
   await page.getByRole('button', { name: 'Español' }).click()
-  await expect(card).toContainText('$ 105.000')
-  await expect(card).toContainText('Pagó Demo household Luz · Transferencia bancaria')
-  await expect(card).toContainText('Confirmado por Demo Worker y Demo household Luz')
+  await expect(scene).toContainText('$ 105.000')
+  await expect(caption).toContainText('Confirmado por Demo Worker y Demo household Luz')
+  await expect(page.getByRole('group', { name: 'Elige un paso' }).getByRole('button')).toHaveText(['Registrar', 'Confirmar', 'Compartir'])
+})
+
+// The hero drawing: three steps that cycle every ~2 s, three buttons that pick one and stop the cycle.
+const heroStep = (page: Page) => page.locator('.hero-scene').getAttribute('data-step')
+const heroButtons = (page: Page) => page.getByRole('group', { name: 'Choose a step' }).getByRole('button')
+
+test('hero: it cycles through the three steps, and picking a step stops the cycle', async ({ page }) => {
+  await signedOut(page)
+  await page.goto('/')
+  const buttons = heroButtons(page)
+  await expect(buttons).toHaveText(['Record', 'Confirm', 'Share'])
+  await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'true')
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.hero-scene')).toHaveAttribute('data-step', '2', { timeout: 4000 })
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.hero-scene')).toHaveAttribute('data-step', '3', { timeout: 4000 })
+
+  await buttons.nth(0).click()
+  await expect(page.locator('.hero-scene')).toHaveAttribute('data-step', '1')
+  await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.hero-caption[data-active="true"]')).toContainText('You record the payment')
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(4600)
+  expect(await heroStep(page)).toBe('1')
+  await buttons.nth(2).click()
+  await expect(page.locator('.hero-caption[data-active="true"]')).toContainText('Both confirmations go into a certificate')
+  await expect(page.locator('[aria-live="polite"].sr-only')).toContainText('Both confirmations')
+})
+
+test('hero: the buttons work from the keyboard', async ({ page }) => {
+  await signedOut(page)
+  await page.goto('/')
+  const buttons = heroButtons(page)
+  await buttons.nth(0).click() // proves the page is hydrated and focuses the first button
+  await expect(buttons.nth(0)).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(buttons.nth(1)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(2600)
+  expect(await heroStep(page)).toBe('2')
+})
+
+test('hero: with reduced motion nothing cycles, and the buttons still pick a step', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signedOut(page)
+  await page.goto('/')
+  await page.waitForTimeout(4600)
+  expect(await heroStep(page)).toBe('1')
+  await heroButtons(page).nth(2).click()
+  expect(await heroStep(page)).toBe('3')
+})
+
+test('hero: nothing moves around it while the steps change, and it fits 360 to 1920 px', async ({ page }) => {
+  await signedOut(page)
+  for (const width of [360, 600, 900, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const figure = page.locator('.hero-demo')
+    await expect(figure).toBeVisible()
+    const heights: number[] = []
+    for (const index of [0, 1, 2]) {
+      await heroButtons(page).nth(index).click()
+      heights.push(Math.round((await figure.boundingBox())!.height))
+    }
+    expect(new Set(heights).size, `figure height at ${width}px: ${heights}`).toBe(1)
+    await noHorizontalScroll(page)
+    await page.waitForTimeout(1200) // axe must not read colors mid-fade
+    expect((await new AxeBuilder({ page }).include('.landing-hero').analyze()).violations).toEqual([])
+  }
+})
+
+test('hero: screenshots of the three steps', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one project takes them at both sizes')
+  await signedOut(page)
+  mkdirSync('test-results/hero', { recursive: true })
+  for (const [name, size] of [['390x844', { width: 390, height: 844 }], ['1440x900', { width: 1440, height: 900 }]] as const) {
+    await page.setViewportSize(size)
+    await page.goto('/')
+    for (const index of [0, 1, 2]) {
+      await heroButtons(page).nth(index).click()
+      await page.waitForTimeout(1500)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.screenshot({ path: `test-results/hero/${name}-step${index + 1}.png` })
+    }
+  }
 })
 
 test('011 AC-2: "See a sample certificate" opens the demo URL, or is absent when none is configured', async ({ page }) => {

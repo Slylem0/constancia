@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import type { Messages } from './core-controls'
+import { HeroIllustration } from './hero-illustration'
 import { money, paymentDate } from './payment-values'
 
 // Spec 011: the public landing for signed-out visitors on `/`. Everything above the sign-in section
@@ -42,30 +43,16 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
 
   return <main className="landing">
     <section className="landing-hero" aria-labelledby="landing-title">
-      <div className="landing-intro">
-        <h2 id="landing-title">{t['landing.title']}</h2>
-        <p className="landing-lede">{t['landing.lede']}</p>
+      <h2 id="landing-title">{t['landing.title']}</h2>
+      <p className="landing-lede">{t['landing.lede']}</p>
+      <div className="landing-cta">
         <div className="landing-actions">
           {demoUrl && <a className="action" href={demoUrl}>{t['landing.sample']}</a>}
           <a className="action secondary" href="#sign-in" onClick={engage}>{t['landing.signIn']}</a>
         </div>
         {demoUrl && <p className="landing-note">{t['landing.sampleNote']}</p>}
       </div>
-      <figure className="landing-receipt">
-        <div className="landing-receipt-sheet">
-          <p className="landing-receipt-head">
-            <span>{t['landing.example.label']}</span>
-            <span className="landing-receipt-number">{t['landing.example.number']}</span>
-          </p>
-          <p className="landing-receipt-amount">{amount}</p>
-          <p className="landing-receipt-line">{date}</p>
-          <p className="landing-receipt-line">{t['landing.example.paidBy']}</p>
-          <p className="receipt-status confirmed">
-            <span className="status-icon" aria-hidden="true" />{t['landing.example.status']}
-          </p>
-        </div>
-        <figcaption>{t['landing.example.caption']}</figcaption>
-      </figure>
+      <HeroIllustration t={t} amount={amount} date={date} />
     </section>
 
     <section className="landing-steps" aria-labelledby="landing-how">
