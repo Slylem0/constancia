@@ -10,6 +10,11 @@ date: 2026-12-20
 
 > Rev. 2 (2026-12-20): Added AC-7 for the sample illustrations.
 
+> Rev. 3 (2026-12-20): below the hero, the three-step "How it works" list becomes a scroll story
+> (AC-8 to AC-13). The three steps of AC-1 are now the hero drawing and story scenes 3, 4 and 6.
+> Numbered after Rev. 2 (AC-7, sample illustrations); where AC-7 names the three "How it works"
+> illustrations, the story's own visuals take their place and keep its amounts (AC-9).
+
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
 landlord or visitor who does not create an account sees nothing of the product: not what it
@@ -34,6 +39,7 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   sentence, a three-step explainer (record a payment → the payer confirms → share a verifiable
   certificate), the "See a sample certificate" button, and "Sign in / Create account" as a
   secondary action, in the UI language (en default, es-CO), with every string in the i18n files.
+  The three steps are told by the hero drawing and by scenes 3, 4 and 6 of the story (AC-8).
 - **AC-2** — Given the button, when it is tapped, then it opens the demo certificate URL configured
   at build time (`NEXT_PUBLIC_DEMO_CERTIFICATE_URL`); if the variable is empty, the button is not
   shown (no broken link). The demo certificate shows the spec 010 "Demo data" banner first.
@@ -51,6 +57,33 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - **AC-7** — The hero and all three “How it works” illustrations show October’s single
   confirmed payment of COP 100,000 in the selected locale. The hero certificate shows
   16 illustrative hexadecimal characters in four hyphen-separated groups.
+- **AC-8** (story: scenes) — Given a signed-out visitor, when they scroll below the hero, then an
+  ordered list named by the story heading holds seven scenes in this order: who (Marisol looks
+  after Doña Luz and is paid in cash), the problem (the landlord asks for proof of income, and
+  the DANE figure), she records, the payer confirms, months add up (a disputed payment is set
+  aside, not counted), she shares one link or printout that a landlord checks by QR code, and
+  the honest limit (not an official document). Each scene has a heading and one short sentence of
+  at most 14 words, plus one visual that builds on the previous one.
+- **AC-9** (story: copy and facts) — Every scene string exists in `en` and in `es-CO` (natural
+  Colombian Spanish, not literal), with no string in code. The story says it is a made-up
+  example. Amounts and dates match the sample certificate (October: one confirmed payment of
+  COP 100,000, formatted by `Intl` for the locale). The only statistic is the README's 54.5% of
+  employed people in informal work (July to September 2026), with a link to DANE.
+- **AC-10** (story: motion) — On a wide screen (880 px and up) the visual stays in view while the
+  scenes scroll past and changes with the scene in view; on a phone the visuals sit under their
+  scene and appear as they enter the viewport. Scroll position drives the change; scrolling is
+  never intercepted, snapped or slowed. Only `transform` and `opacity` animate.
+- **AC-11** (story: reduced motion) — Given `prefers-reduced-motion: reduce`, then all seven
+  scenes and their finished visuals are visible at once, in order, with no sticky stage and no
+  transitions.
+- **AC-12** (story: layout) — Given 360 to 1920 px, when the story reveals its visuals, then the
+  page does not shift (cumulative layout shift 0), has no horizontal scroll and passes axe.
+- **AC-13** (story: access) — Given a screen reader, a keyboard or no JavaScript, then the scenes
+  are in the server HTML as an ordered list with headings, in reading order; the drawings are
+  hidden from assistive technology and the month totals have a text equivalent.
+- **AC-14** (story: call to action) — Given the last scene, then it says "It is not an official
+  document. It is evidence two people agreed on." and offers "See a sample certificate" (only when
+  the demo URL is configured, as AC-2) and the sign-in link to `#sign-in`.
 
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check
@@ -59,6 +92,12 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   production by the orchestrator after Pablo's ok (it creates three `+constancia-demo` accounts and
   synthetic payments; it touches no real row).
 - Cost: none (static page, CDN).
+
+- Story (AC-8 to AC-14): `src/components/story-scroll.tsx` and `src/components/story/`. One
+  drawing, `StoryVisual`, shows the same desk at any scene number. On a wide screen one instance
+  is sticky and follows the scene in view; on a phone each scene holds its own instance, drawn one
+  scene behind until it enters the viewport. Parts show and move through CSS custom properties,
+  so only `opacity` and `transform` change. No new dependency.
 
 ## Demo
 Video opening shot: the landing, then "See a sample certificate" → the verifier. README "Try it"
