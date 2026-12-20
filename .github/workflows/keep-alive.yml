@@ -21,7 +21,7 @@ jobs:
           test -n "$AMPLIFY_BACKEND_URL"
           test -n "$AMPLIFY_BACKEND_PUBLISHABLE_KEY"
           curl --fail-with-body --silent --show-error \
-            -X POST "$AMPLIFY_BACKEND_URL/rest/v1/rpc/heartbeat" \
+            -X POST "$AMPLIFY_BACKEND_URL/rest/rpc/heartbeat" \
             -H "apikey: $AMPLIFY_BACKEND_PUBLISHABLE_KEY" \
             -H 'Content-Type: application/json' \
             --data '{}'
