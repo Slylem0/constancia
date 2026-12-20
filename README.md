@@ -4,8 +4,8 @@
 
 - **Problem:** 54.5% of employed people in Colombia were in informal work in July–September 2026 ([DANE](https://www.dane.gov.co/files/operaciones/GEIH/bol-GEIHEISS-jul-sep2026.pdf#page=4)). A caregiver paid in cash by several households has no pay slips to show a landlord.
 - **Solution:** the worker records a payment, the client (the person who paid) confirms or disputes it from their own account, and the worker issues an expiring certificate that anyone can open from a QR link without an account. It is supporting evidence. It does not prove income or identity.
-- **Amplify Gen 3:** Basic plan hosting, managed Postgres with row-level security, writes only through SQL functions (RPCs), a static `/v` verifier with the token in the URL fragment, managed email-code and Google sign-in, and Amazon Bedrock Nova Lite for two uses (reference-letter wording and screenshot reading).
-- **Cost:** Amplify USD 0 on Basic; Bedrock is the one metered line, estimated at ≈ USD 0.07 a month for 300 letters (an estimate, not a bill; screenshot reading is not yet measured).
+- **Amplify Gen 3:** Basic plan hosting, managed Postgres with row-level security, writes only through SQL functions (RPCs), a static `/v` verifier with the token in the URL fragment, passwordless sign-in ([options](src/components/account.tsx)), and Amazon Bedrock Nova Lite for two uses (reference-letter wording and screenshot reading).
+- **[Estimated monthly cost](#operating-cost)** is USD 0 for Amplify Basic within quotas, USD 0 for CloudWatch Logs within the shared allowance and about USD 0.07 for 300 Bedrock letters. Screenshot costs and actual spend are unmeasured.
 - **Links:** [live app](https://constancia.amplify.app) · [demo certificate (synthetic data, no sign-in)](https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ) · video `<VIDEO_URL>` · article `<ARTICLE_URL>`
 
 ## Why Amplify Gen 3
@@ -14,17 +14,19 @@ The app needed hosting, a Postgres database with its schema changes, sign-in and
 
 | What we needed | What Gen 3 gave us | On Vercel + Supabase (or a similar split stack) |
 |---|---|---|
-| App, database and schema shipped together | `aws amplifygen3 deploy` uploads the Next.js app and applies pending SQL migrations in one run. Production and `preview` each report 24 migrations applied and 0 pending ([evidence](docs/ops/evidence/2026-12-10-gen3.md)). | Two deploys: Vercel for the app and Supabase for the schema. Supabase can deploy migrations from GitHub on any plan ([branching docs](https://supabase.com/docs/guides/deployment/branching)). Keeping the two in step is the team's job. |
+| App, database and schema shipped together | `aws amplifygen3 deploy` uploads the Next.js app and applies pending SQL migrations in one run. On December 10, production and `preview` each reported 24 migrations applied and 0 pending ([evidence](docs/ops/evidence/2026-12-10-gen3.md)). | Two deploys: Vercel for the app and Supabase for the schema. Supabase can deploy migrations from GitHub on any plan ([branching docs](https://supabase.com/docs/guides/deployment/branching)). Keeping the two in step is the team's job. |
 | A test environment with its own database | `preview` ([URL](https://preview-mzdt--constancia.amplify.app)) is a separate environment with its own backend branch and the same 24 migrations. | A second Supabase project (Free allows 2 active projects) or Supabase Branching, which the [pricing FAQ](https://supabase.com/pricing) lists for Pro and above. |
 | Sign-in without writing an auth service | Managed email codes and magic links on both environments, plus Google on production, set in [`amplify.jsonc`](amplify.jsonc). | Supabase Auth is included in every project (50,000 monthly active users on Free). Comparable. |
 | Per-user data isolation | Postgres row-level security and grants in migrations, with writes through SQL functions. | The same Postgres feature, and [Supabase documents it well](https://supabase.com/docs/guides/database/postgres/row-level-security). No difference. |
-| A Bedrock call with no key to leak | The first-party integration `constancia_ai` pins `amazon.nova-lite-v1:0`. Amplify injects `BEDROCK_REGION` and `BEDROCK_MODEL_ID`, and the deployment's IAM role may invoke only that model. The repository and the environment variables hold no AWS key. | The app runs outside AWS, so it needs an AWS identity. Either long-lived access keys stored as environment variables, or an IAM OIDC provider and role that you create and scope yourself ([Vercel's guide](https://vercel.com/docs/oidc/aws), all plans). Or another vendor's API key. |
+| A Bedrock call with no key to leak | The [production integration `constancia_ai`](docs/ops/evidence/2026-12-10-gen3.md#environments-migrations-integration-and-budget) pins `amazon.nova-lite-v1:0`. Amplify injects `BEDROCK_REGION` and `BEDROCK_MODEL_ID`, and the deployment's IAM role may invoke only that model. The repository and the environment variables hold no AWS key. | The app runs outside AWS, so it needs an AWS identity. Either long-lived access keys stored as environment variables, or an IAM OIDC provider and role that you create and scope yourself ([Vercel's guide](https://vercel.com/docs/oidc/aws), all plans). Or another vendor's API key. |
 | Know the bill and the failure mode at the limit | Basic is USD 0. Overage is off by default, so the service stops at its allowance instead of charging. Pro is USD 20 a month for the account, and the price does not change with team size ([Amplify pricing](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html)). | Vercel Hobby is free and can be paused above its limits. Pro is USD 20 per developer seat a month ([Vercel](https://vercel.com/docs/plans/hobby)). Supabase Free pauses a project after 1 week of inactivity, and Pro starts at USD 25 a month ([Supabase](https://supabase.com/pricing)). One developer on both paid tiers is from USD 45 a month before usage. |
 | See what production is doing | Metrics land in our own CloudWatch under `AWS/AmplifyGen3`. We read 7 days with the AWS CLI: 658 site requests, 0 5xx, p99 time to first byte 1,113 ms. That covers about 1.5 days of real traffic ([evidence](docs/ops/evidence/2026-12-10-gen3.md)). | Vercel Hobby keeps 1 hour of runtime logs and Pro keeps 1 day. Supabase Pro keeps 7 days of logs. Log drains need Vercel Pro, and cost USD 60 per drain on Supabase Pro. |
 
 What Gen 3 cost us: a Basic backend pauses after inactivity, so we run a daily heartbeat. SQL migrations cannot modify the managed auth user table, so account deletion needs a second, server-side step ([ADR-003](docs/decisions/ADR-003-account-deletion.md)). The product is new, and we have no long-run reliability record for it.
 
-What we chose not to enable: team access control (it needs an identity provider through IAM Identity Center), gradual rollout (Pro plan, USD 20 a month) and log delivery to S3. Since December 16, 2026 the repository is connected: a push to `main` deploys production, other branches and pull requests deploy to `preview` (fork PRs are off), and access and firewall logs go to CloudWatch with 7-day retention. See [ADR-004](docs/decisions/ADR-004-gen3-platform-features.md).
+**Deployment (as of 2026-12-20).** Each push to `main` on GitHub triggers a production deployment on Amplify. Pushes to all other branches and pull requests from the same repository deploy to `preview`. Builds for pull requests from forks are disabled to protect the environment role. Both environments send 100% of access and firewall logs to CloudWatch with seven-day retention ([ADR-004, December 16 update](docs/decisions/ADR-004-gen3-platform-features.md#update-2026-12-16)).
+
+We left team access control (requires IAM Identity Center), gradual rollout (Pro, USD 20 a month) and S3 log delivery off ([ADR-004](docs/decisions/ADR-004-gen3-platform-features.md)).
 
 ## Problem
 
@@ -47,13 +49,14 @@ The demo certificate was seeded with the [demo runbook](docs/ops/demo.md), is la
 
 ## How it uses AWS Amplify Gen 3
 
-- Amplify Basic hosts the Next.js app and a managed PostgreSQL backend. SQL migrations define the tables, row-level security (RLS), grants, functions and hash-chain checks. Amplify's managed auth provides email one-time codes and Google sign-in in production.
+- Amplify Basic hosts the Next.js app and a managed PostgreSQL backend. SQL migrations define the tables, row-level security (RLS), grants, functions and hash-chain checks. [Architecture](docs/architecture.md)
+- The production sign-in screen defaults to a [six-digit email code](src/components/split-field.tsx). Users can also request an email link or choose Google in a supported browser. The [sign-in form](src/components/account.tsx) offers no password option.
 - The Amplify Data API exposes narrowly granted reads under RLS. Application data writes go through PostgreSQL RPCs, not direct table writes. The public verifier calls only the anonymous certificate RPC.
 - The verifier is a static `/v` page served by the CDN. The token sits in the URL fragment, so the page request does not carry it. Next.js server routes handle letter generation, screenshot reading and the two-step account deletion.
 - Both Bedrock uses go through Amplify Gen 3's first-party Bedrock integration, pinned to one Nova Lite model ARN with a scoped invocation policy. Each has a per-user daily limit, they share a global cap of 100 calls a day, and a switch (`AI_ENABLED`) turns both off.
   - **Reference letter.** The model writes the wording and code inserts every number. Prompt v3 passed the live eval against Nova Lite with 96/96 letters clean on the first try and 0 unsafe responses accepted. A deterministic template letter covers quota, errors and timeouts.
   - **Screenshot reading (spec 007).** The model reads the amount, date, currency and method from a Nequi, Daviplata or Bancolombia screenshot and the form is pre-filled for the worker to review. Nothing is saved until she submits, and the image is not stored. Prompt v2 scored 10/10 on amount, date, currency and method in a live run over our 10 synthetic screenshots. Prompt v1 had scored 0/10 (the model wrapped its JSON in Markdown fences), then 3/10 on amounts (its own conversion to cents was off by 10x or 100x), before prompt v2 and the code-side conversion (commit `1bf33ae`).
-- HTML routes use `Cache-Control: no-cache`. Hashed Next.js assets keep immutable caching.
+- [HTML routes](next.config.ts) use `Cache-Control: no-cache`. Hashed Next.js assets keep immutable caching.
 - A scheduled GitHub Actions workflow ([`keep-alive.yml`](.github/workflows/keep-alive.yml)) calls the Data API `heartbeat` function daily to avoid the Basic backend's inactivity pause, then finishes pending auth deletions. It is **not** a Lambda/EventBridge deployment, and a real pause and resume has not been exercised.
 
 Architecture and trade-offs: [architecture](docs/architecture.md), [ADR-001](docs/decisions/ADR-001-plataforma-amplify.md), [ADR-002](docs/decisions/ADR-002-arquitectura-constancia.md), [ADR-003](docs/decisions/ADR-003-account-deletion.md).
@@ -69,7 +72,9 @@ Estimate for approximately 300 reference letters per month and demo-scale traffi
 | Amazon Bedrock Nova Lite, use 2: screenshot reading | Not estimated | Output is capped at 128 tokens. Input is the image, and its token count has not been measured. Each call logs its token counts. The calls count against the same 100-per-day cap and a 10-per-user daily limit, so the USD 0.75 letter ceiling does not cover them. |
 | GitHub Actions (CI and daily heartbeat) | USD 0 | One short run a day plus CI, inside the free Actions allowance. Not measured. |
 
-Bedrock is the only metered line. An AWS Budget sends alerts at USD 1 and USD 5 of actual monthly spend. The call cap is an application limit, not an AWS billing hard stop. See [AWS Amplify pricing](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md) and [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) for service terms.
+We estimate USD 0 a month for CloudWatch Logs if total account usage stays within the shared 5 GB free allowance. Ingestion, archive storage and Logs Insights can incur separate charges above that allowance ([ADR-004](docs/decisions/ADR-004-gen3-platform-features.md)).
+
+An [AWS Budget](docs/ops/evidence/2026-12-10-gen3.md#environments-migrations-integration-and-budget) sends alerts at USD 1 and USD 5 of actual monthly spend. The call cap is an application limit, not an AWS billing hard stop. See [AWS Amplify pricing](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.md) and [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) for service terms.
 
 ## How Constancia differs
 
@@ -83,6 +88,8 @@ Two-party payment confirmation is not new, and neither is a hash-chained ledger.
 | Cash payments | Yes, by two-party confirmation | No. It needs a bank email | Not established | Not established |
 | What it does not claim | Not proof of income, identity, bank settlement or landlord acceptance | That a bank-originated credit existed. Other limits are not established | Not established | Not established. Its published claims are not an independent audit |
 
+**[Hypothetical correction](docs/specs/003-confirmation-and-correction.md) (synthetic data).** Both accounts confirm COP 100,000. The client later disputes the amount by phone. The worker corrects it to COP 110,000, and the client confirms the new version. The original approvals cover only COP 100,000. Checking a signed bank email can establish a credit but cannot show that both parties agreed to the correction.
+
 ## Trust and privacy
 
 Payment versions are hash-chained per worker–client link. Confirmations bind to a version's hash. The printed certificate digest lets a recipient compare a previously received copy with what the service now returns. A privileged database operator could rewrite and recompute a chain, and two people could collude. Neither the chain nor the certificate proves bank settlement. The verifier shows frozen aggregates and states those limits. The sharing token sits in `/v#t=<token>` (a URL fragment). The browser sends it only to the certificate RPC and not in the initial page request. Anyone with the link can view an active certificate until it expires or is revoked.
@@ -91,7 +98,9 @@ Users can download their data, see their data rights and request deletion. Delet
 
 ## Status
 
-As of December 10, 2026, production (<https://constancia.amplify.app>) runs specs 001–011: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010) and the public landing (011).
+On December 20, 2026, phone and desktop checks opened the public demo without signing in. It showed five confirmed payments and excluded one dispute. The checks did not test login or identify the deployed revision. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
+
+The [feature specifications](docs/specs/) cover 001–011: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010) and the public landing (011).
 
 What was measured:
 
