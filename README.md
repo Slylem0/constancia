@@ -98,6 +98,7 @@ Users can download their data, see their data rights and request deletion. Delet
 
 ## Status
 
+[Availability evidence for December 20, 2026](docs/ops/evidence/availability.md) records a successful live certificate check and 11 failed keep-alive runs.
 On December 20, 2026, phone and desktop checks opened the public demo without signing in. It showed five confirmed payments and excluded one dispute. The checks did not test login or identify the deployed revision. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
 
 The [feature specifications](docs/specs/) cover 001–011: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010) and the public landing (011).
