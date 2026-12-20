@@ -151,7 +151,7 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO')
   await shot(page, 'landing')
-  await page.getByRole('link', { name: 'Inicia sesión o crea tu cuenta' }).click()
+  await page.getByRole('link', { name: 'Inicia sesión o crea tu cuenta' }).first().click()
   await page.getByLabel('Correo electrónico').fill(marisol.email)
   await shot(page, 'sign-in-email')
   await page.getByRole('button', { name: 'Enviar código', exact: true }).click()

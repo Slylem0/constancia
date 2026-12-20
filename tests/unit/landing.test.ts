@@ -26,15 +26,16 @@ test('011 AC-1: both catalogs carry the same landing keys, all translated', () =
   }
 })
 
-test('011 AC-1: the landing shows the statement, three steps and both actions in each language', () => {
+test('011 AC-1: the landing shows the statement, the three steps and both actions in each language', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const html = render(locale, demo)
-    for (const key of ['landing.title', 'landing.lede', 'landing.step1.title', 'landing.step2.title',
-      'landing.step3.title', 'landing.sample', 'landing.signIn'] as const) {
+    // The three steps: the hero drawing (record, confirm, share) and story scenes 3, 4 and 6 (AC-8).
+    for (const key of ['landing.title', 'landing.lede', 'landing.hero.step1', 'landing.hero.step2', 'landing.hero.step3',
+      'landing.story.s3.title', 'landing.story.s4.title', 'landing.story.s6.title', 'landing.sample', 'landing.signIn'] as const) {
       expect(text(html), key).toContain(t[key])
     }
-    expect(html.match(/<li class="landing-step/g)).toHaveLength(3)
+    expect(html.match(/<li class="story-scene"/g)).toHaveLength(7)
     expect(html).toContain('href="#sign-in"')
   }
 })
@@ -74,6 +75,9 @@ test('judge-polish: the landing example uses the demo certificate\'s synthetic n
     expect(catalogs[locale]['landing.example.paidBy']).toContain('Demo household Luz')
     expect(catalogs[locale]['landing.example.status']).toContain('Demo Worker')
     expect(catalogs[locale]['landing.example.status']).toContain('Demo household Luz')
-    expect(rendered).not.toMatch(/Marisol|Doña Luz/)
+    // The hero uses the demo certificate's names; the story below it is a labelled made-up example.
+    const hero = rendered.slice(0, rendered.indexOf(catalogs[locale]['landing.story.title']))
+    expect(hero).not.toMatch(/Marisol|Doña Luz|doña Luz/)
+    expect(rendered).toContain(catalogs[locale]['landing.story.note'])
   }
 })
