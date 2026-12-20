@@ -1,7 +1,7 @@
 # Constancia demo video: production script
 
 - Runtime: **2:40** (limit 3:00). Format: 16:9, 1920×1080 export, 30 fps. Language: English.
-- Voiceover: **354 words** (limit 380).
+- Voiceover: **348 words** (limit 380).
 - Status: script for review by Pablo. Nothing has been recorded or published.
 - Companion file: `shot-list.md` (what to capture, in which order, with which account).
 - Sources: `README.md`, `docs/ops/demo.md`, `docs/product/prd.md` §8, `docs/legal/risks.md` §2,
@@ -45,10 +45,11 @@ language stays English for the whole video.
 | S04 | 0:28–0:39 | 11 s | The worker records a payment; it is "declared" |
 | S05 | 0:39–0:53 | 14 s | The person who paid confirms from their own account |
 | S06 | 0:53–1:03 | 10 s | A wrong amount becomes a new version; the old one stays visible |
-| S07 | 1:03–1:17 | 14 s | The worker issues an expiring certificate |
-| S08 | 1:17–1:35 | 18 s | Anyone verifies it at `/v` with no account |
-| S09 | 1:35–1:50 | 15 s | The AI reference letter: the model writes words, code inserts every number |
-| S10 | 1:50–2:25 | 35 s | How it is built on Amplify Gen 3 |
+| S06D | 1:03–1:18 | 15 s | A dispute excludes the payment from totals |
+| S07 | 1:18–1:32 | 14 s | The worker issues an expiring certificate |
+| S08 | 1:32–1:50 | 18 s | Anyone verifies it at `/v` with no account |
+| S09 | 1:50–2:05 | 15 s | The AI reference letter: the model writes words, code inserts every number |
+| S10 | 2:05–2:25 | 20 s | How it is built on Amplify Gen 3 |
 | S11 | 2:25–2:40 | 15 s | Honest limit, public URL |
 
 ---
@@ -125,7 +126,13 @@ language stays English for the whole video.
 - **CAP:** "A correction is a new version. Both people confirm it again." Corner caption: "Demo
   accounts · demo data".
 
-## S07 · 1:03–1:17 · Issue a certificate
+## S06D · 1:03–1:18 · Dispute (2026-12-20 edit)
+
+- **Screen:** Alba reports a separate COP 80,000 payment. Cut to the resulting certificate breakdown.
+- **VO:** The person who paid can also disagree. Here they report a payment of eighty thousand pesos they don’t recognise. The certificate lists the dispute and leaves that amount out of the monthly totals.
+- **CAP:** "A different payment: COP 80,000." Then "Disputed. Excluded from confirmed totals."
+
+## S07 · 1:18–1:32 · Issue a certificate
 
 - **Screen:** Live app, route `/`, signed in as **Demo Worker**, viewport 1280×720. Tab
   "My certificates", click "Issue a certificate". Set From `Oct 10, 2026`, To today; tick both
@@ -138,7 +145,7 @@ language stays English for the whole video.
 - **CAP:** "She chooses what to share, and for how long." Then: "Monthly totals. Expires in 30 days.
   Revocable." Corner caption: "Demo accounts · demo data".
 
-## S08 · 1:17–1:35 · Anyone can verify it
+## S08 · 1:32–1:50 · Anyone can verify it
 
 - **Screen:** Live app, route `/v#t=<token of the certificate issued in S07>`, signed out (private
   window), viewport 390×844. The page loads: "Demo data: not a real person's payments", then
@@ -146,7 +153,7 @@ language stays English for the whole video.
   (Confirmed totals), "Witnesses (2)", then "What this means" and "What it doesn't mean". Do not
   cut the line "New account: created less than 30 days before its first confirmation" from the
   scroll; it is part of the product's honesty and it appears because the demo witnesses are new.
-  At 1:30, type the code printed on the paper copy into "Code on the paper"; "Matches the paper"
+  At 1:45, type the code printed on the paper copy into "Code on the paper"; "Matches the paper"
   appears.
 - **VO:** The landlord opens the link or scans the QR code. No account, no app. The browser recomputes the
   certificate's fingerprint and checks it against the record. The page also states its limits: it
@@ -155,7 +162,7 @@ language stays English for the whole video.
   "What it doesn't mean" box: "Supporting evidence. It says what it cannot prove." Bottom-right,
   small: "constancia.amplify.app/v".
 
-## S09 · 1:35–1:50 · The reference letter
+## S09 · 1:50–2:05 · The reference letter
 
 - **Screen:** Live app, route `/`, signed in as **Demo Worker**, viewport 1280×720, tab "My
   certificates", on the certificate issued in S07. Click "Write a letter". Letter language
@@ -170,33 +177,28 @@ language stays English for the whole video.
 - **CAP:** "The model writes the words. Code inserts every number." Then: "She approves it before
   sharing." Corner caption: "Demo accounts · demo data".
 
-## S10 · 1:50–2:25 · How it is built on Amplify Gen 3
+## S10 · 2:05–2:25 (2026-12-20 edit) · How it is built on Amplify Gen 3
 
-### S10a · 1:50–2:03
+### S10a · 2:05–2:14
 
 - **Screen:** Diagram G4, layer 1 builds on screen from left to right, one box per VO phrase:
   `Browser` → `Next.js on Amplify Gen 3 Basic` → `Data API (narrow grants)` → `Managed Postgres`
   with three labels inside the Postgres box: "Row-level security", "Writes only through database
   functions", "Hash-chained payment versions". Separate box under the browser: "Static /v page on
   the CDN → one anonymous certificate function".
-- **VO:** It runs on Amplify Gen 3. Managed Postgres holds the data behind row-level security, and
-  every write goes through a database function. The verifier is a static page on the CDN.
+- **VO:** Amplify Gen 3 hosts Constancia. Postgres enforces row-level security. Writes go through database functions. The public verifier runs from the CDN.
 - **CAP:** "Amplify Gen 3 Basic: hosting, managed Postgres, auth, Data API." Then: "Verifier: static
   page, no sign-in."
 
-### S10b · 2:03–2:25
+### S10b · 2:14–2:25
 
 - **Screen:** Diagram G4, layer 2 adds on the right: `Next.js server route` → `Amazon Bedrock · Nova
   Lite (pinned to one model ARN)`, with the labels "Scoped invocation policy", "Daily quota",
-  "Budget alerts: USD 1 and USD 5", "Standard text if anything fails". At 2:11, the diagram
-  slides left and still G5 (eval card) takes the frame, two rows, from the result files in
+  "Budget alerts: USD 1 and USD 5", "Standard text if anything fails". At 2:18, cut to G5 with two rows from
   `tests/evals/letter/results/`:
   - "Prompt v2, live: 2 of 96 letters passed on the first try. AI kept off."
   - "Prompt v3, live: 96 of 96 passed on the first try. 0 unsafe letters accepted."
-- **VO:** The letter uses Amazon Bedrock through Amplify's integration, pinned to one model, with
-  budget alerts at one and five dollars. Our first live eval passed 2 of 96 letters, so we kept AI
-  off, rewrote the prompt and closed a validator gap. The rerun passed 96 of 96, with no unsafe
-  letter accepted.
+- **VO:** Bedrock uses one model. Only two of ninety-six letters passed initially. After a prompt and validator fix, all passed. No unsafe letters got through.
 - **CAP (diagram):** "Bedrock: one pinned model, budget alerts at USD 1 and USD 5." **CAP (G5):**
   "Live eval: 2/96 → 96/96, 0 unsafe accepted." Small line: "Estimated cost: under USD 1 a month
   (estimate, not a measured bill)."
@@ -230,19 +232,21 @@ S05: The person who paid opens the link and signs in with their own email. They 
 
 S06: If the amount is wrong, a correction becomes a new version. The old one stays visible but stops counting, and both people confirm again.
 
+S06D: The person who paid can also disagree. Here they report a payment of eighty thousand pesos they don’t recognise. The certificate lists the dispute and leaves that amount out of the monthly totals.
+
 S07: When a landlord asks, she picks a period and which witnesses to include, and issues a certificate that expires in thirty days. It shows monthly totals, and she can revoke it.
 
 S08: The landlord opens the link or scans the QR code. No account, no app. The browser recomputes the certificate's fingerprint and checks it against the record. The page also states its limits: it does not verify identity or where the money came from.
 
 S09: Landlords may also want a letter. The model writes the words; code inserts every number from the certificate. She reads and approves the draft before sharing it, and a standard text covers any failure.
 
-S10: It runs on Amplify Gen 3. Managed Postgres holds the data behind row-level security, and every write goes through a database function. The verifier is a static page on the CDN. The letter uses Amazon Bedrock through Amplify's integration, pinned to one model, with budget alerts at one and five dollars. Our first live eval passed 2 of 96 letters, so we kept AI off, rewrote the prompt and closed a validator gap. The rerun passed 96 of 96, with no unsafe letter accepted.
+S10: Amplify Gen 3 hosts Constancia. Postgres enforces row-level security. Writes go through database functions. The public verifier runs from the CDN. Bedrock uses one model. Only two of ninety-six letters passed initially. After a prompt and validator fix, all passed. No unsafe letters got through.
 
 S11: We have not tested whether landlords accept it. That needs a real pilot. Try the sample certificate at constancia.amplify.app.
 
 ## Voiceover word count
 
-Total: **354 words** (limit 380), spoken over 160 s of video: about 133 words per minute across the whole video, with the busiest scene at about 2.5 words per second. Counted with whitespace splitting on the clean read above; figures such as "54.5" and "96" count as one word each.
+Total: **348 words** (limit 380), spoken over 160 s of video: about 130 words per minute across the whole video, with the busiest scene at about 2.5 words per second. Counted with whitespace splitting on the clean read above; figures such as "54.5" and "96" count as one word each.
 
 | Scene | Words | Seconds on screen | Words per second |
 |---|---:|---:|---:|
@@ -252,12 +256,13 @@ Total: **354 words** (limit 380), spoken over 160 s of video: about 133 words pe
 | S04 | 21 | 11 | 1.9 |
 | S05 | 31 | 14 | 2.2 |
 | S06 | 24 | 10 | 2.4 |
+| S06D | 33 | 15 | 2.2 |
 | S07 | 31 | 14 | 2.2 |
 | S08 | 43 | 18 | 2.4 |
 | S09 | 34 | 15 | 2.3 |
-| S10 | 84 | 35 | 2.4 |
+| S10 | 45 | 20 | 2.2 |
 | S11 | 19 | 15 | 1.3 |
-| **Total** | **354** | **160** | **2.2** |
+| **Total** | **348** | **160** | **2.2** |
 
 
 ## Claims check (each claim and where it comes from)

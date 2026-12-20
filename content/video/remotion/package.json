@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "record": "node ../record/run.mjs",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.550",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.550"
+  }
+}

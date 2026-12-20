@@ -114,7 +114,14 @@ goes last. Edit order follows the script.
 - Creates no new data. If the payment is not found, search by amount: the corrected payment is the
   only one for Alba with COP 110,000.
 
-### R06 · Issue a certificate · scene S07 · 1:03–1:17
+### R05D · S06D · 1:03–1:18 (2026-12-20)
+
+On Alba’s phone, open a separate COP 80,000 payment, tap “I don't recognise this payment”
+and “Report this payment”. Hold on Disputed. At 1:11 cut to the public monthly totals
+and the exclusion notice. S07–S09 move forward 15 seconds. S10 runs 2:05–2:25,
+with G4 hosting for nine seconds, Bedrock for four and G5 for seven.
+
+### R06 · Issue a certificate · scene S07 · 1:18–1:32
 
 - Route: `/`. Account: `Demo Worker`. Viewport: 1280×720.
 - Actions:
@@ -130,7 +137,7 @@ goes last. Edit order follows the script.
 - Capture length: 40 s.
 - If you lose the link, issue another certificate (limit 5 a day) and repeat.
 
-### R07 · Verify with no account · scene S08 · 1:17–1:35
+### R07 · Verify with no account · scene S08 · 1:32–1:50
 
 - Route: `/v#t=<token from R06>`. Account: none. Open in a private window. Viewport: 390×844.
 - Actions:
@@ -145,7 +152,7 @@ goes last. Edit order follows the script.
 - Capture length: 50 s.
 - Also capture the same route at 1280×720 (R07b, 20 s) as a spare for the desktop layout.
 
-### R08 · Reference letter · scene S09 · 1:35–1:50
+### R08 · Reference letter · scene S09 · 1:50–2:05
 
 - Route: `/`. Account: `Demo Worker`. Viewport: 1280×720.
 - Requires the certificate from R06. This is the only clip that calls the model; rehearse it only

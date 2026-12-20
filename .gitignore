@@ -16,3 +16,6 @@ amplify.local.json
 
 /amplify.local.json
 .claude/worktrees/
+
+/content/video/raw/
+/content/video/out/
