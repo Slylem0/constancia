@@ -866,6 +866,156 @@ li[data-done] > .tick::after {
   font-size: var(--text-s);
 }
 
+/* Scroll story (spec 011 AC-8 to AC-14), src/components/story-scroll.tsx. Three layouts:
+   phone: each scene is text, then its own drawing, which builds as it enters the viewport;
+   wide screen: the text scrolls on the left and one drawing stays in view on the right;
+   reduced motion or a short window: every scene is a row with its finished drawing, nothing moves.
+   Motion thesis: scroll position is the only trigger. The one authored moment is the carbon copy
+   sliding out from behind the slip when the payer confirms (scene 4, the product's own "click");
+   everything else only arrives, rising a few pixels while it fades in. Only opacity and transform
+   animate, so nothing shifts: every drawing has a fixed aspect ratio. */
+.landing-story {
+  padding-block: var(--space-7);
+  border-top: 1px solid var(--rule);
+}
+
+.landing-story h2 {
+  margin: 0;
+  font: 600 clamp(var(--text-xl), 5vw, var(--text-2xl)) / 1.15 var(--font-display);
+}
+
+.story-note {
+  margin: var(--space-2) 0 var(--space-7);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.story-steps {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-scene { display: grid; gap: var(--space-5); align-content: start; }
+.story-text h3 { margin: 0; max-width: 26rem; font: 600 clamp(var(--text-l), 4.8vw, var(--text-xl)) / 1.2 var(--font-display); }
+.story-text p:not(.sr-only) { margin: var(--space-2) 0 0; max-width: 28rem; color: var(--ink-2); font-size: var(--text-m); line-height: 1.45; }
+.story-text .story-fact { margin-block-start: var(--space-4); padding-block-start: var(--space-3); border-top: 1px solid var(--rule); font-size: var(--text-s); }
+.story-fact a { color: var(--carbon); text-underline-offset: 3px; }
+.story-actions { margin-block-start: var(--space-5); }
+.story-figure { width: 100%; max-width: 28rem; }
+.story-stage { display: none; }
+
+@media (min-width: 880px) {
+  .story-scene { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: var(--space-7); }
+  .story-steps { gap: var(--space-7); }
+}
+
+/* The wide, moving layout. Each scene's text sits in the middle of its row and the drawing is
+   centered in a full-height sticky column, so the text that is active and the drawing share one
+   horizontal axis. Padding above the first and below the last scene lets both pin and release at
+   that axis. */
+@media (min-width: 880px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .story-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--space-7); align-items: start; }
+  .story-steps { grid-area: 1 / 1; gap: 0; padding-block: 20svh; }
+  .story-scene { display: flex; align-items: center; min-height: 60svh; }
+  .story-figure { display: none; }
+  .story-stage {
+    display: flex;
+    align-items: center;
+    grid-area: 1 / 2;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    width: 100%;
+  }
+  .story-stage .sv { max-width: 30rem; margin-inline-start: auto; }
+}
+
+/* The drawing (src/components/story/story-visual.tsx). `--s` is the scene; each part states the
+   scenes it shows in (`--from` to `--to`) and CSS turns that into opacity and a small move. It
+   enters slower than it leaves, and may wait (`--d` to enter, `--dx` to leave). */
+.sv { --sv-ease: cubic-bezier(0.16, 1, 0.3, 1); position: relative; width: 100%; aspect-ratio: 360 / 320; }
+.sv-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+.sv-p {
+  --d: 0ms; --dx: 0ms; --rise: 10px; --tx: 0px; --ty: 0px;
+  --in: clamp(0, var(--s) - var(--from) + 1, 1);
+  --out: clamp(0, var(--to) - var(--s) + 1, 1);
+  --vis: calc(var(--in) * var(--out));
+  opacity: var(--vis);
+  transform: translate(var(--tx), calc((1 - var(--in)) * var(--rise) + var(--ty)));
+  transition-property: opacity, transform;
+  transition-duration: calc(var(--vis) * 420ms + (1 - var(--vis)) * 200ms);
+  transition-delay: calc(var(--vis) * var(--d) + (1 - var(--vis)) * var(--dx));
+  transition-timing-function: var(--sv-ease);
+}
+
+/* Scene 1 to 2: the cash leaves the week. */
+.sv-cash { --tx: calc(clamp(0, var(--s) - 1, 1) * 34px); --ty: calc(clamp(0, var(--s) - 1, 1) * -22px); }
+/* Scene 4 and 6: the carbon copy slides out from behind its sheet, the product's one click. */
+.sv-copy-4 { --tx: calc(clamp(0, var(--s) - 3, 1) * 8px); --ty: calc(clamp(0, var(--s) - 3, 1) * 8px); }
+.sv-copy-6 { --tx: calc(clamp(0, var(--s) - 5, 1) * 8px); --ty: calc(clamp(0, var(--s) - 5, 1) * 8px); }
+.sv-copy { transition-duration: calc(var(--vis) * 240ms + (1 - var(--vis)) * 160ms); }
+/* Scene 5 to 6: the slips travel toward the certificate while it rises. */
+.sv-stack { --tx: calc(clamp(0, var(--s) - 5, 1) * 34px); --ty: calc(clamp(0, var(--s) - 5, 1) * var(--ky, 0px)); transition-duration: calc(var(--vis) * 420ms + (1 - var(--vis)) * 380ms); }
+/* Scene 5: the disputed slip is set aside, to the right of the stack. */
+.sv-aside { --tx: calc((1 - clamp(0, var(--s) - 4, 1)) * -30px); }
+/* Scene 5: the month bar fills from the left. */
+.sv-fill { transform-box: fill-box; transform-origin: left center; transform: scaleX(var(--in)); transition-duration: calc(var(--vis) * 700ms + (1 - var(--vis)) * 200ms); fill: var(--confirmed); }
+
+.sv-stamp { position: absolute; margin: 0; width: max-content; max-width: calc(100% - var(--space-4)); }
+
+.sv-t { font: 400 15px/1 var(--font-text); fill: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.sv-bold { font-weight: 700; }
+.sv-muted { fill: var(--ink-2); }
+.sv-ink { fill: var(--ink); }
+.sv-d { font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums proportional-nums; }
+.sv-title { font-size: 16px; }
+.sv-amount { font-size: 30px; }
+.sv-amount-s { font-size: 22px; }
+.sv-brand { font-size: 17px; letter-spacing: -0.01em; }
+.sv-name { font-size: 30px; }
+.sv-total { font-size: 18px; }
+.sv-footer { font-size: 14px; }
+
+.sv-day { fill: var(--sheet); stroke: var(--rule-strong); stroke-width: 1.5; }
+.sv-marked { fill: var(--carbon-tint); stroke: var(--carbon); stroke-width: 2; }
+.sv-note { fill: var(--sheet); stroke: var(--ink-2); stroke-width: 1.5; }
+.sv-note-mark { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.sv-sheet { fill: var(--sheet); stroke: var(--rule-strong); stroke-width: 1; }
+.sv-carbon { fill: var(--carbon-copy); }
+.sv-field { fill: var(--paper); }
+.sv-missing { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 7 5; }
+.sv-pencil { fill: var(--ink-2); font-size: 16px; font-style: italic; }
+.sv-rule { stroke: var(--rule); stroke-width: 1; }
+.sv-rule-strong { stroke: var(--rule-strong); stroke-width: 1; }
+.sv-perforation { stroke: var(--rule-strong); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.sv-declared-edge { fill: none; stroke: var(--declared); stroke-width: 2; stroke-dasharray: 7 5; }
+.sv-phone { fill: var(--sheet); stroke: var(--ink); stroke-width: 2.5; }
+.sv-screen { fill: var(--paper); stroke: var(--rule); }
+.sv-speaker, .sv-phone-line { stroke: var(--rule-strong); stroke-width: 3; stroke-linecap: round; }
+.sv-phone-slip { fill: var(--sheet); stroke: var(--declared); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.sv-button { fill: var(--carbon); }
+.sv-button-done { fill: var(--confirmed); }
+.sv-check, .sv-seal-check { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sv-check { stroke: var(--sheet); stroke-width: 4; }
+.sv-icon-sheet { fill: var(--sheet); stroke: var(--confirmed); stroke-width: 1.5; }
+.sv-icon-copy { fill: var(--confirmed); }
+.sv-disputed { fill: var(--sheet); stroke: var(--disputed); stroke-width: 2; }
+.sv-disputed-text { fill: var(--disputed); }
+.sv-track { fill: var(--rule); }
+.sv-qr { fill: var(--ink); shape-rendering: crispEdges; }
+.sv-scan path { fill: none; stroke: var(--carbon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sv-seal { fill: var(--confirmed-bg); stroke: var(--confirmed); stroke-width: 1; }
+.sv-seal-check { stroke: var(--confirmed); stroke-width: 2.5; }
+.sv-seal-text { fill: var(--confirmed); font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-p { transition: none; }
+}
+
 .landing .landing-sign-in {
   width: 100%;
   max-width: 40rem;

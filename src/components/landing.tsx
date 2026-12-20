@@ -5,6 +5,7 @@ import type { Locale } from '../i18n/catalogs'
 import type { Messages } from './core-controls'
 import { HeroIllustration } from './hero-illustration'
 import { money, paymentDate } from './payment-values'
+import { StoryScroll } from './story-scroll'
 
 // Spec 011: the public landing for signed-out visitors on `/`. Everything above the sign-in section
 // is static (no backend data), so it renders even when the backend is paused. The example receipt
@@ -54,46 +55,7 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
       <HeroIllustration t={t} amount={amount} date={date} />
     </section>
 
-    <section className="landing-steps" aria-labelledby="landing-how">
-      <h2 id="landing-how">{t['landing.howTitle']}</h2>
-      <ol aria-labelledby="landing-how">
-        <li className="landing-step">
-          <div className="landing-step-scene" aria-hidden="true">
-            <div className="landing-sheet declared">
-              <span className="landing-sheet-amount">{amount}</span>
-              <span className="landing-sheet-line">{date}</span>
-            </div>
-          </div>
-          <h3>{t['landing.step1.title']}</h3>
-          <p>{t['landing.step1.body']}</p>
-          <p className="receipt-status declared"><span className="status-icon" aria-hidden="true" />{t['landing.step1.state']}</p>
-        </li>
-        <li className="landing-step">
-          <div className="landing-step-scene" aria-hidden="true">
-            <div className="landing-sheet confirmed">
-              <span className="landing-sheet-amount">{amount}</span>
-              <span className="landing-sheet-line">{date}</span>
-            </div>
-          </div>
-          <h3>{t['landing.step2.title']}</h3>
-          <p>{t['landing.step2.body']}</p>
-          <p className="receipt-status confirmed"><span className="status-icon" aria-hidden="true" />{t['landing.step2.state']}</p>
-        </li>
-        <li className="landing-step">
-          <div className="landing-step-scene" aria-hidden="true">
-            <div className="landing-sheet document">
-              <span className="landing-sheet-brand">{t.brand}</span>
-              <span className="landing-sheet-amount">{amount}</span>
-              <span className="landing-sheet-seal confirmed"><span className="status-icon" /></span>
-            </div>
-          </div>
-          <h3>{t['landing.step3.title']}</h3>
-          <p>{t['landing.step3.body']}</p>
-          <p className="receipt-status confirmed"><span className="status-icon" aria-hidden="true" />{t['landing.step3.state']}</p>
-        </li>
-      </ol>
-      <p className="landing-limits">{t['landing.limits']}</p>
-    </section>
+    <StoryScroll t={t} locale={locale} demoUrl={demoUrl} onSignIn={engage} />
 
     <section id="sign-in" ref={section} className="sheet core landing-sign-in"
       onPointerDown={engage} onKeyDown={engage}>
