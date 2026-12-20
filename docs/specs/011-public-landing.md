@@ -59,10 +59,11 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   16 illustrative hexadecimal characters in four hyphen-separated groups.
 - **AC-8** (story: scenes) — Given a signed-out visitor, when they scroll below the hero, then an
   ordered list named by the story heading holds seven scenes in this order: who (Marisol looks
-  after Doña Luz and is paid in cash), the problem (the landlord asks for proof of income, and
-  the DANE figure), she records, the payer confirms, months add up (a disputed payment is set
+  after Doña Luz and is paid in cash), the problem (the landlord asks for a payslip, and the
+  DANE figure; the cash leaves the week and the empty payslip field gets a dashed "missing"
+  outline and a quiet "Nothing to attach" note, with no alarm color), she records, the payer confirms, months add up (a disputed payment is set
   aside, not counted), she shares one link or printout that a landlord checks by QR code, and
-  the honest limit (not an official document). Each scene has a heading and one short sentence of
+  the honest limit (not a government or bank document). Each scene has a heading and one short sentence of
   at most 14 words, plus one visual that builds on the previous one.
 - **AC-9** (story: copy and facts) — Every scene string exists in `en` and in `es-CO` (natural
   Colombian Spanish, not literal), with no string in code. The story says it is a made-up
@@ -70,7 +71,8 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   COP 100,000, formatted by `Intl` for the locale). The only statistic is the README's 54.5% of
   employed people in informal work (July to September 2026), with a link to DANE.
 - **AC-10** (story: motion) — On a wide screen (880 px and up) the visual stays in view while the
-  scenes scroll past and changes with the scene in view; on a phone the visuals sit under their
+  scenes scroll past, centered on the same horizontal axis as the text, and changes with the scene
+  whose text reaches the middle of the screen; on a phone the visuals sit under their
   scene and appear as they enter the viewport. Scroll position drives the change; scrolling is
   never intercepted, snapped or slowed. Only `transform` and `opacity` animate.
 - **AC-11** (story: reduced motion) — Given `prefers-reduced-motion: reduce`, then all seven
@@ -81,8 +83,8 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - **AC-13** (story: access) — Given a screen reader, a keyboard or no JavaScript, then the scenes
   are in the server HTML as an ordered list with headings, in reading order; the drawings are
   hidden from assistive technology and the month totals have a text equivalent.
-- **AC-14** (story: call to action) — Given the last scene, then it says "It is not an official
-  document. It is evidence two people agreed on." and offers "See a sample certificate" (only when
+- **AC-14** (story: call to action) — Given the last scene, then it says "It is not a government
+  or bank document. It is evidence two people agreed on." and offers "See a sample certificate" (only when
   the demo URL is configured, as AC-2) and the sign-in link to `#sign-in`.
 
 ## Design and technical notes
@@ -98,6 +100,10 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   is sticky and follows the scene in view; on a phone each scene holds its own instance, drawn one
   scene behind until it enters the viewport. Parts show and move through CSS custom properties,
   so only `opacity` and `transform` change. No new dependency.
+
+- Story vocabulary: AC-6 and `docs/legal/risks.md` §2 ban "proof of income" and "official", so the
+  landlord asks for a "payslip" (the word the hero line already uses) and the limit is "not a
+  government or bank document". The brief's literal wording was not used for that reason.
 
 ## Demo
 Video opening shot: the landing, then "See a sample certificate" → the verifier. README "Try it"
