@@ -3,10 +3,12 @@ id: 006
 title: Public verifier view
 status: approved   # draft | approved | implemented | rejected
 author: product-manager
-date: 2026-12-07
+date: 2026-12-20
 ---
 
 # Public verifier view
+
+> Rev. 5 (2026-12-20): Added AC-16 and AC-17. Clarified AC-7 for invalid links.
 
 > Rev. 3 (2026-12-07): static page at `/v` with the token in the fragment (`/v#t=<token>`),
 > served by the CDN; anonymous reads through a single function (ADR-002 §1 and §5, D1);
@@ -75,7 +77,7 @@ Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartm
   only "This certificate expired on {date}" is shown, with no data.
 - **AC-6:** Given a revoked certificate, when the URL is opened, then only "This certificate was
   revoked by its holder on {date}" is shown, with no data.
-- **AC-7:** Given a non-existent or malformed token, or a `/v` URL with no `#t=` fragment, when
+- **AC-7:** Given a non-existent or malformed token or malformed fragment, when
   opened, then the same generic "Certificate not found" page is shown, without revealing whether
   it ever existed.
 - **AC-8:** Given a visitor without a session, when they query the payments, versions,
@@ -107,6 +109,12 @@ Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartm
   "empleador", "salary", "salario", "tamper-proof"), except inside the AC-2 "What it doesn't mean"
   sentence. The §2 terms live in one versioned file that spec 008 AC-7's forbidden-terms list
   includes.
+
+- **AC-16:** Bare `/v` shows “Scan the QR code or open the full link from the sender.”
+  and a link home in the selected language. Invalid fragments still use AC-7.
+- **AC-17:** On mobile, the worker, period, monthly totals and disputed payment exclusion
+  precede the optional “Compare a printed copy” section. Integrity and limitations remain
+  visible without expansion. Keyboard users can reach the input and compare a code.
 
 ## Design and technical notes
 - No login. The page is static (CDN) and calls, as `anon`, a single function,

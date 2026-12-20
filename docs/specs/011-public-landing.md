@@ -3,10 +3,12 @@ id: 011
 title: Public landing with a sample certificate
 status: approved   # draft | approved | implemented | rejected
 author: orchestrator (from the 2026-12-09 mock judging)
-date: 2026-12-09
+date: 2026-12-20
 ---
 
 # Public landing with a sample certificate
+
+> Rev. 2 (2026-12-20): Added AC-7 for the sample illustrations.
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -45,6 +47,10 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   score is ≥ 95.
 - **AC-6** — Given the landing, when it is read, then it makes no claim beyond what is built
   (vocabulary rules of `docs/legal/risks.md` §2: never "verified income").
+
+- **AC-7** — The hero and all three “How it works” illustrations show October’s single
+  confirmed payment of COP 100,000 in the selected locale. The hero certificate shows
+  16 illustrative hexadecimal characters in four hyphen-separated groups.
 
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check

@@ -17,7 +17,7 @@ test('006 AC-7 and AC-11: static shell omits the fragment from the document requ
   expect(await response!.text()).not.toContain('invalid%20token')
   expect(await response!.text()).toContain('Checking')
   await expect(page.getByText('Certificate not found')).toBeVisible()
-  await page.goto('/v')
+  await page.goto('/v#t=')
   await expect(page.getByText('Certificate not found')).toBeVisible()
 })
 
@@ -114,4 +114,31 @@ test('judge-polish: a certificate with no declared or disputed payments shows no
   await page.goto(path)
   await expect(page.getByText('COP 770,000')).toBeVisible()
   await expect(page.getByText(/not counted/)).toHaveCount(0)
+})
+
+test('006 AC-16: bare verifier gives directions and a home link', async ({ page }) => {
+  await page.goto('/v')
+  await expect(page.getByText('Scan the QR code or open the full link from the sender.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/')
+  await page.getByRole('button', { name: 'Español' }).click()
+  await expect(page.getByText('Escanea el código QR o abre el enlace completo que te enviaron.')).toBeVisible()
+  await page.getByRole('link', { name: 'Volver al inicio' }).click()
+  await expect(page).toHaveURL('/')
+})
+
+test('006 AC-17: certificate precedes keyboard comparison', async ({ page }) => {
+  await page.route(rpc, route => route.fulfill({ json: active }))
+  await page.goto(path)
+  const compare = page.getByRole('heading', { name: 'Compare a printed copy' })
+  await expect(compare).toBeVisible()
+  for (const text of ['Marisol', 'Period', 'COP 770,000', '1 payment is disputed and is not counted.']) {
+    const item = page.getByText(text, { exact: true })
+    await expect(item).toBeVisible()
+    expect((await item.boundingBox())!.y).toBeLessThan((await compare.boundingBox())!.y)
+  }
+  await page.getByRole('button', { name: 'Español' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Code on the paper')).toBeFocused()
+  await page.keyboard.type(digest.slice(0, 16))
+  await expect(page.getByText('Matches the paper', { exact: true })).toBeVisible()
 })

@@ -81,16 +81,20 @@ test('011 AC-1/5: signed-out visitors see the statement, three steps and both ac
   await screenshot(page, `${info.project.name}-es-CO`)
 })
 
-test('judge-polish: the hero tells the demo certificate\'s story, in en and es-CO', async ({ page }) => {
+test('011 AC-7: the hero tells the demo certificate\'s story, in en and es-CO', async ({ page }) => {
   await signedOut(page)
   await page.goto('/')
   const scene = page.locator('.hero-scene')
   const caption = page.locator('.hero-caption[data-active="true"]')
-  await expect(scene).toContainText('COP 105,000')
+  await expect(scene).toContainText('COP 100,000')
+  await expect(page.locator('.landing-sheet-amount')).toHaveText(Array(3).fill('COP 100,000'))
+  await expect(scene.locator('.hs-code')).toHaveText(/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/)
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
   await expect(caption).toContainText('Confirmed by Demo Worker and Demo household Luz')
   await page.getByRole('button', { name: 'Español' }).click()
-  await expect(scene).toContainText('$ 105.000')
+  await expect(scene).toContainText('$ 100.000')
+  await expect(page.locator('.landing-sheet-amount')).toHaveText(Array(3).fill('$ 100.000'))
+  await expect(scene.locator('.hs-code')).toHaveText(/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/)
   await expect(caption).toContainText('Confirmado por Demo Worker y Demo household Luz')
   await expect(page.getByRole('group', { name: 'Elige un paso' }).getByRole('button')).toHaveText(['Registrar', 'Confirmar', 'Compartir'])
 })

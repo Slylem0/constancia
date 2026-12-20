@@ -21,6 +21,10 @@
   border-inline-start: var(--space-2) solid currentColor;
 }
 
+.verifier-seal h2 {
+  margin: 0 0 var(--space-3);
+}
+
 .verifier-seal p {
   color: inherit;
   font-weight: 700;

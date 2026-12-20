@@ -68,7 +68,7 @@ test('011 AC-6: landing copy passes the legal vocabulary list in both languages'
 test('judge-polish: the landing example uses the demo certificate\'s synthetic names and amount', () => {
   const seeds = readdirSync('migrations').map(file => readFileSync(`migrations/${file}`, 'utf8')).join('\n')
   for (const name of ['Demo Worker', 'Demo household Luz']) expect(seeds, name).toContain(name)
-  for (const [locale, amount] of [['en', 'COP 105,000'], ['es-CO', '$ 105.000']] as const) {
+  for (const [locale, amount] of [['en', 'COP 100,000'], ['es-CO', '$ 100.000']] as const) {
     const rendered = text(render(locale, demo)).replace(/\u00a0/g, ' ')
     expect(rendered).toContain(amount)
     expect(catalogs[locale]['landing.example.paidBy']).toContain('Demo household Luz')

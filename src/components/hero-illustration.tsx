@@ -136,7 +136,7 @@ export function HeroIllustration({ t, amount, date }: { t: Messages; amount: str
         <g transform={plane(cert.u, cert.v, cert.h)} className="hs-print">
           <text x="16" y="30" className="hs-brand">{t.brand}</text>
           <text x="16" y="60" className="hs-amount hs-amount-small">{amount}</text>
-          <text x="16" y="79" className="hs-code">7KQ4 M9XD</text>
+          <text x="16" y="79" className="hs-code">{t['landing.example.code']}</text>
           <g className="hs-seal">
             <rect x="16" y="86" width="196" height="20" />
             <polyline className="hs-seal-check" points="22,96 26,100 33,92" />

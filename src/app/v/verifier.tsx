@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { catalogs, type Locale } from '../../i18n/catalogs'
 import { LanguageSwitch } from '../../i18n/language-switch'
@@ -40,6 +41,7 @@ export function Verifier({ endpoint, publishableKey }: { endpoint: string; publi
   const [chosenLocale, setLocale] = useState<Locale>()
   const locale = chosenLocale ?? preferredLocale
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => undefined)
+  const t = verifierMessages(locale)
   const token = hash === undefined ? null : readToken(hash)
 
   useEffect(() => {
@@ -62,8 +64,16 @@ export function Verifier({ endpoint, publishableKey }: { endpoint: string; publi
         <span className="wordmark">{catalogs[locale].brand}</span>
         <LanguageSwitch locale={locale} onChange={changeLocale} />
       </header>
-      <CertificateResult key={hash} token={token} pendingHydration={hash === undefined}
-        locale={locale} endpoint={endpoint} publishableKey={publishableKey} />
+      {hash === '' ? (
+        <main className="sheet verifier">
+          <h1>{catalogs[locale].verifierTitle}</h1>
+          <p role="status">{t('empty')}</p>
+          <Link href="/" prefetch={false}>{t('home')}</Link>
+        </main>
+      ) : (
+        <CertificateResult key={hash} token={token} pendingHydration={hash === undefined}
+          locale={locale} endpoint={endpoint} publishableKey={publishableKey} />
+      )}
     </>
   )
 }
@@ -96,9 +106,12 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
           {verification.certificate.demo === 'true' && (
             <p className="verifier-seal"><strong>{catalogs[locale]['demo.banner']}</strong></p>
           )}
-          <PaperCheck digest={verification.digest} locale={locale} />
+          <p className="verifier-seal" role="status">
+            <span aria-hidden="true">✓ </span>{t('match', { code: shortCode(verification.digest) })}
+          </p>
           <h1>{t('title')}</h1>
           <CertificateDetails certificate={verification.certificate} locale={locale} />
+          <PaperCheck digest={verification.digest} locale={locale} />
         </>
       ) : (
         <>
@@ -118,7 +131,7 @@ function PaperCheck({ digest, locale }: { digest: string; locale: Locale }) {
   const t = verifierMessages(locale)
   return (
     <section className="verifier-seal">
-      <p role="status"><span aria-hidden="true">✓ </span>{t('match', { code: shortCode(digest) })}</p>
+      <h2>{t('compare')}</h2>
       <label htmlFor="paper-code">{t('paperCode')}</label>
       <p id="paper-code-hint" className="verifier-hint">{t('paperHint')}</p>
       <input id="paper-code" type="text" value={code} onChange={event => setCode(event.target.value)}
