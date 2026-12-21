@@ -32,3 +32,9 @@ and what changes. Move answered questions to the Decisions made section of `agen
 | 2026-12-09 | Orchestrator / UX research | Impact evidence: 5 caregivers or domestic workers and 3 landlords try the demo certificate this week (`usability-test.md`), answers recorded without personal data | Yes; Pablo recruits, the team prepares the script | Pending |
 | 2026-12-09 | Orchestrator | Deploy `main` to production (specs 008 and 009 are merged, not live) | Yes | ✅ Approved 2026-12-09 |
 | 2026-12-20 | PM | Approve spec 012 | Approve the simulated role switch, six-month synthetic certificate and saved bilingual AI examples. Defer production re-seeding to separate explicit approval. | ✅ Approved 2026-12-21 (production re-seeding still needs a separate ok) |
+
+## 2026-12-21 · After the 7.0/10 mock judging
+
+1. **Let judges press "Doesn't match" in `/demo`?** New behaviour, about 9 h of estimated work, before the January 3 freeze. Recommended: yes, it shows the most original rule. Without it the tour only shows a finished correction.
+2. **Show the overall total ("20 confirmed payments · COP 2,000,000") above the table on `/v`?** Small addition to spec 006. Recommended: yes. Without it a landlord adds up the months.
+3. **Allow one real Bedrock letter from the demo account for the video?** Costs a fraction of a cent. Recommended: yes. Without it the video shows the standard text.
