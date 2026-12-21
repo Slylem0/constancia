@@ -1,7 +1,7 @@
 ---
 id: 012
 title: Try both sides of a payment
-status: draft
+status: approved
 author: product-manager
 date: 2026-12-20
 ---
