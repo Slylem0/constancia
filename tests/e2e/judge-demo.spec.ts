@@ -1,0 +1,298 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { mkdirSync, readFileSync } from 'node:fs'
+
+type Locale = 'en' | 'es-CO'
+// The catalogues are read from disk: the e2e runner cannot import JSON modules.
+const catalogs = Object.fromEntries((['en', 'es-CO'] as const).map(locale =>
+  [locale, JSON.parse(readFileSync(`src/i18n/${locale}.json`, 'utf8')) as Record<string, string>])) as Record<Locale, Record<string, string>>
+
+// Spec 012 AC-1 to AC-4, AC-6, AC-8 and AC-10: the judge tour at /demo. Runs at 1280 px (desktop project) and
+// 360 px (mobile project), in English and in es-CO. The journey uses the keyboard only. The backend is blocked.
+const locales: Locale[] = ['en', 'es-CO']
+const shots = process.env.DEMO_TOUR_SHOTS ? 'docs/team/judging/2026-12-20-shots' : ''
+
+async function enter(page: Page, locale: Locale) {
+  await page.addInitScript(language => localStorage.setItem('constancia.locale', language), locale)
+  await page.goto('/demo')
+  await expect(page.locator('html')).toHaveAttribute('lang', locale)
+}
+
+/** Moves focus with Tab (then Shift+Tab) to the control with this accessible name, and presses Enter. */
+async function press(page: Page, name: string) {
+  const focused = () => page.evaluate(() => {
+    const element = document.activeElement as HTMLElement | null
+    return (element?.getAttribute('aria-label') ?? element?.innerText ?? '').replace(/\s+/g, ' ').trim()
+  })
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let turn = 0; turn < 70; turn++) {
+      if (await focused() === name) {
+        await page.keyboard.press('Enter')
+        return
+      }
+      await page.keyboard.press(key)
+    }
+  }
+  throw new Error(`No control named "${name}" reached with the keyboard`)
+}
+
+async function noHorizontalScroll(page: Page) {
+  const { scroll, client } = await page.evaluate(() =>
+    ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
+  expect(scroll).toBeLessThanOrEqual(client)
+}
+
+async function accessible(page: Page) {
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await noHorizontalScroll(page)
+}
+
+async function shot(page: Page, name: string) {
+  if (!shots) return
+  mkdirSync(shots, { recursive: true })
+  await page.screenshot({ path: `${shots}/demo-tour-${name}.png` })
+}
+
+/** Blocks the backend and records every request, so a test can say what the tour asked for. */
+async function watch(context: BrowserContext) {
+  const requests: string[] = []
+  const attempts: string[] = []
+  await context.route(/\/(auth|rest|api)\//, route => { attempts.push(route.request().url()); return route.abort() })
+  await context.route(url => new URL(url).hostname !== 'localhost', route => { attempts.push(route.request().url()); return route.abort() })
+  context.on('request', request => requests.push(request.url()))
+  return { requests, attempts }
+}
+
+// Screenshots (DEMO_TOUR_SHOTS=1): every step in English, and Doña Luz's phone in es-CO.
+const mark = (page: Page, project: string, name: string) =>
+  project.endsWith('es-CO') && name !== '3-luz' ? Promise.resolve() : shot(page, `${project}-${name}`)
+
+for (const locale of locales) {
+  const t = catalogs[locale]
+  const money = locale === 'en' ? 'COP 100,000' : '$ 100.000'
+
+  test(`012 AC-1 to AC-4, AC-6, AC-8, AC-10: the whole journey by keyboard, with the backend blocked (${locale})`, async ({ context, page }, info) => {
+    const { requests, attempts } = await watch(context)
+    const project = `${info.project.name}-${locale}`
+    await enter(page, locale)
+    const label = page.getByRole('region', { name: t['demo.bar.label'] })
+
+    // AC-1: the persistent label names the role, the fictional data, the local simulation, Exit and Reset.
+    await expect(label).toContainText(t['demo.bar.youAre'].replace('{name}', 'Marisol'))
+    await expect(label).toContainText(t['demo.tag.fictional'])
+    await expect(label).toContainText(t['demo.tag.simulation'])
+    await expect(label.getByRole('link', { name: t['demo.exit.label'] })).toHaveAttribute('href', '/')
+    await expect(label.getByRole('button', { name: t['demo.reset.label'] })).toBeVisible()
+    await expect(page.getByRole('heading', { name: t.myPayments })).toBeVisible()
+    await expect(page.getByRole('button', { name: t.recordPayment })).toBeEnabled()
+    // 20 sample payments, listed by month with the newest month open.
+    await expect(page.locator('.demo-month[open] .receipt')).toHaveCount(3)
+    await accessible(page)
+    await mark(page, project, '1-home')
+
+    // AC-2: Marisol records the fixed payment and asks Doña Luz to confirm it. It is declared.
+    await press(page, t.recordPayment)
+    await expect(page.getByRole('heading', { name: t.recordPayment })).toBeVisible()
+    await expect(page.getByText(money).first()).toBeVisible()
+    await accessible(page)
+    await press(page, t.savePayment)
+    await expect(page.getByRole('heading', { name: t.paymentDetails })).toBeVisible()
+    await expect(page.locator('.receipt.featured')).toHaveClass(/declared/)
+    await expect(page.getByText(t.declared, { exact: true })).toBeVisible()
+    await accessible(page)
+    await press(page, t.askConfirmation)
+    await expect(page.getByText(t['demo.notice.requested'])).toBeVisible()
+    await mark(page, project, '2-asked')
+
+    // The worker alone cannot confirm: no confirm button on Marisol's phone, and the payment stays declared.
+    await expect(page.getByRole('button', { name: t.confirmPayment })).toHaveCount(0)
+    await expect(page.locator('.receipt.featured')).toHaveClass(/declared/)
+
+    // The role switch: Doña Luz's phone looks different and says whose it is.
+    await press(page, t['demo.switchTo'].replace('{name}', 'Doña Luz'))
+    await expect(page.locator('.demo')).toHaveAttribute('data-role', 'witness')
+    await expect(label).toContainText(t['demo.bar.youAre'].replace('{name}', 'Doña Luz'))
+    await expect(page.getByRole('main', { name: t['demo.phone'].replace('{name}', 'Doña Luz') })).toBeVisible()
+    await expect(page.getByRole('heading', { name: t.reviewPayment })).toBeVisible()
+    await expect(page.getByText(money).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: t.recordPayment })).toHaveCount(0)
+    await accessible(page)
+    await mark(page, project, '3-luz')
+
+    await press(page, t.confirmPayment)
+    await expect(page.getByText(t.confirmedMessage)).toBeVisible()
+    await expect(page.locator('.receipt.featured')).toHaveClass(/confirmed/)
+    await expect(page.getByRole('button', { name: t.confirmPayment })).toHaveCount(0)
+    await accessible(page)
+    await mark(page, project, '4-confirmed')
+
+    // Back on Marisol's phone exactly one payment is new, and it is confirmed.
+    await press(page, t['demo.switchTo'].replace('{name}', 'Marisol'))
+    await expect(page.locator('.demo')).toHaveAttribute('data-role', 'worker')
+    const december = page.locator('.demo-month').first()
+    await expect(december.locator('.receipt')).toHaveCount(1)
+    await expect(december.locator('.receipt')).toHaveClass(/confirmed/)
+    await expect(december).toContainText(t.confirmed)
+    await expect(page.getByRole('button', { name: t.recordPayment })).toBeDisabled()
+    await mark(page, project, '5-back')
+
+    // AC-6: the corrected payment's history, in order.
+    await press(page, t['demo.openCorrected'])
+    await expect(page.getByRole('heading', { name: t['demo.history.title'] })).toBeVisible()
+    const events = page.locator('.demo-events li')
+    await expect(events).toHaveCount(3)
+    const amount = (minor: string) => locale === 'en' ? `COP ${minor}` : `$ ${minor.replace(',', '.')}`
+    await expect(events.nth(0)).toContainText(amount('110,000'))
+    await expect(events.nth(0)).toContainText('Marisol')
+    await expect(events.nth(1)).toContainText('Doña Luz')
+    await expect(events.nth(1)).toContainText(t.doesntMatch)
+    await expect(events.nth(1)).toContainText(amount('100,000'))
+    await expect(events.nth(2)).toContainText('Marisol')
+    await expect(events.nth(2)).toContainText(t['demo.event.confirmed'].replace('{name}', 'Marisol').replace('{number}', '2'))
+    await expect(page.getByText(t['demo.history.counts'].replace('{number}', '2').replace('{replaced}', t.replaced))).toBeVisible()
+    await accessible(page)
+    await mark(page, project, '6-history')
+
+    // AC-8: the saved letter is the standard text, with no AI attribution and no invented code.
+    await press(page, t['demo.viewLetter'])
+    await expect(page.getByRole('heading', { name: t['demo.letter.title'] })).toBeVisible()
+    const letter = page.locator('.demo-letter')
+    await expect(letter).toContainText(t['letter.templateSubject'])
+    await expect(letter).toContainText(t['verifier.limits'])
+    await expect(letter).toContainText(t['demo.letter.provenance'])
+    await expect(page.getByText(t['demo.letter.standard'])).toBeVisible()
+    expect(await letter.innerText()).not.toMatch(/Nova|\b[0-9A-F]{4}(-[0-9A-F]{4}){3}\b/i)
+    await accessible(page)
+    await mark(page, project, '7-letter')
+    await press(page, t.back)
+    await expect(page.getByRole('heading', { name: t.paymentDetails })).toBeVisible()
+
+    // AC-4: only static assets were requested. Nothing tried the backend, and nothing was stored but the language.
+    const asked = requests.map(url => new URL(url))
+    expect(attempts).toEqual([])
+    for (const url of asked) {
+      expect(url.origin, url.href).toBe(new URL(page.url()).origin)
+      expect(url.pathname === '/demo' || /^\/_next\/static\//.test(url.pathname) || /\.(woff2|svg|png|ico)$/.test(url.pathname), url.href).toBe(true)
+      expect(url.search, url.href).toBe('')
+    }
+    expect(asked.some(url => url.pathname === '/demo')).toBe(true)
+    const stored = await page.evaluate(async () => ({
+      local: Object.keys(localStorage), session: Object.keys(sessionStorage), cookie: document.cookie,
+      databases: 'databases' in indexedDB ? (await indexedDB.databases()).length : 0,
+    }))
+    expect(stored).toEqual({ local: ['constancia.locale'], session: [], cookie: '', databases: 0 })
+  })
+
+  test(`012 AC-3: reload, Reset and Exit restore the initial state (${locale})`, async ({ context, page }) => {
+    const { attempts } = await watch(context)
+    await enter(page, locale)
+    const start = async () => {
+      await expect(page.locator('.demo-instruction')).toHaveAttribute('data-step', 'record')
+      await expect(page.getByRole('button', { name: t.recordPayment })).toBeEnabled()
+      await expect(page.locator('.demo-month').first().locator('.receipt')).toHaveCount(3)
+    }
+    const record = async () => {
+      await page.getByRole('button', { name: t.recordPayment }).click()
+      await page.getByRole('button', { name: t.savePayment }).click()
+      await page.getByRole('button', { name: t.askConfirmation }).click()
+      await expect(page.getByRole('button', { name: t.recordPayment })).toHaveCount(0)
+    }
+    await start()
+    // Reset.
+    await record()
+    await page.getByRole('button', { name: t['demo.reset.label'] }).click()
+    await start()
+    // Reload.
+    await record()
+    await page.reload()
+    await start()
+    // Reset while on Doña Luz's phone returns to Marisol's.
+    await record()
+    await page.getByRole('button', { name: t['demo.switchTo'].replace('{name}', 'Doña Luz') }).click()
+    await page.getByRole('button', { name: t.confirmPayment }).click()
+    await page.getByRole('button', { name: t['demo.reset.label'] }).click()
+    await expect(page.locator('.demo')).toHaveAttribute('data-role', 'worker')
+    await start()
+    // Exit, then enter again. Until now the tour has not even tried the backend; the landing, which Exit opens,
+    // checks for a session as it always does.
+    await record()
+    expect(attempts).toEqual([])
+    await page.getByRole('link', { name: t['demo.exit.label'] }).click()
+    await expect(page).toHaveURL('/')
+    await page.getByRole('link', { name: t['landing.demo'] }).first().click()
+    await expect(page).toHaveURL('/demo')
+    await start()
+  })
+}
+
+test('012 AC-3: two tabs are independent', async ({ context, page }) => {
+  await watch(context)
+  await enter(page, 'en')
+  const other = await context.newPage()
+  await other.goto('/demo')
+  await page.getByRole('button', { name: 'Record payment' }).click()
+  await page.getByRole('button', { name: 'Save payment' }).click()
+  await page.getByRole('button', { name: 'Ask for confirmation' }).click()
+  await page.getByRole('button', { name: 'Switch to Doña Luz' }).first().click()
+  await page.getByRole('button', { name: 'Confirm payment' }).click()
+  await expect(page.locator('.receipt.featured')).toHaveClass(/confirmed/)
+  // The second tab is untouched, before and after a moment of waiting.
+  await other.waitForTimeout(300)
+  await expect(other.locator('.demo')).toHaveAttribute('data-role', 'worker')
+  await expect(other.getByRole('button', { name: 'Record payment' })).toBeEnabled()
+  await expect(other.locator('.demo-month').first().locator('.receipt')).toHaveCount(3)
+  await expect(other.locator('.demo-month', { hasText: 'December' })).toHaveCount(0)
+  await other.close()
+})
+
+test('012 AC-1/AC-4: Doña Luz sees nothing to confirm until Marisol has recorded and asked', async ({ context, page }) => {
+  await watch(context)
+  await enter(page, 'en')
+  await page.getByRole('button', { name: 'Doña Luz Confirms payments' }).click()
+  await expect(page.getByText(catalogs.en['demo.review.empty'])).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm payment' })).toHaveCount(0)
+  await expect(page.locator('.demo-instruction')).toHaveAttribute('data-step', 'wait')
+  await page.getByRole('button', { name: 'Switch to Marisol' }).first().click()
+  await page.getByRole('button', { name: 'Record payment' }).click()
+  await page.getByRole('button', { name: 'Save payment' }).click()
+  await page.getByRole('button', { name: 'Doña Luz Confirms payments' }).click()
+  await expect(page.getByText(catalogs.en['demo.review.empty'])).toBeVisible()
+  await accessible(page)
+})
+
+test('012 AC-8: the sample letter opens at the start, before anything is recorded', async ({ context, page }) => {
+  await watch(context)
+  await enter(page, 'en')
+  await page.getByRole('button', { name: 'View sample letter' }).click()
+  await expect(page.locator('.demo-letter')).toContainText('20 payments confirmed by both parties')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
+})
+
+test('012 AC-10: the tour is usable at 320 px and 200 % zoom', async ({ context, page }) => {
+  await watch(context)
+  await page.setViewportSize({ width: 320, height: 700 })
+  await enter(page, 'es-CO')
+  await noHorizontalScroll(page)
+  await page.getByRole('button', { name: catalogs['es-CO'].recordPayment }).click()
+  await noHorizontalScroll(page)
+  await page.getByRole('button', { name: catalogs['es-CO'].savePayment }).click()
+  await page.getByRole('button', { name: catalogs['es-CO'].askConfirmation }).click()
+  await page.getByRole('button', { name: 'Cambiar a Doña Luz' }).first().click()
+  await noHorizontalScroll(page)
+  await accessible(page)
+})
+
+test('011/012: the landing offers the demo first, the live sample second and sign-in as a link', async ({ page }) => {
+  await page.route(/\/(auth|rest)\//, route => route.fulfill({ status: 200, contentType: 'application/json', body: 'null' }))
+  await page.goto('/')
+  const actions = page.locator('.landing-hero .landing-actions').getByRole('link')
+  const names = await actions.allInnerTexts()
+  expect(names[0]).toBe('Try the demo')
+  expect(names.at(-1)).toBe('Sign in or create an account')
+  await expect(actions.first()).toHaveAttribute('href', '/demo')
+  // The story ends with the same three offers.
+  const end = page.locator('.story-actions').getByRole('link')
+  expect((await end.allInnerTexts())[0]).toBe('Try the demo')
+  await expect(end.last()).toHaveAttribute('href', '/sign-in')
+})

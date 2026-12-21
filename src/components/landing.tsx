@@ -34,9 +34,11 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
       <p className="landing-lede">{t['landing.lede']}</p>
       <div className="landing-cta">
         <div className="landing-actions">
-          {demoUrl && <a className="action" href={demoUrl}>{t['landing.sample']}</a>}
-          <Link className="action secondary" href="/sign-in">{t['landing.signIn']}</Link>
+          <Link className="action" href="/demo">{t['landing.demo']}</Link>
+          {demoUrl && <a className="action secondary" href={demoUrl}>{t['landing.sample']}</a>}
+          <Link className="page-link" href="/sign-in">{t['landing.signIn']}</Link>
         </div>
+        <p className="landing-note">{t['landing.demoNote']}</p>
         {demoUrl && <p className="landing-note">{t['landing.sampleNote']}</p>}
       </div>
       <HeroIllustration t={t} amount={amount} date={date} />

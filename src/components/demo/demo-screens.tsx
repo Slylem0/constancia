@@ -1,0 +1,219 @@
+import type { Locale } from '../../i18n/catalogs'
+import { currentVersion, roleOf, statusOf, versionHistory, type Payment, type Version } from '../../lib/demo/ledger'
+import { sampleLetter, type SampleLetter } from '../../lib/demo/letter'
+import { groupByMonth, type Month } from '../../lib/demo/months'
+import { exercise, exerciseId } from '../../lib/demo/sample'
+import { actorFor, exercisePayment, type Action, type TourState } from '../../lib/demo/tour'
+import { displayDate } from '../../lib/verifier/certificate'
+import { Button, interpolate, Notice, ScreenTitle, type Messages } from '../core-controls'
+import { StatusStamp } from '../payment-status'
+import { money, paymentDate } from '../payment-values'
+import { nameOf, roleName } from './demo-parts'
+
+// The tour's screens. They use the product's own markup and classes (receipts, status stamps, facts, notices)
+// and its wording, but not its components that talk to the API client, so no screen here can make a request.
+// Mirrored from src/components/payments.tsx: PaymentList, PaymentDetail and VersionHistory.
+
+type Dispatch = (action: Action) => void
+type Props = { t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }
+
+const zone = 'America/Bogota'
+const cop = (minor: number, locale: Locale) => money(minor, 'COP', locale)
+const sentenceCase = (text: string, locale: Locale) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)
+
+function monthLabel(month: string, locale: Locale) {
+  return sentenceCase(new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long', year: 'numeric' })
+    .format(new Date(`${month}-01T00:00:00Z`)), locale)
+}
+
+function Receipt({ payment, t, locale, open }: { payment: Payment; t: Messages; locale: Locale; open: () => void }) {
+  const version = currentVersion(payment)!
+  const status = statusOf(payment)
+  return <li className={`receipt ${status}`}>
+    <button className="receipt-link" onClick={open}>
+      <strong className="amount">{cop(version.amount_minor, locale)}</strong>
+      <span>{nameOf(t, payment.client)}</span>
+      <time dateTime={version.date}>{paymentDate(version.date, locale)}</time>
+      <StatusStamp status={status} t={t} />
+      {payment.versions.length > 1 && <span className="metadata">{interpolate(t['demo.corrected'], { number: version.number })}</span>}
+    </button>
+  </li>
+}
+
+function MonthGroup({ group, open, t, locale, dispatch }: { group: Month; open: boolean } & Omit<Props, 'state'>) {
+  const summary = group.confirmed === 0 ? t['demo.month.none']
+    : interpolate(t[group.confirmed === 1 ? 'demo.month.one' : 'demo.month.many'],
+      { count: group.confirmed, total: cop(group.confirmed_minor, locale) })
+  return <details className="demo-month" open={open}>
+    <summary><h3>{monthLabel(group.month, locale)}</h3> <span className="metadata">{summary}</span></summary>
+    <ul className="receipt-list">
+      {group.payments.map(payment => <Receipt key={payment.id} payment={payment} t={t} locale={locale}
+        open={() => dispatch({ type: 'openPayment', id: payment.id })} />)}
+    </ul>
+  </details>
+}
+
+/** Marisol's "My payments": the list, month by month, with the one payment this tour records. */
+export function WorkerHome({ t, locale, state, dispatch }: Props) {
+  const recorded = Boolean(exercisePayment(state))
+  return <>
+    <ScreenTitle>{t.myPayments}</ScreenTitle>
+    <p>{interpolate(t.greeting, { name: nameOf(t, 'marisol') })}</p>
+    <div className="payment-actions">
+      <Button disabled={recorded} aria-describedby={recorded ? 'demo-record-once' : undefined}
+        onClick={() => dispatch({ type: 'startRecord' })}>{t.recordPayment}</Button>
+      {recorded && <p id="demo-record-once" className="help">{t['demo.record.once']}</p>}
+      <Button secondary onClick={() => dispatch({ type: 'openLetter' })}>{t['demo.viewLetter']}</Button>
+    </div>
+    {groupByMonth(state.payments).map((group, index) =>
+      <MonthGroup key={group.month} group={group} open={index === 0} t={t} locale={locale} dispatch={dispatch} />)}
+  </>
+}
+
+/** The "Record payment" form, with every value fixed: the tour takes no input from the visitor. */
+export function RecordScreen({ t, locale, dispatch }: Omit<Props, 'state'>) {
+  return <div className="form-screen">
+    <ScreenTitle>{t.recordPayment}</ScreenTitle>
+    <p>{t['demo.record.fixed']}</p>
+    <dl className="facts">
+      <div><dt>{t.witness}</dt><dd>{nameOf(t, exercise.client)}</dd></div>
+      <div><dt>{t.amount}</dt><dd>{cop(exercise.amount_minor, locale)}</dd></div>
+      <div><dt>{t.date}</dt><dd><time dateTime={exercise.date}>{displayDate(exercise.date, locale)}</time></dd></div>
+      <div><dt>{t.method}</dt><dd>{t[exercise.method]}</dd></div>
+    </dl>
+    <div className="payment-actions">
+      <Button onClick={() => dispatch({ type: 'record' })}>{t.savePayment}</Button>
+      <Button secondary onClick={() => dispatch({ type: 'home' })}>{t.cancel}</Button>
+    </div>
+  </div>
+}
+
+function History({ payment, t, locale }: { payment: Payment; t: Messages; locale: Locale }) {
+  const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })
+  const events = versionHistory(payment)
+  const current = currentVersion(payment)!
+  const text = (event: (typeof events)[number]) => {
+    const name = nameOf(t, event.actor)
+    const amount = cop(event.amount_minor, locale)
+    switch (event.kind) {
+      case 'recorded': return interpolate(t['demo.event.recorded'], { name, amount })
+      case 'corrected': return roleOf(event.actor) === 'witness'
+        ? interpolate(t['demo.event.corrected.client'], { name, amount, action: t.doesntMatch })
+        : interpolate(t['demo.event.corrected.worker'], { name, amount })
+      case 'confirmed': return interpolate(t['demo.event.confirmed'], { name, number: event.version })
+      case 'unrecognised': return interpolate(t['demo.event.unrecognised'], { name })
+    }
+  }
+  return <section className="demo-history" aria-labelledby="demo-history-title">
+    <h3 id="demo-history-title">{t['demo.history.title']}</h3>
+    <ol className="demo-events">
+      {events.map(event => <li key={`${event.kind}-${event.version}-${event.actor}`}>
+        <span>{text(event)}</span>
+        <time dateTime={event.at}>{stamp.format(new Date(event.at))}</time>
+      </li>)}
+    </ol>
+    <p className="help">{interpolate(t['demo.history.counts'], { number: current.number, replaced: t.replaced })}</p>
+  </section>
+}
+
+function VersionHistory({ payment, viewer, t, locale }: { payment: Payment; viewer: TourState['role']; t: Messages; locale: Locale }) {
+  const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })
+  const current = currentVersion(payment)!
+  const who = (actor: Version['author']) => actor === actorFor(viewer) ? t.authorYou : nameOf(t, actor)
+  return <details className="version-history">
+    <summary>{t.history}</summary>
+    <ol className="receipt-list">{payment.versions.map((past, index) => {
+      const previous = payment.versions[index - 1]
+      const changes = previous && [
+        past.amount_minor !== previous.amount_minor && t.amount,
+        past.date !== previous.date && t.date,
+        past.method !== previous.method && t.method,
+      ].filter(Boolean).join(', ')
+      return <li key={past.number} className="receipt">
+        <h3>{interpolate(t.version, { number: past.number })}</h3>
+        {past.number !== current.number && <strong className="replaced">{t.replaced}</strong>}
+        <p>{cop(past.amount_minor, locale)} · {paymentDate(past.date, locale)} · {t[past.method]}</p>
+        <dl className="facts">
+          <div><dt>{t.author}</dt><dd>{who(past.author)}</dd></div>
+          <div><dt>{t.recordedAt}</dt><dd>{stamp.format(new Date(past.at))}</dd></div>
+          <div><dt>{t.changes}</dt><dd>{changes || t.noChanges}</dd></div>
+        </dl>
+        <h4>{t.confirmations}</h4>
+        <ul>{past.confirmations.map(entry => <li key={entry.role}>
+          {who(entry.actor)} · {t[entry.decision]} · {stamp.format(new Date(entry.at))}
+        </li>)}</ul>
+      </li>
+    })}</ol>
+  </details>
+}
+
+/** One payment, as the worker sees it (details) or the client sees it (review). */
+export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & { payment: Payment }) {
+  const version = currentVersion(payment)!
+  const status = statusOf(payment)
+  const worker = state.role === 'worker'
+  const tour = payment.id === exerciseId
+  const role = roleOf(actorFor(state.role))
+  const canConfirm = !worker && tour && status === 'declared' && state.requested
+    && !version.confirmations.some(entry => entry.role === role)
+  const canAsk = worker && tour && status === 'declared' && !state.requested
+  const author = version.author === actorFor(state.role) ? t.authorYou : nameOf(t, version.author)
+  const notice = state.notice === 'recorded' ? t.recorded : state.notice === 'confirmed' ? t.confirmedMessage : undefined
+  return <>
+    <ScreenTitle>{worker ? t.paymentDetails : t.reviewPayment}</ScreenTitle>
+    <article className={`receipt featured ${status}${state.notice === 'confirmed' && status === 'confirmed' ? ' just-confirmed' : ''}`}>
+      <strong className="amount">{cop(version.amount_minor, locale)}</strong>
+      <StatusStamp status={status} t={t} />
+      <dl className="facts">
+        <div><dt>{t.witness}</dt><dd>{nameOf(t, payment.client)}</dd></div>
+        <div><dt>{t.date}</dt><dd><time dateTime={version.date}>{paymentDate(version.date, locale)}</time></dd></div>
+        <div><dt>{t.method}</dt><dd>{t[version.method]}</dd></div>
+        <div><dt>{t.author}</dt><dd>{author}</dd></div>
+      </dl>
+      <p className="metadata">{interpolate(t.version, { number: version.number })}</p>
+    </article>
+    {notice && <Notice>{notice}</Notice>}
+    {worker && tour && status === 'declared' && (state.requested
+      ? <Notice>{t['demo.notice.requested']}</Notice>
+      : <Notice>{t.waitingShare}</Notice>)}
+    <div className="payment-actions">
+      {canAsk && <Button onClick={() => dispatch({ type: 'request' })}>{t.askConfirmation}</Button>}
+      {canConfirm && <Button onClick={() => dispatch({ type: 'confirm' })}>{t.confirmPayment}</Button>}
+      {worker && <Button secondary onClick={() => dispatch({ type: 'home' })}>{t.back}</Button>}
+    </div>
+    {canConfirm && <p className="help">{interpolate(t['demo.review.hint'], { doesntMatch: t.doesntMatch, unrecognised: t.unrecognised })}</p>}
+    {payment.versions.length > 1 && <History payment={payment} t={t} locale={locale} />}
+    <VersionHistory payment={payment} viewer={state.role} t={t} locale={locale} />
+  </>
+}
+
+/** Doña Luz's phone: the payment Marisol asked her to confirm, or nothing yet. */
+export function ClientScreen(props: Props) {
+  const { t, state } = props
+  const payment = exercisePayment(state)
+  if (payment && state.requested) return <PaymentScreen {...props} payment={payment} />
+  return <>
+    <ScreenTitle>{t.reviewPayment}</ScreenTitle>
+    <p>{interpolate(t.greeting, { name: roleName(t, 'witness') })}</p>
+    <Notice>{t['demo.review.empty']}</Notice>
+  </>
+}
+
+export function LetterScreen({ t, locale, dispatch, demoUrl, letter = sampleLetter(locale) }: Omit<Props, 'state'> & {
+  demoUrl: string; letter?: SampleLetter
+}) {
+  return <>
+    <ScreenTitle>{t['demo.letter.title']}</ScreenTitle>
+    <Notice>{letter.origin === 'ai' ? t['demo.letter.preGenerated'] : t['demo.letter.standard']}</Notice>
+    <section className="certificate-sheet" lang={locale} aria-label={t['demo.letter.title']}>
+      <div className="demo-letter">{letter.text}</div>
+    </section>
+    {demoUrl && <div className="demo-separate">
+      <p>{t['demo.letter.separate']}</p>
+      <a className="action secondary" href={demoUrl} target="_blank" rel="noreferrer">{t['landing.sample']}</a>
+    </div>}
+    <div className="payment-actions">
+      <Button secondary onClick={() => dispatch({ type: 'back' })}>{t.back}</Button>
+    </div>
+  </>
+}

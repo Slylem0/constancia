@@ -1,0 +1,68 @@
+import Link from 'next/link'
+import type { Locale } from '../../i18n/catalogs'
+import { exercise } from '../../lib/demo/sample'
+import { guide, guideAction, type Action, type Step, type TourState } from '../../lib/demo/tour'
+import type { Actor, Role } from '../../lib/demo/ledger'
+import { displayDate } from '../../lib/verifier/certificate'
+import { Button, interpolate, type MessageKey, type Messages } from '../core-controls'
+import { money } from '../payment-values'
+
+export const nameOf = (t: Messages, actor: Actor) => t[`demo.name.${actor}` as const]
+export const roleName = (t: Messages, role: Role) => nameOf(t, role === 'worker' ? 'marisol' : 'luz')
+
+type Dispatch = (action: Action) => void
+
+/** The persistent label: whose phone this is, that the data is made up, that it is a local simulation. */
+export function DemoBar({ t, role, reset }: { t: Messages; role: Role; reset: () => void }) {
+  return <section className="demo-bar" aria-label={t['demo.bar.label']}>
+    <div className="demo-bar-inner">
+      <p className="demo-identity" aria-live="polite">{interpolate(t['demo.bar.youAre'], { name: roleName(t, role) })}</p>
+      <div className="demo-bar-actions">
+        <Link className="action secondary" href="/" prefetch={false} aria-label={t['demo.exit.label']}>{t['demo.exit']}</Link>
+        <Button secondary aria-label={t['demo.reset.label']} onClick={reset}>{t['demo.reset']}</Button>
+      </div>
+      <ul className="demo-tags">
+        <li className="demo-tag">{t['demo.tag.fictional']}</li>
+        <li className="demo-tag">{t['demo.tag.simulation']}</li>
+      </ul>
+      <p className="demo-bar-detail">{t['demo.bar.detail']}</p>
+    </div>
+  </section>
+}
+
+/** One short instruction and, when the next action is not a button on the phone itself, the one button for it. */
+export function Guide({ t, locale, state, dispatch }: { t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }) {
+  const { step } = guide(state)
+  // The steps whose button is on the phone itself name that button in the instruction.
+  const buttons: Partial<Record<Step, string>> = { record: t.recordPayment, save: t.savePayment, ask: t.askConfirmation, confirm: t.confirmPayment }
+  const text = interpolate(t[`demo.guide.${step}` as MessageKey], {
+    action: buttons[step] ?? '', amount: money(exercise.amount_minor, 'COP', locale), date: displayDate(exercise.date, locale),
+  })
+  const next = guideAction(step)
+  const labels: Partial<Record<Step, string>> = {
+    switch: interpolate(t['demo.switchTo'], { name: roleName(t, 'witness') }),
+    wait: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
+    back: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
+    history: t['demo.openCorrected'], letter: t['demo.viewLetter'], done: t.homeLink,
+  }
+  const label = labels[step]
+  return <section className="demo-guide" aria-label={t['demo.guide.label']}>
+    <p className="demo-instruction" aria-live="polite" data-step={step}>{text}</p>
+    {next === 'exit' && <Link className="action" href="/" prefetch={false}>{label}</Link>}
+    {next && next !== 'exit' && <Button onClick={() => dispatch(next)}>{label}</Button>}
+  </section>
+}
+
+/** The role switch: two large buttons, one per person. The pressed one is whose phone is on screen. */
+export function RoleSwitch({ t, role, dispatch }: { t: Messages; role: Role; dispatch: Dispatch }) {
+  return <section className="demo-switch" aria-label={t['demo.switch.label']}>
+    <p className="demo-switch-label" aria-hidden="true">{t['demo.switch.label']}</p>
+    <div className="demo-people">
+      {(['worker', 'witness'] as const).map(person => <button key={person} className="demo-person" data-person={person}
+        aria-pressed={role === person} onClick={() => dispatch({ type: 'switchRole', role: person })}>
+        <strong>{roleName(t, person)}</strong>
+        <span>{t[`demo.role.${person}`]}</span>
+      </button>)}
+    </div>
+  </section>
+}

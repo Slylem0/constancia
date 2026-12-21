@@ -91,8 +91,9 @@ export function StoryScroll({ t, locale, demoUrl }: {
             </p>}
             {n === 5 && <p className="sr-only">{interpolate(t['landing.story.s5.alt'], { amount, total })}</p>}
             {n === lastScene && <div className="landing-actions story-actions">
-              {demoUrl && <a className="action" href={demoUrl}>{t['landing.sample']}</a>}
-              <Link className="action secondary" href="/sign-in">{t['landing.signIn']}</Link>
+              <Link className="action" href="/demo">{t['landing.demo']}</Link>
+              {demoUrl && <a className="action secondary" href={demoUrl}>{t['landing.sample']}</a>}
+              <Link className="page-link" href="/sign-in">{t['landing.signIn']}</Link>
             </div>}
           </div>
           <Figure n={n} t={t} locale={locale} />

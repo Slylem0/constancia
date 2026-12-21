@@ -7,13 +7,11 @@ import type { Currency, Decision, Method, Payment, PaymentValues, Profile, Versi
 import { Button, Field, interpolate, Notice, ScreenTitle, ShareLink, type MessageKey, type Messages, type Task } from './core-controls'
 import { useSplit } from './app-shell'
 import { formerWitnessLabel } from './data-rights'
+import { StatusStamp } from './payment-status'
 import { amountMinor, currencies, currentVersion, majorAmount, methods, money, paymentDate, paymentStatus, todayIn } from './payment-values'
 
 export function Status({ version, t, short = false }: { version: Version; t: Messages; short?: boolean }) {
-  const status = paymentStatus(version)
-  return <span className={`receipt-status ${status}`}>
-    <span className="status-icon" aria-hidden="true" /><span>{short && status === 'confirmed' ? t['stamp.confirmed'] : t[status]}</span>
-  </span>
+  return <StatusStamp status={paymentStatus(version)} t={t} short={short} />
 }
 
 export function PaymentList({ t, locale, profile, payments, links, active, record, detail, invite }: {
