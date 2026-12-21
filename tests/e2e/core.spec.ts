@@ -425,9 +425,10 @@ test('001 AC-1: the configured email link is an alternative to the OTP', async (
   await page.getByLabel('Email address').fill(witness.email)
   const request = page.waitForRequest(req => req.url().endsWith('/sign-in/magic-link'))
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
+  expect(new URL((await request).postDataJSON().callbackURL).origin).toBe(new URL(page.url()).origin)
   expect((await request).postDataJSON()).toMatchObject({
     email: witness.email,
-    callbackURL: new URL('/', page.url()).href,
+    callbackURL: expect.stringMatching(/^https?:\/\/[^/]+\/\?resume=[a-f0-9-]{36}$/),
   })
   await expect(page.getByText('Check your email for the sign-in link. It may open in another browser.')).toBeVisible()
 })
@@ -565,20 +566,83 @@ for (const method of ['Google', 'email link']) {
       else await expect(destination.getByRole('heading', { name: 'Review payment' })).toBeVisible()
       expect(returned).toBe(true)
       expect(observed.join('\n')).not.toContain(value)
-      expect(await destination.evaluate(() => localStorage.getItem('constancia.signInDestination'))).toBeNull()
+      expect(await pendingCount(destination)).toBe(0)
     })
   }
 }
 
-test('001 AC-29: direct sign-in starts fresh and ignores URL hints', async ({ page }) => {
+const pendingPrefix = 'constancia.signInDestination.'
+const pendingCount = (page: Page) => page.evaluate(prefix =>
+  [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(key => key.startsWith(prefix)).length, pendingPrefix)
+
+async function requestLink(page: Page, path: string, email: string) {
+  await mock(page, { magicLink: true })
+  await page.goto(path)
+  await page.getByLabel('Email address').fill(email)
+  const sent = page.waitForRequest(req => req.url().endsWith('/sign-in/magic-link') && req.method() === 'POST')
+  await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
+  const callback = new URL((await sent).postDataJSON().callbackURL)
+  expect(callback.origin).toBe(new URL(page.url()).origin)
+  expect(callback.pathname + callback.search + callback.hash).toMatch(/^\/\?resume=[a-f0-9-]{36}$/)
+  await expect(page.getByText('Check your email for the sign-in link. It may open in another browser.')).toBeVisible()
+  return callback.href
+}
+
+test('001 AC-29: cookie mode keeps overlapping email returns with their owners', async ({ page, context }) => {
+  const join = '/join#i=' + token
+  const confirm = '/confirm#p=' + paymentId
+  const first = await requestLink(page, join, worker.email.toUpperCase())
+  const second = await requestLink(await context.newPage(), confirm, witness.email)
+  expect(second).not.toBe(first)
+  const other = await context.newPage()
+  await mock(other, { signedIn: witness })
+  for (const url of ['/', '/?resume=' + crypto.randomUUID(), first]) {
+    await other.goto(url)
+    await expect(other).toHaveURL('/')
+    await expect(other.getByRole('heading', { name: 'My payments' })).toBeVisible()
+    expect(await pendingCount(other)).toBe(2)
+  }
+  await other.goto(second)
+  await expect(other).toHaveURL(confirm)
+  await expect(other.getByRole('heading', { name: 'Review payment' })).toBeVisible()
+  expect(await pendingCount(other)).toBe(1)
+  const owner = await context.newPage()
+  await mock(owner, { signedIn: worker })
+  await owner.goto(first)
+  await expect(owner).toHaveURL(join)
+  expect(await pendingCount(owner)).toBe(0)
+  await owner.goto(first)
+  await expect(owner).toHaveURL('/')
+})
+
+test('001 AC-29: the next sign-in page clears an abandoned email request', async ({ page, context }) => {
+  await requestLink(page, '/join#i=' + token, witness.email)
+  expect(await pendingCount(page)).toBe(1)
+  await page.close()
+  const next = await context.newPage()
+  await next.clock.setFixedTime(new Date(Date.now() + 1801000))
+  await mock(next)
+  await next.goto('/sign-in')
+  await expect(next.getByLabel('Email address')).toBeVisible()
+  expect(await pendingCount(next)).toBe(0)
+})
+
+test('001 AC-29: an open invitation clears the email request after 30 minutes', async ({ page }) => {
+  await page.clock.install()
+  await requestLink(page, '/join#i=' + token, witness.email)
+  expect(await pendingCount(page)).toBe(1)
+  await page.clock.fastForward(1801000)
+  expect(await pendingCount(page)).toBe(0)
+})
+
+test('001 AC-29: direct sign-in starts fresh and ignores URL hints', async ({ page, context }) => {
+  await requestLink(await context.newPage(), '/join#i=' + token, witness.email)
   await mock(page, { googleUser: worker })
   await page.goto('/sign-in?next=' + encodeURIComponent('/join#i=' + token))
-  await page.evaluate(destination => localStorage.setItem('constancia.signInDestination',
-    JSON.stringify({ destination, createdAt: Date.now() })), '/join#i=' + token)
   await page.getByRole('button', { name: 'Continue with Google' }).click()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('constancia.signInDestination'))).toBeNull()
+  expect(await pendingCount(page)).toBe(0)
 })
 
 for (const [reason, destination, age] of [
@@ -587,12 +651,14 @@ for (const [reason, destination, age] of [
 ] as const) {
   test(`001 AC-29: home discards an ${reason} destination`, async ({ page }) => {
     await mock(page, { signedIn: worker })
-    await page.addInitScript(({ destination, age }) => {
-      localStorage.setItem('constancia.signInDestination', JSON.stringify({ destination, createdAt: Date.now() - age }))
-    }, { destination, age })
-    await page.goto('/?next=' + encodeURIComponent('/join#i=' + token))
+    const id = crypto.randomUUID()
+    await page.addInitScript(({ key, destination, age, email }) => {
+      localStorage.setItem(key, JSON.stringify({ destination, createdAt: Date.now() - age, email }))
+    }, { key: pendingPrefix + id, destination, age, email: worker.email })
+    await page.goto('/?resume=' + id + '&next=' + encodeURIComponent('/join#i=' + token))
     await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
-    expect(await page.evaluate(() => localStorage.getItem('constancia.signInDestination'))).toBeNull()
+    expect(new URL(page.url()).searchParams.has('resume')).toBe(false)
+    expect(await pendingCount(page)).toBe(0)
   })
 }
 
@@ -656,4 +722,27 @@ test('split field respects reduced motion', async ({ page }) => {
   await page.getByRole('button', { name: 'Send code', exact: true }).click()
   await expect(page.locator('.code-cell')).toHaveCount(6)
   await expect(page.locator('.code-sweep')).toHaveCount(0)
+})
+
+test('001 AC-29: a Google attempt stays in its tab until sign-out', async ({ page, context }) => {
+  await mock(page, { googleUser: witness })
+  await page.route('**/auth/mock-google', route => route.fulfill({ contentType: 'text/html', body: '<main>Google</main>' }))
+  await page.goto('/join#i=' + token)
+  const sent = page.waitForRequest(req => req.url().endsWith('/sign-in/social'))
+  await page.getByRole('button', { name: 'Continue with Google' }).click()
+  const callback = (await sent).postDataJSON().callbackURL
+  await expect(page).toHaveURL('/auth/mock-google')
+  expect(await pendingCount(page)).toBe(1)
+  const other = await context.newPage()
+  await mock(other, { signedIn: worker })
+  await other.goto(callback)
+  await expect(other).toHaveURL('/')
+  await expect(other.getByRole('heading', { name: 'My payments' })).toBeVisible()
+  expect(await pendingCount(other)).toBe(0)
+  expect(await pendingCount(page)).toBe(1)
+  await other.getByRole('button', { name: 'Sign out' }).click()
+  await expect(other.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  await page.goto(callback)
+  await expect(page).toHaveURL('/')
+  await expect.poll(() => pendingCount(page)).toBe(0)
 })

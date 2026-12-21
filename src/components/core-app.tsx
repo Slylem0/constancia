@@ -1,6 +1,6 @@
 'use client'
 
-import { clearDestination, consumeDestination } from '../lib/sign-in-destination'
+import { clearDestination, consumeDestination, watchDestinations } from '../lib/sign-in-destination'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
@@ -38,6 +38,7 @@ function fragment(key: string) {
 }
 
 export function CoreApp(props: { config: BackendConfig; entry: Entry }) {
+  useEffect(watchDestinations, [])
   const [revision, setRevision] = useState(0)
   const { entry } = props
   useEffect(() => {
@@ -153,6 +154,19 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   const restore = useCallback(async (language: Locale) => {
     const client = getApi(language)
     const user = await client.session()
+    if (entry === 'home' && window.location.pathname === '/') {
+      const url = new URL(window.location.href)
+      const ids = url.searchParams.getAll('resume')
+      if (ids.length) {
+        url.searchParams.delete('resume')
+        window.history.replaceState(window.history.state, '', url.href)
+        const destination = user && ids.length === 1 && consumeDestination(ids[0], user.email)
+        if (destination) {
+          window.location.replace(destination)
+          return
+        }
+      }
+    }
     if (entry === 'rights') {
       setRightsSignedIn(Boolean(user))
       return
@@ -161,13 +175,6 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
       setProfile(undefined)
       setScreen('signIn')
       return
-    }
-    if (entry === 'home' && window.location.pathname === '/') {
-      const destination = consumeDestination()
-      if (destination) {
-        window.location.replace(destination)
-        return
-      }
     }
     const next = await client.profile()
     if (!next) {

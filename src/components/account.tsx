@@ -1,6 +1,6 @@
 'use client'
 
-import { clearDestination, signInRoot } from '../lib/sign-in-destination'
+import { clearDestination, startSignIn } from '../lib/sign-in-destination'
 import { SignInSteps } from './sign-in/steps'
 import { SplitField } from './split-field'
 import Image from 'next/image'
@@ -36,7 +36,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
 
   function requestCode() {
     void run(async () => {
-      clearDestination()
+      if (entry === 'home') clearDestination()
       await api().sendCode(email.trim())
       setMagicSent(false)
       setInvalid(false)
@@ -48,7 +48,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
 
   function requestMagicLink() {
     void run(async () => {
-      await api().sendMagicLink(email.trim(), signInRoot())
+      await startSignIn(email, url => api().sendMagicLink(email.trim(), url))
       setMagicSent(true)
     })
   }
@@ -80,7 +80,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
         void run(async () => {
           try {
             await api().signIn(email.trim(), code)
-            clearDestination()
+            if (entry === 'home') clearDestination()
           } catch (error) {
             if (!(error instanceof Error && error.message === 'invalidCode')) throw error
             setInvalid(true)
@@ -104,7 +104,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
     {googleEnabled && (isEmbeddedBrowser(navigator.userAgent)
       ? <Notice>{t.googleBrowserNotice}</Notice>
       : <Button secondary className="google-sign-in" disabled={busy} onClick={() => void run(async () => {
-        window.location.assign(await api().signInWithGoogle(signInRoot()))
+        await startSignIn(undefined, async url => window.location.assign(await api().signInWithGoogle(url)))
       })}>
         <Image src="/google-g.png" alt="" width={20} height={20} unoptimized />
         {t.continueWithGoogle}

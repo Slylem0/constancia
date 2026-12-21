@@ -26,6 +26,8 @@ date: 2026-12-07
 > same as in rev. 5.
 
 > Rev. 7 (2026-12-21): sign-in returns to a clean URL (AC-23 and AC-29).
+>
+> Rev. 8 (2026-12-21): each sign-in resumes its own destination (AC-29).
 
 ## Problem
 A co-signature is only worth something if **another account**, different from the worker's,
@@ -182,13 +184,19 @@ with the worker.
   indicator above it, and the privacy link stays at the foot of the page while the content fits
   the window; (d) keyboard and screen reader order is: back link, language switch,
   heading, form, then the decorative panel.
-- **AC-29 (rev. 7):** Google and email links return to the current origin’s root. From the sign-in
+- **AC-29 (rev. 8):** Google and email links return to the origin root, with at most a random
+  attempt ID (`/?resume=<uuid>`). Without a destination they return to plain `/`. From the sign-in
   screen until the original page returns, request URLs, query values and referrers omit the
   invitation token and payment ID, including encoded forms.
-  Keep one pending path and fragment with its creation time in local storage for under 30 minutes.
-  Once signed in at home, consume it once and replace the page only for a valid local
-  `/join#i=<token>` or `/confirm#p=<uuid>`. Ignore URL hints and invalid or expired entries.
-  Clear it on sign-out and when starting direct sign-in from home or `/sign-in`. If storage is
+  Store each path, fragment and creation time under a fresh random UUID in session storage for
+  Google or local storage with the trimmed, lowercased email for email links. After the SDK returns
+  home, remove the ID from history. Only a signed-in session with the matching attempt may resume
+  once, replacing the page with a valid local `/join#i=<token>` or `/confirm#p=<uuid>`. Stay home
+  for absent, unknown or expired IDs. A different email stays home and leaves the attempt for its owner.
+  Expire attempts after 30 minutes. Clean up by timer while open and on each CoreApp or `/sign-in` load.
+  Stored data may remain beyond 30 minutes only if neither is opened again in that browser.
+  Remove failed attempts
+  and clear all attempts on sign-out or direct sign-in from home or `/sign-in`. If storage is
   unavailable or the email opens in another browser, the visitor stays signed in at home and
   reopens the original link. The six-digit code still works in place.
 

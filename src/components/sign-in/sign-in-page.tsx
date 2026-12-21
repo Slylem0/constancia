@@ -1,5 +1,6 @@
 'use client'
 
+import { watchDestinations } from '../../lib/sign-in-destination'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -93,6 +94,7 @@ export function SignInPage({ config }: { config: BackendConfig }) {
     }, () => { if (active) setUnreachable(true) })
     return () => { active = false }
   }, [configured, getApi, router])
+  useEffect(watchDestinations, [])
   useEffect(() => checkSession(), [checkSession])
 
   useEffect(() => {
