@@ -25,7 +25,9 @@ test('012 AC-5/6/11 fresh and upgraded samples verify and survive two reruns', a
       emails.push(email)
     }
     for (const upgrade of [false, true]) {
-      query(`begin;
+      // Other test files commit rows to the same database in parallel. One snapshot for the whole
+      // transaction means the "nothing else changed" check sees only what the seed did.
+      query(`begin isolation level repeatable read;
         delete from private.pilot_demo_seed;
         ${seedSql}
         insert into public.profile(user_id,name) values ('seed-control','Control'),('seed-client','Client');
