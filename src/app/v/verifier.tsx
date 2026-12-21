@@ -128,15 +128,19 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
 
 function PaperCheck({ digest, locale }: { digest: string; locale: Locale }) {
   const [code, setCode] = useState('')
+  const [left, setLeft] = useState(false)
   const t = verifierMessages(locale)
+  // A half-typed code is not a mismatch yet: wait for 16 characters, or until the visitor leaves the field.
+  const typed = code.replace(/[\s-]/g, '').length
+  const result = matchesPaper(code, digest) ? 'paperMatch' : typed >= 16 || (left && typed > 0) ? 'paperMismatch' : null
   return (
     <section className="verifier-seal">
       <h2>{t('compare')}</h2>
       <label htmlFor="paper-code">{t('paperCode')}</label>
       <p id="paper-code-hint" className="verifier-hint">{t('paperHint')}</p>
-      <input id="paper-code" type="text" value={code} onChange={event => setCode(event.target.value)}
+      <input id="paper-code" type="text" value={code} onChange={event => { setCode(event.target.value); setLeft(false) }} onBlur={() => setLeft(true)}
         aria-describedby="paper-code-hint" spellCheck={false} autoComplete="off" />
-      <div role="status">{code.trim() && t(matchesPaper(code, digest) ? 'paperMatch' : 'paperMismatch')}</div>
+      <div role="status" className={result === 'paperMismatch' ? 'verifier-mismatch' : undefined}>{result && t(result)}</div>
     </section>
   )
 }

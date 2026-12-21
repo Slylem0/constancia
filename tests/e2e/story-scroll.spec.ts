@@ -488,3 +488,19 @@ test.describe('evidence', () => {
     renameSync(await video.path(), `${shots}/story.webm`)
   })
 })
+
+for (const locale of ['en-US', 'es-CO']) {
+  test(`011 AC-8: the certificate card's last lines do not overlap (${locale})`, async ({ browser }) => {
+    const context = await browser.newContext({ locale, viewport: { width: 1280, height: 800 } })
+    const page = await context.newPage()
+    await signedOut(page)
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', locale === 'es-CO' ? 'es-CO' : 'en')
+    await page.evaluate(() => document.fonts.ready)
+    // Layout does not depend on the scroll position: every object is always in the tree.
+    const seal = (await page.locator('.cs-seal').boundingBox())!
+    const footer = (await page.locator('.cs-footer').boundingBox())!
+    expect(footer.y).toBeGreaterThanOrEqual(seal.y + seal.height)
+    await context.close()
+  })
+}

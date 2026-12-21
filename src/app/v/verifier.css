@@ -31,6 +31,7 @@
   margin: 0 0 var(--space-3);
 }
 
+[role="status"].verifier-mismatch:not(.verifier-seal) { padding: var(--space-2) var(--space-3); }
 .verifier-mismatch {
   color: var(--mismatch);
   background: var(--mismatch-bg);

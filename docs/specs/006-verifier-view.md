@@ -72,7 +72,8 @@ Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartm
   response.
 - **AC-4:** Given the view in AC-1, when the visitor types the short code from the paper (with or
   without dashes, case-insensitive), then they see "Matches the paper" if it equals the digest
-  prefix, and "Does not match the paper" if not.
+  prefix, and "Does not match the paper", in the mismatch color, if not. A half-typed code gets no
+  verdict: the mismatch shows once 16 characters are in or the visitor leaves the field.
 - **AC-5:** Given an expired certificate (server time after expiry), when the URL is opened, then
   only "This certificate expired on {date}" is shown, with no data.
 - **AC-6:** Given a revoked certificate, when the URL is opened, then only "This certificate was
