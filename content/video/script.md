@@ -32,8 +32,15 @@ Each row starts at the indicated time. Read the final column. Leave room for the
 | 02:10 | Letter | Marisol can also draft a letter for her landlord. |
 | 02:15 | Letter | Here Amazon Bedrock is unavailable, so the app uses standard text. |
 | 02:20 | Letter | The figures come directly from her certificate. |
-| 02:25 | Architecture | Amplify Gen 3 Basic hosts the app and handles sign-in. |
+| 02:25 | Architecture | I made Constancia for the AWS Amplify your Ideas Competition. |
 | 02:30 | Architecture | Postgres policies restrict which records each account can see. |
 | 02:35 | Architecture | The public verifier reads a certificate through one dedicated function. |
 | 02:40 | Limits | Two people could agree on a false payment. Constancia cannot verify their identities. |
 | 02:47 | Limits | Marisol can show what both accounts confirmed as supporting evidence. |
+
+## Publishing requirements (official rules, checked 2026-12-21)
+
+- Say the competition line at 02:25 aloud. The rules require a verbal mention.
+- Start the video description with `#AWSAmplifyCompetition`.
+- Make it public on YouTube, Vimeo, Facebook Video or Youku, under three minutes.
+- Use no music or logo without permission.

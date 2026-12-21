@@ -8,11 +8,12 @@ brief because it is more specific. In the absence of a brief, follow this file.
 Our entry in the **AWS "Amplify Your Ideas"** hackathon is due January 15, 2027, at 23:59 GMT-8.
 **Constancia** is a co-confirmed payment history for informal work (see
 `docs/product/prd.md`). It runs on the **new AWS Amplify (Gen 3) Basic plan** (ADR-001).
-The submission includes a web app live at a public URL, a repository, a README, a video under
+The submission includes a web app live at a public URL, a public repository with an OSI license, a README, a video under
 3 minutes, and an article of at least 500 words. See `docs/hackathon/requirements.md` for the full requirements.
 
-Judges give equal weight (25% each) to **impact, technical execution on Amplify, communication,
-and originality**. Justify every decision against all four criteria.
+Judges give equal weight (25% each) to **technical innovation and originality** (it also breaks ties),
+**craft and execution, usefulness and impact, and creativity and storytelling**. Justify every decision
+against all four criteria.
 
 ## Language (non-negotiable)
 

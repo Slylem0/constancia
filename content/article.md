@@ -9,6 +9,8 @@ In the public tour, Marisol records a June 15 cash payment of COP 110,000. Doña
 
 Each confirmation records the version and a hash of the details the person saw. The original entry stays in the history. If someone tries to confirm it from an old screen, the server rejects the request.
 
+Category: `#social-good` · [Live app](https://constancia.amplify.app) · [Code](https://github.com/Slylem0/constancia) · Video: `<VIDEO_URL>`
+
 ## Summary of what we built
 
 Constancia is a bilingual (English and Spanish es-CO) web app for a person paid by recurring clients who has no pay slips. A worker records a payment. The person who paid, whom the app calls the client, signs into a separate account and confirms the same amount and date, disputes the entry, or proposes a correction. A correction is a new version, and an old confirmation cannot follow it. The worker selects a period and clients and issues a certificate with monthly totals and counts of payments confirmed by both parties. The recipient opens a QR link without an account and compares a code on the paper copy with the live certificate.
