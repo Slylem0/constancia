@@ -1,39 +1,53 @@
-# Hackathon submission checklist
+# Amplify Your Ideas — official submission requirements
 
-**Amplify Your Ideas** · December 7, 2026 – January 15, 2027, 23:59 GMT-8 · Builder Center (builder.aws.com)
+Checked 2026-12-21 against the public [challenge About page](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas), its [Rules tab (last updated December 9, 2026)](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules), and the [Builder Center FAQ](https://builder.aws.com/faq). The challenge-specific Rules govern where the general FAQ is less specific.
 
-## Required for eligibility
+## Eligibility and timing
 
-- [ ] **Agent Toolkit** proof that the *Amplify skill* is installed in the AWS Agent Toolkit
-- [ ] **AWS Amplify deployment** built within the free tier
-- [ ] **Live app** available at a public URL throughout judging. An unresponsive app is disqualified.
-- [ ] **GitHub repository** with source code and a README
-- [ ] **Demo video** under 3 minutes showing the app in action
-- [ ] **Article** of at least 500 words with these sections
-  - [ ] Summary of what we built
-  - [ ] Why it matters and what problem it solves
-  - [ ] An "aha" moment during the build
-  - [ ] A community tip or resource that helped
-  - [ ] What we learned and what we would do differently
-  - [ ] What it costs to operate the app
-- [ ] **One category tag** — `#workplace-efficiency`, `#daily-life-enhancement`,
-      `#commercial-potential`, `#social-good`, or `#personal-expression`
-- [ ] **Original work** that has never been published before
-- [ ] A profile on builder.aws.com and age over 18
+- [ ] Be at least 18 and have a builder.aws.com profile. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] Confirm residence is not in Afghanistan, Argentina, Australia, Brazil, Brunei, Croatia, Hong Kong, Indonesia, Italy, Kuwait, Malta, Philippines, Portugal, Qatar, Thailand, Uruguay, Vietnam, Saudi Arabia, Singapore, Russia, Cuba, Iran, North Korea, Belarus, Crimea, the so-called Donetsk People's Republic (DNR), the so-called Luhansk People's Republic (LNR), or the United Arab Emirates. Amazon and subsidiary/affiliate employees (including AWS), their immediate families and household members are also excluded. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] Submit one entry per individual or team; teams may have up to five people. A winning team receives one prize per submission, to allocate among its members. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] Submit during December 7, 2026, 5:00 p.m. PT through January 15, 2027, 11:59 p.m. PT. The site header displays PST; use that timezone for the deadline rather than an unspecified local time. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [About](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas)
+- [ ] Expect eligibility verification at the finalist stage; AWS may verify residence, age and employment against public profiles and may request a LinkedIn profile or another third-party-verifiable source. Winners are announced after verification, which may extend the announced timeline. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
 
-## Judging
+## Build and ship gate (pass/fail)
 
-1. Gate 1 — AI scoring → top 100 (week of January 18)
-2. Gate 2 — AWS experts → 50 finalists (week of January 25)
-3. Revisions — one week with judges' feedback (week of February 1)
-4. Gate 3 — 10 winners, 2 per category (week of February 8)
+- [ ] Install the AWS Agent Toolkit with the AWS Amplify skill, **use** the skill to build the app, and provide proof of installation/use. The specific proof format is **not stated**. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [About](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas)
+- [ ] Build and deploy a web app with an AWS Amplify front end, built on the AWS Amplify free tier. Keep it live at a publicly reachable URL for the AI scoring system and human judges at evaluation, including during finalist revisions if selected. A failed ship gate does not advance, irrespective of article or idea quality. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] Create an original application that has **not previously been published**. The Rules do **not state** whether public development posts or a public repository count as prior publication of the application; do not infer an exception. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] Include every submission requirement (article, repository, video and working app); the ship gate is pass/fail with no exceptions. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
 
-Criteria (25% each) — **Impact · Technical execution on Amplify · Communication · Originality**.
+## Submission materials
 
-> At Gate 1, AI reads the article and README. State the problem, solution, use of AWS, and
-> operating costs explicitly so each is easy to extract.
+- [ ] Link a **public GitHub repository** containing the application code and README, under an **approved OSI Open Source License**. GitLab alone does not satisfy this challenge's GitHub-specific rule, even though the general project form accepts it. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [FAQ](https://builder.aws.com/faq)
+- [ ] Provide a working demo video **less than three minutes** (judges need not watch beyond three minutes). Verbally mention that it was made for the **AWS Amplify your Ideas Competition**, and put `#AWSAmplifyCompetition` **at the beginning of the video description**. Upload it publicly to **YouTube, Vimeo, Facebook Video, or Youku** and link it in the submission. Do not include third-party trademarks, copyrighted music, or other copyrighted material without permission. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] Publish an article of **at least 500 words on AWS Builder Center**. It must include an overview of the build and why it matters/problem solved; a key insight or “aha” moment; a community tip or resource; lessons learned and what you would do differently; operating cost; the designated app category; and links to the live app, repository and video. Exact heading names or section order are **not stated**. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] Designate one category and tag the **hackathon project** with its matching tag: `#workplace-efficiency`, `#daily-life-enhancement`, `#commercial-potential`, `#social-good`, or `#personal-expression`. A separate mandatory article tag is **not stated**; the FAQ permits up to five project tags, but this challenge requires the matching category tag. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [About](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas) [FAQ](https://builder.aws.com/faq)
+- [ ] Give the Builder Center project a title (maximum 255 characters), description (maximum 512 characters), and body; include the required links and article in the submission. A competition-specific title prefix or prescribed title format is **not stated**. [FAQ](https://builder.aws.com/faq) [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+
+## How and where to submit
+
+- [ ] On the challenge's **Your project** tab, sign in with Builder ID and join the hackathon, then select **Start your project**. Only the team leader can edit/publish the project. This describes the required submission route; no sign-in or submission was performed for this check. [FAQ](https://builder.aws.com/faq)
+- [ ] **Publish** the hackathon project before the January 15 deadline: a saved draft is not a submission and cannot be published after the event ends. Publish the separate Builder Center article and include its content/link with the project; the Rules require the published article but do **not state** a specific article-link field in the project form. [FAQ](https://builder.aws.com/faq) [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- [ ] The general FAQ says projects cannot be edited after the hackathon closes, while the challenge Rules promise finalists one week to revise. The **mechanism for post-deadline finalist revisions is not stated**; await AWS's communicated revision window rather than assuming the ordinary project editor remains open. [FAQ](https://builder.aws.com/faq) [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+
+## Judging and schedule
+
+- **Ship gate:** the live app and all submission requirements are checked before scoring. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- **Gate 1 (week of January 18, 2027):** AI scoring **and human review** of all qualifying submissions; top 100 by composite score advance. The Rules do **not state** that AI reads only the article and README. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [About](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas)
+- **Gate 2 (week of January 25):** AWS experts evaluate the top 100 on the same criteria/weights and choose 50 finalists. **Finalist revisions (week of February 1):** feedback and one week to revise within the AWS-communicated window; unrevised entries are judged as originally submitted. **Gate 3 (week of February 8):** AWS experts re-score finalists and select one champion and one runner-up per category (10 winners). The formal judging period runs January 16, 2027, 12:00 a.m. PT through February 12, 2027, 11:59 p.m. PT. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [About](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas)
+- **Winning projects announced:** week of February 22, 2027, subject to eligibility verification; AWS may extend the announcement. [About](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas) [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- **Criteria, 25% each at every scoring gate:** Technical innovation and originality; Craft and execution; Usefulness and impact; Creativity and storytelling. Ties are decided by the higher Technical innovation and originality score. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
 
 ## Prizes
 
-Per category, the winner receives USD 15,000 plus 5,000 in credits. The runner-up receives USD
-5,000 plus 5,000 in credits.
+- Five category champions each receive **$15,000 USD cash and $5,000 AWS Promotional Credits**; five runners-up each receive **$5,000 USD cash and $5,000 AWS Promotional Credits**. Total pools: **$100,000 cash and $50,000 credits**. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+- Each winning project also receives a swag bundle (jacket, backpack, keyboard; approximate retail value $600), a certificate, inclusion in a web-based showcase led by AWS experts, and a feature in a re:Invent 2027 demo video. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+
+## What this changes for us
+
+1. **Video:** add a verbal competition mention and put `#AWSAmplifyCompetition` first in the public video's description; host on an allowed platform. Our previous checklist required only a sub-three-minute demo. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+2. **Repository:** ensure the public GitHub repo has an approved OSI license, not only code and README. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+3. **Submission:** publish both the Builder Center article (with app/repo/video links and category) and the hackathon project (with its category tag) by January 15, 11:59 p.m. PST; a draft project does not count. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [FAQ](https://builder.aws.com/faq)
+4. **Judging narrative:** replace the former AI-only Gate 1 and generic rubric with AI **plus human** review and the four exact criterion names; do not claim that only the article and README are read. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules)
+5. **Originality and revisions:** confirm the app has not previously been published, and do not rely on ordinary project editing after close; the finalist revision mechanism is not stated. [Rules](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas?tab=rules) [FAQ](https://builder.aws.com/faq)
