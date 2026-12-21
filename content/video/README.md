@@ -1,6 +1,26 @@
-# Constancia silent cut
+# Constancia · Silent cut v2
 
-The draft runs 2:40. Use the clean read in [the script](script.md) for narration.
+The [timed voiceover](script.md) also supplies the burned-in subtitles.
+Build and start localhost as described below. From content/video run
+
+```sh
+mkdir -p raw out
+export TMPDIR="$PWD/out"
+(cd remotion && node ../record/run.mjs record confirm result letter)
+node record/public.mjs story demo june cert
+node remotion/v2.mjs
+ffprobe -hide_banner out/constancia-demo-v2.mp4
+```
+
+Stop the local server after the first capture. Public capture opens the landing,
+the in-browser simulation and the README certificate without signing in.
+Check the in points in remotion/v2.mjs after recapture because load times vary.
+The v2 compositor uses Playwright and FFmpeg directly. Inspect out/stills-v2
+and the [shot list](shot-list.md) before export.
+
+## Original draft
+
+The draft runs 2:40. Use the clean read in [the first script](script-v1.md) for narration.
 The 2026-12-20 cut inserts the dispute at 1:03 and starts architecture at 2:05.
 The production shot list describes a future live take. For this draft, use the local
 instructions below. No inbox, AWS credentials, cloud calls, music or audio track are needed.
@@ -39,8 +59,7 @@ The recorder uses the root Playwright installation. Each take uses a fresh conte
 and mocked responses based on the walkthrough, certificate, verifier and letter tests.
 The browser clock is fixed at December 20, 2026. Desktop capture is 1920×1080
 at scale factor 1 with enlarged page content. Phone capture is 390×844 at scale
-factor 1. The recorder blurs the address in the field and OTP instructions and
-replaces one prohibited adjective in the app disclaimer with an ellipsis.
+factor 1. The synthetic sign-in address stays visible.
 The WhatsApp link stays unopened. Only localhost requests are allowed.
 
 To repeat individual takes, run e.g. `npm run record -- dispute excluded` before

@@ -8,7 +8,7 @@ for (const font of ['zilla-slab-600-latin', 'atkinson-hyperlegible-next-latin'])
     '../raw/' + font + '.woff2',
   )
 const vo = Object.fromEntries(
-  [...readFileSync('../script.md', 'utf8').matchAll(/^(S\d+D?): (.+)$/gm)].map(
+  [...readFileSync('../script-v1.md', 'utf8').matchAll(/^(S\d+D?): (.+)$/gm)].map(
     (m) => m.slice(1),
   ),
 )

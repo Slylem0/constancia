@@ -22,20 +22,20 @@ const durations = {
 const token = 'a'.repeat(42) + 'A'
 const date = '2026-12-20',
   iso = date + 'T18:00:00Z'
-const links = ['Alba', 'Luz'].map((name, i) => ({
+const links = ['Alba', 'Doña Luz'].map((name, i) => ({
   id: 'link' + i,
   worker_id: 'worker',
   witness_id: 'payer' + i,
-  display_name: 'Demo household ' + name,
+  display_name: name,
   status: 'active',
   created_at: iso,
   accepted_at: iso,
-  worker: { name: 'Demo Worker' },
+  worker: { name: 'Marisol' },
 }))
 function snapshot(sample) {
   return {
     demo: 'true',
-    worker_name: 'Demo Worker',
+    worker_name: 'Marisol',
     from_date: '2026-10-10',
     to_date: sample ? '2026-12-09' : date,
     issued_on: sample ? '2026-12-09' : date,
@@ -167,7 +167,7 @@ async function shot(key) {
       my_profile: [
         {
           user_id: id,
-          name: id === 'worker' ? 'Demo Worker' : 'Demo Witness Alba',
+          name: id === 'worker' ? 'Marisol' : 'Alba',
           locale: 'en',
           time_zone: 'America/Bogota',
         },
@@ -216,26 +216,8 @@ async function shot(key) {
   await p.addInitScript((phone) => {
     document.addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style')
-      style.textContent =
-        'input[type=email]{filter:blur(7px)}' + (phone ? '' : 'body{zoom:1.48}')
+      style.textContent = phone ? '' : 'body{zoom:1.48}'
       document.head.append(style)
-      const mask = () => {
-        const walker = document.createTreeWalker(
-          document.body,
-          NodeFilter.SHOW_TEXT,
-        )
-        while (walker.nextNode()) {
-          const node = walker.currentNode
-          if (node.data.includes('demo@example.test'))
-            node.parentElement.style.filter = 'blur(7px)'
-          if (node.data.includes('official document'))
-            node.data = node.data.replace('official document', '[…] document')
-        }
-      }
-      new MutationObserver(mask).observe(document.body, {
-        childList: true,
-        subtree: true,
-      })
       document.addEventListener('pointerdown', (e) => {
         const dot = document.createElement('div')
         dot.style.cssText =
