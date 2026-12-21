@@ -14,6 +14,10 @@ date: 2026-12-20
 > (AC-8 to AC-13). The three steps of AC-1 are now the hero drawing and story scenes 3, 4 and 6.
 > Numbered after Rev. 2 (AC-7, sample illustrations); where AC-7 names the three "How it works"
 > illustrations, the story's own visuals take their place and keep its amounts (AC-9).
+>
+> Rev. 4 (2026-12-20, amended per Pablo): sign-in moves to its own page, `/sign-in` (spec 001
+> AC-25 to AC-28). The landing keeps only the link to it; the form and its section at the bottom
+> of the landing are gone. AC-1 and AC-3 changed, AC-15 new.
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -40,12 +44,14 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   certificate), the "See a sample certificate" button, and "Sign in / Create account" as a
   secondary action, in the UI language (en default, es-CO), with every string in the i18n files.
   The three steps are told by the hero drawing and by scenes 3, 4 and 6 of the story (AC-8).
+  (Changed in rev. 4: "Sign in / Create account" is a link to `/sign-in`. The landing holds no
+  sign-in form.)
 - **AC-2** — Given the button, when it is tapped, then it opens the demo certificate URL configured
   at build time (`NEXT_PUBLIC_DEMO_CERTIFICATE_URL`); if the variable is empty, the button is not
   shown (no broken link). The demo certificate shows the spec 010 "Demo data" banner first.
 - **AC-3** — Given the backend is paused or unreachable, when `/` loads, then the landing still
-  renders completely (it is static and makes no backend call before the visitor acts); only
-  sign-in reports the backend problem.
+  renders completely (it is static and makes no backend call before the visitor acts). Only the
+  sign-in page, `/sign-in`, reports the backend problem (changed in rev. 3).
 - **AC-4** — Given a signed-in user, when `/` loads, then they see their home screen as today
   (no regression in specs 001–010 e2e tests).
 - **AC-5** — Given mobile (360 px) and desktop, when the landing renders, then it follows
@@ -89,7 +95,10 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   hidden from assistive technology and the month totals have a text equivalent.
 - **AC-14** (story: call to action) — Given the last scene, then it says "It is not a government
   or bank document. It is evidence two people agreed on." and offers "See a sample certificate" (only when
-  the demo URL is configured, as AC-2) and the sign-in link to `#sign-in`.
+  the demo URL is configured, as AC-2) and the sign-in link to `/sign-in`.
+
+- **AC-15** (new, rev. 4) — Given an old link to `/#sign-in`, when the landing loads, then the
+  browser is sent to `/sign-in`.
 
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check

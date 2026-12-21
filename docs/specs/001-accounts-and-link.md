@@ -20,6 +20,10 @@ date: 2026-12-07
 
 >
 > Rev. 5 (amended per Pablo 2026-12-09): Google sign-in alongside the existing email-code flow.
+>
+> Rev. 6 (amended per Pablo 2026-12-20): sign-in becomes its own page, `/sign-in` (new AC-25 to
+> AC-28). Only presentation and routing change. Methods, tokens, redirects and sessions are the
+> same as in rev. 5.
 
 ## Problem
 A co-signature is only worth something if **another account**, different from the worker's,
@@ -38,6 +42,7 @@ with the worker.
 ## Scope
 - Includes:
   - passwordless sign-up and sign-in: 6-digit email code, Google when configured, and the existing magic link fallback;
+  - a dedicated sign-in page at `/sign-in` (AC-25 to AC-28);
   - data-processing authorization (Ley 1581 de 2012) and an 18+ declaration at sign-up;
   - language choice (English or Spanish es-CO), saved per user;
   - single-use invitation link;
@@ -154,6 +159,27 @@ with the worker.
 - **AC-24 (rev. 5):** In detected embedded browsers such as WhatsApp, configured Google
   sign-in is replaced with “Open in Chrome/Safari to use Google” (localized in es-CO) and
   the same-tab email code stays available.
+
+- **AC-25 (new, rev. 6):** Given a signed-out visitor, when she opens `/sign-in`, then she sees a
+  page of its own, in the active language (en default, es-CO), with the heading "Sign in", the
+  6-digit email code form, and the email link and Google buttons under the same conditions as
+  AC-21 and AC-24. A three-step indicator (email, code, done) shows where she is. On desktop a
+  brand panel sits beside the form; on a phone it shrinks to a band above it. The page has a link
+  back to `/`, the language switch and the privacy notice link.
+- **AC-26 (new, rev. 6):** Given any sign-in method used on `/sign-in`, when it succeeds, then the
+  visitor lands on `/` (her home, or the profile step for a new account), exactly as before. The
+  email-link and Google return URL is `/`. A visitor who already has a session and opens
+  `/sign-in` is sent to `/` without seeing the form.
+- **AC-27 (new, rev. 6):** Given an invitation (`/join`) or a payment confirmation link
+  (`/confirm`) opened without a session, then the sign-in form still appears on that page, and
+  the visitor returns to the same URL, fragment included, after signing in (AC-5, AC-23).
+- **AC-28 (new, rev. 6):** Given `/sign-in`, then (a) the brand panel plays one slow loop of a
+  receipt that is declared, gets the "confirmed by both parties" stamp and shows its carbon copy;
+  with `prefers-reduced-motion` it shows the final frame and nothing moves; (b) the page does not
+  scroll sideways from 360 to 1920 px; (c) changing step does not move the heading or the
+  indicator above it, and the privacy link stays at the foot of the page while the content fits
+  the window; (d) keyboard and screen reader order is: back link, language switch,
+  heading, form, then the decorative panel.
 
 ## Design and technical notes
 - Platform: ADR-001 and ADR-002 (both accepted). Passwordless auth in `production`: `emailOtp`
