@@ -70,11 +70,15 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   example. Amounts and dates match the sample certificate (October: one confirmed payment of
   COP 100,000, formatted by `Intl` for the locale). The only statistic is the README's 54.5% of
   employed people in informal work (July to September 2026), with a link to DANE.
-- **AC-10** (story: motion) — On a wide screen (880 px and up) the visual stays in view while the
-  scenes scroll past, centered on the same horizontal axis as the text, and changes with the scene
-  whose text reaches the middle of the screen; on a phone the visuals sit under their
-  scene and appear as they enter the viewport. Scroll position drives the change; scrolling is
-  never intercepted, snapped or slowed. Only `transform` and `opacity` animate.
+- **AC-10** (story: motion) — On a wide screen (880 px and up) one sticky stage holds the story and
+  the same objects travel between scenes, driven by scroll position through a spring: the slip is
+  written by Marisol (scene 3), moves across to Doña Luz's phone and is stamped, with its carbon
+  copy sliding out (scene 4), flies down into a stack with the other months (scene 5), and the
+  stack folds into the certificate (scene 6). The text takes the side the action leaves free (right
+  in scene 5) and shares one horizontal axis with the stage. Scrolling back up reverses every
+  movement exactly. Scrolling is never intercepted, snapped or slowed. Only `transform` and
+  `opacity` change, on layers promoted with `will-change`. On a phone each scene holds its own
+  drawing, which builds as it enters the viewport.
 - **AC-11** (story: reduced motion) — Given `prefers-reduced-motion: reduce`, then all seven
   scenes and their finished visuals are visible at once, in order, with no sticky stage and no
   transitions.
@@ -95,12 +99,13 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   synthetic payments; it touches no real row).
 - Cost: none (static page, CDN).
 
-- Story (AC-8 to AC-14): `src/components/story-scroll.tsx` and `src/components/story/`. One
-  drawing, `StoryVisual`, shows the same desk at any scene number. On a wide screen one instance
-  is sticky and follows the scene in view; on a phone each scene holds its own instance, drawn one
-  scene behind until it enters the viewport. Parts show and move through CSS custom properties,
-  so only `opacity` and `transform` change. No new dependency.
-
+- Story (AC-8 to AC-14): `src/components/story-scroll.tsx`, `src/components/story/`. Wide screens
+  mount `StoryStage` (`story-stage.tsx`): a fixed 1200 x 720 world fitted to the box, every object
+  a layer placed by its center, with `x`, `y`, `scale`, `rotate` and `opacity` read from scroll with
+  `useScroll`, `useSpring` and `useTransform` (key points per scene, a short rest around each whole
+  scene number). Phones and the static (reduced motion, short window) layout use `StoryVisual`
+  (`story-visual.tsx`): one drawing per scene, whose parts show and move through CSS custom
+  properties, drawn one scene behind until the scene enters the viewport. No new dependency.
 - Story vocabulary: AC-6 and `docs/legal/risks.md` §2 ban "proof of income" and "official", so the
   landlord asks for a "payslip" (the word the hero line already uses) and the limit is "not a
   government or bank document". The brief's literal wording was not used for that reason.

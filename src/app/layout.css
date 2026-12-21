@@ -912,26 +912,112 @@ li[data-done] > .tick::after {
   .story-steps { gap: var(--space-7); }
 }
 
-/* The wide, moving layout. Each scene's text sits in the middle of its row and the drawing is
-   centered in a full-height sticky column, so the text that is active and the drawing share one
-   horizontal axis. Padding above the first and below the last scene lets both pin and release at
-   that axis. */
+/* The wide, moving layout. The text scrolls over one sticky stage that fills the same box. Each
+   scene's text sits in the middle of its row, on the side the action leaves free (scene 5 moves it to
+   the right), and the stage is as tall as the viewport, so the active text and the stage share one
+   horizontal axis. Padding above the first and below the last scene lets the stage pin and release
+   at that axis. */
 @media (min-width: 880px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  .story-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--space-7); align-items: start; }
-  .story-steps { grid-area: 1 / 1; gap: 0; padding-block: 20svh; }
+  .story-body { display: grid; }
+  .story-steps { position: relative; z-index: 1; grid-area: 1 / 1; gap: 0; padding-block: 20svh; }
   .story-scene { display: flex; align-items: center; min-height: 60svh; }
+  .story-scene[data-side="right"] { justify-content: flex-end; }
+  .story-text { max-width: 36%; }
   .story-figure { display: none; }
   .story-stage {
-    display: flex;
-    align-items: center;
-    grid-area: 1 / 2;
+    display: block;
+    grid-area: 1 / 1;
     position: sticky;
     top: 0;
     height: 100svh;
-    width: 100%;
+    align-self: start;
+    pointer-events: none;
   }
-  .story-stage .sv { max-width: 30rem; margin-inline-start: auto; }
 }
+
+/* The stage (src/components/story/story-stage.tsx): a fixed 1200 x 720 world fitted to the box. Every
+   object is a layer placed by the center of its box and moved by script with transform and opacity
+   only. Inside it, type sizes are in world pixels, so they scale with the world. */
+.cs-root { position: absolute; inset: 0; overflow: clip; }
+.cs-world { position: absolute; left: 50%; top: 50%; width: 1200px; height: 720px; margin: -360px 0 0 -600px; transform: scale(var(--k)); }
+.cs-overlay {
+  position: absolute; left: 50%; top: 50%;
+  width: calc(1200px * var(--k)); height: calc(720px * var(--k));
+  margin-left: calc(-600px * var(--k)); margin-top: calc(-360px * var(--k));
+}
+.cs-obj { position: absolute; left: 0; top: 0; box-sizing: border-box; will-change: transform, opacity; }
+.cs-stamp { position: absolute; left: 0; top: 0; margin: 0; width: max-content; will-change: transform, opacity; }
+
+.cs-calendar { display: grid; align-content: start; gap: 12px; }
+.cs-month { color: var(--ink-2); font-size: 22px; line-height: 1; }
+.cs-days { display: grid; grid-template-columns: repeat(7, 72px); gap: 8px; }
+.cs-day {
+  display: grid; align-content: center; justify-items: center; gap: 6px; height: 96px;
+  background: var(--sheet); border: 2px solid var(--rule-strong); border-radius: var(--radius-paper);
+  color: var(--ink-2); font-size: 20px; line-height: 1;
+}
+.cs-day b { color: var(--ink); font-size: 28px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.cs-day.marked { background: var(--carbon-tint); border: 3px solid var(--carbon); }
+.cs-note svg { display: block; width: 100%; height: 100%; fill: var(--sheet); stroke: var(--ink-2); stroke-width: 3; }
+.cs-note circle { fill: none; }
+
+.cs-form { display: grid; align-content: start; gap: 14px; padding: 24px 28px; background: var(--sheet); border: 2px solid var(--rule-strong); border-radius: var(--radius-paper); }
+.cs-form-title { padding-bottom: 12px; border-bottom: 1px solid var(--rule); color: var(--ink); font: 600 26px / 1.1 var(--font-display); }
+.cs-form-label { color: var(--ink-2); font-size: 22px; font-weight: 700; }
+.cs-field { position: relative; display: block; height: 72px; background: var(--paper); border-radius: var(--radius-paper); }
+.cs-missing { position: absolute; inset: 0; border: 3px dashed var(--ink-3); border-radius: var(--radius-paper); }
+.cs-pencil { position: absolute; left: 20px; top: 20px; color: var(--ink-2); font-size: 26px; font-style: italic; transform: rotate(-2deg); }
+
+.cs-copy { position: absolute; inset: 0; background: var(--carbon-copy); border-radius: var(--radius-paper); }
+.cs-sheet { position: absolute; inset: 0; background: var(--sheet); border: 1.5px solid var(--rule-strong); border-radius: var(--radius-paper); }
+.cs-perf { position: absolute; left: 30px; top: 12px; bottom: 12px; border-left: 2px dashed var(--rule-strong); }
+.cs-label { position: absolute; left: 50px; top: 20px; color: var(--ink-2); font-size: 21px; line-height: 1.2; }
+.cs-amount { position: absolute; left: 50px; top: 60px; color: var(--ink); font: 600 40px / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; white-space: nowrap; }
+.cs-date { position: absolute; left: 50px; bottom: 20px; color: var(--ink-2); font-size: 21px; line-height: 1.2; }
+.cs-edge { position: absolute; inset: -1px; border: 3px dashed var(--declared); border-radius: var(--radius-paper); }
+.cs-twosheets { position: absolute; right: 22px; top: 22px; width: 30px; height: 36px; }
+.cs-twosheets i { position: absolute; width: 22px; height: 28px; border: 2.5px solid var(--confirmed); border-radius: var(--radius-paper); }
+.cs-twosheets i:first-child { left: 6px; top: 6px; background: var(--confirmed); }
+.cs-twosheets i:last-child { left: 0; top: 0; background: var(--sheet); }
+
+.cs-phone { padding: 36px 10px 14px; background: var(--sheet); border: 5px solid var(--ink); border-radius: 26px; }
+.cs-phone::before { content: ""; position: absolute; top: 13px; left: 50%; width: 44px; height: 6px; margin-left: -22px; border-radius: 3px; background: var(--rule-strong); }
+.cs-screen { display: grid; align-content: start; gap: 12px; height: 100%; padding: 12px; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; }
+.cs-mini { height: 70px; background: var(--sheet); border: 2.5px dashed var(--declared); }
+.cs-line { height: 7px; background: var(--rule-strong); border-radius: 4px; }
+.cs-line.short { width: 60%; }
+.cs-button { position: relative; display: grid; place-items: center; height: 54px; overflow: hidden; background: var(--carbon); border-radius: 8px; }
+.cs-button .done { position: absolute; inset: 0; background: var(--confirmed); }
+.cs-button svg { position: relative; width: 40px; height: 30px; fill: none; stroke: var(--sheet); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+.cs-disputed { display: grid; align-content: start; gap: 14px; padding: 18px; background: var(--sheet); border: 3px solid var(--disputed); border-radius: var(--radius-paper); font-size: 21px; }
+.cs-disputed b { color: var(--disputed); font-size: 24px; }
+.cs-disputed span { padding-top: 12px; border-top: 1px solid var(--rule); color: var(--ink-2); }
+
+.cs-bar { display: grid; grid-template-columns: repeat(3, 180px); align-content: start; gap: 12px 30px; color: var(--ink-2); font-size: 21px; }
+.cs-month-cell { display: grid; gap: 12px; justify-items: center; }
+.cs-track { display: block; width: 100%; height: 36px; overflow: hidden; background: var(--rule); border-radius: var(--radius-paper); }
+.cs-fill { display: block; height: 100%; background: var(--confirmed); transform-origin: left center; }
+.cs-bar-total { grid-column: 1 / -1; margin-top: 10px; font-size: 23px; }
+.cs-bar-total b { color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+
+.cs-cert-sheet { position: absolute; inset: 0; display: grid; align-content: start; padding: 30px; background: var(--sheet); border: 1.5px solid var(--rule-strong); border-radius: var(--radius-paper); }
+.cs-brand { color: var(--ink); font: 600 28px / 1 var(--font-display); letter-spacing: -0.01em; }
+.cs-qr { position: absolute; right: 30px; top: 26px; width: 92px; height: 92px; padding: 10px; }
+.cs-qr svg { display: block; width: 100%; height: 100%; }
+.cs-qr path { fill: var(--ink); shape-rendering: crispEdges; }
+.cs-qr .cs-scan { position: absolute; inset: 0; }
+.cs-qr .cs-scan path { fill: none; stroke: var(--carbon); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; shape-rendering: auto; }
+.cs-name { margin-top: 56px; color: var(--ink); font: 600 54px / 1 var(--font-display); }
+.cs-period { margin-top: 8px; color: var(--ink-2); font-size: 22px; }
+.cs-rows { display: grid; margin-top: 22px; }
+.cs-row { display: flex; justify-content: space-between; padding-block: 11px; border-top: 1px solid var(--rule); font-size: 22px; }
+.cs-row b, .cs-total b { font-variant-numeric: lining-nums tabular-nums; }
+.cs-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--rule-strong); color: var(--ink-2); font-size: 21px; }
+.cs-total b { color: var(--ink); font: 600 30px / 1 var(--font-display); }
+.cs-seal { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding: 12px 16px; background: var(--confirmed-bg); border: 1.5px solid var(--confirmed); border-radius: var(--radius-paper); color: var(--confirmed); font-size: 22px; font-weight: 700; }
+.cs-seal svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--confirmed); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cs-footer { position: absolute; left: 30px; right: 30px; bottom: 22px; color: var(--ink-2); font-size: 19px; text-align: center; }
 
 /* The drawing (src/components/story/story-visual.tsx). `--s` is the scene; each part states the
    scenes it shows in (`--from` to `--to`) and CSS turns that into opacity and a small move. It

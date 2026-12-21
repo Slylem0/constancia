@@ -4,12 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEventHandler } 
 import type { Locale } from '../i18n/catalogs'
 import { interpolate, type Messages } from './core-controls'
 import { money } from './payment-values'
+import { StoryStage } from './story/story-stage'
 import { lastScene, sample, StoryVisual } from './story/story-visual'
 
 // Spec 011 AC-8 to AC-14: the landing below the hero is one short story, told in seven scenes.
 // Layout (src/app/layout.css, "Scroll story"):
-//   - 880 px and up: scenes scroll on the left, one drawing stays in view on the right and changes
-//     with the scene at the middle of the screen;
+//   - 880 px and up: one sticky stage (story/story-stage.tsx) where the same objects travel from
+//     scene to scene as the page scrolls; the text sits on the side the action leaves free;
 //   - phones: each scene holds its own drawing, which builds as it enters the viewport;
 //   - prefers-reduced-motion, or a short window: every scene shows its finished drawing, no motion.
 // The scenes are an ordered list with headings, in the server HTML, so they read the same with no
@@ -22,9 +23,19 @@ const scenes = [1, 2, 3, 4, 5, 6, 7] as const
 type Scene = (typeof scenes)[number]
 type Key = keyof Messages
 const key = (n: Scene, part: string) => `landing.story.s${n}.${part}` as Key
-// The wide layout changes the drawing when a scene's text reaches the middle of the viewport.
-const reached = (texts: (HTMLElement | null)[]) =>
-  texts.filter(node => node && node.getBoundingClientRect().top <= window.innerHeight * 0.5).length
+// The same media query as the CSS that turns the story into one sticky stage.
+const wideQuery = '(min-width: 880px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)'
+function useWide() {
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia(wideQuery)
+    const sync = () => setWide(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+  return wide
+}
 
 // One scene's own drawing, for the phone and static layouts. It is drawn one scene behind until it is
 // on screen, so the visitor watches the part that scene adds. Without script, with reduced motion or
@@ -58,35 +69,20 @@ export function StoryScroll({ t, locale, demoUrl, onSignIn }: {
   demoUrl: string
   onSignIn?: MouseEventHandler<HTMLAnchorElement>
 }) {
-  const texts = useRef<(HTMLDivElement | null)[]>([])
-  const [active, setActive] = useState<number>(1)
+  const steps = useRef<HTMLOListElement>(null)
+  const wide = useWide()
   const amount = money(sample.amount, 'COP', locale)
   const total = money(sample.total, 'COP', locale)
   const date = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long', day: 'numeric' })
     .format(Date.UTC(sample.year, sample.firstMonth, sample.payDay))
 
-  // The wide layout keeps one drawing on screen, centered like the text: it shows the last scene whose
-  // text has reached the middle of the viewport (0, the empty desk, before the first). The text
-  // blocks are watched against a zero-height line there; each crossing recounts from their positions,
-  // so a jump down the page lands on the right scene too.
-  useLayoutEffect(() => {
-    if (window.matchMedia(reducedMotion).matches) return
-    setActive(reached(texts.current))
-  }, [])
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const watcher = new IntersectionObserver(() => setActive(reached(texts.current)), { rootMargin: '-50% 0px -50% 0px' })
-    for (const text of texts.current) if (text) watcher.observe(text)
-    return () => watcher.disconnect()
-  }, [])
-
   return <section className="landing-story" aria-labelledby="landing-story-title">
     <h2 id="landing-story-title">{t['landing.story.title']}</h2>
     <p className="story-note">{t['landing.story.note']}</p>
     <div className="story-body">
-      <ol className="story-steps" aria-labelledby="landing-story-title">
-        {scenes.map(n => <li key={n} className="story-scene" data-scene={n}>
-          <div className="story-text" ref={node => { texts.current[n - 1] = node }}>
+      <ol className="story-steps" aria-labelledby="landing-story-title" ref={steps}>
+        {scenes.map(n => <li key={n} className="story-scene" data-scene={n} data-side={n === 5 ? 'right' : 'left'}>
+          <div className="story-text">
             <h3>{t[key(n, 'title')]}</h3>
             <p>{n === 3 ? interpolate(t[key(n, 'body')], { amount, date }) : t[key(n, 'body')]}</p>
             {n === 2 && <p className="story-fact">
@@ -103,7 +99,7 @@ export function StoryScroll({ t, locale, demoUrl, onSignIn }: {
         </li>)}
       </ol>
       <div className="story-stage" aria-hidden="true">
-        <StoryVisual scene={active} t={t} locale={locale} />
+        {wide && <StoryStage t={t} locale={locale} steps={steps} />}
       </div>
     </div>
     <p className="landing-limits">{t['landing.limits']}</p>

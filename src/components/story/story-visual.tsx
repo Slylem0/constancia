@@ -42,7 +42,7 @@ const place = (x: number, y: number, w = 360, h = 320) =>
 
 // A QR-like block: three finder squares and a fixed scatter of modules. Decorative, not a code.
 const qrSize = 15
-const qrPath = (() => {
+export const qrPath = (() => {
   const cells = Array.from({ length: qrSize }, () => Array<boolean>(qrSize).fill(false))
   let seed = 11
   for (const row of cells) for (let x = 0; x < qrSize; x++) {
@@ -73,7 +73,7 @@ function lines(label: string, max: number) {
   return out
 }
 
-const upper = (value: string, locale: Locale) => value.charAt(0).toLocaleUpperCase(locale) + value.slice(1)
+export const upper = (value: string, locale: Locale) => value.charAt(0).toLocaleUpperCase(locale) + value.slice(1)
 
 export function StoryVisual({ scene, t, locale }: { scene: number; t: Messages; locale: Locale }) {
   const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options })
