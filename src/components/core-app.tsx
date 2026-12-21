@@ -1,5 +1,6 @@
 'use client'
 
+import { clearDestination, consumeDestination } from '../lib/sign-in-destination'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
@@ -161,6 +162,13 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
       setScreen('signIn')
       return
     }
+    if (entry === 'home' && window.location.pathname === '/') {
+      const destination = consumeDestination()
+      if (destination) {
+        window.location.replace(destination)
+        return
+      }
+    }
     const next = await client.profile()
     if (!next) {
       setScreen('setupProfile')
@@ -280,6 +288,7 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   }
 
   const signOut = () => void run(async () => {
+    clearDestination()
     await api().signOut()
     setWitnessDeleted(false)
     setWorkerDeleted(false)

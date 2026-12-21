@@ -1,5 +1,6 @@
 'use client'
 
+import { clearDestination, signInRoot } from '../lib/sign-in-destination'
 import { SignInSteps } from './sign-in/steps'
 import { SplitField } from './split-field'
 import Image from 'next/image'
@@ -26,10 +27,6 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
   // Which way the next step slides in. Unset until the first change, so the page never animates on load.
   const [slide, setSlide] = useState<'forward' | 'back'>()
 
-  // Email links and Google come back to the page that asked: the invitation or payment link keeps its
-  // fragment (AC-23). The sign-in page has nothing to restore, so it returns to `/`.
-  const returnUrl = () => page ? new URL('/', window.location.origin).href : window.location.href
-
   function back() {
     setSlide('back')
     setSent(false)
@@ -39,6 +36,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
 
   function requestCode() {
     void run(async () => {
+      clearDestination()
       await api().sendCode(email.trim())
       setMagicSent(false)
       setInvalid(false)
@@ -50,7 +48,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
 
   function requestMagicLink() {
     void run(async () => {
-      await api().sendMagicLink(email.trim(), returnUrl())
+      await api().sendMagicLink(email.trim(), signInRoot())
       setMagicSent(true)
     })
   }
@@ -82,6 +80,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
         void run(async () => {
           try {
             await api().signIn(email.trim(), code)
+            clearDestination()
           } catch (error) {
             if (!(error instanceof Error && error.message === 'invalidCode')) throw error
             setInvalid(true)
@@ -105,8 +104,7 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
     {googleEnabled && (isEmbeddedBrowser(navigator.userAgent)
       ? <Notice>{t.googleBrowserNotice}</Notice>
       : <Button secondary className="google-sign-in" disabled={busy} onClick={() => void run(async () => {
-        // Amplify restores the original URL, including the invitation or payment fragment.
-        window.location.assign(await api().signInWithGoogle(returnUrl()))
+        window.location.assign(await api().signInWithGoogle(signInRoot()))
       })}>
         <Image src="/google-g.png" alt="" width={20} height={20} unoptimized />
         {t.continueWithGoogle}

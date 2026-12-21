@@ -25,6 +25,8 @@ date: 2026-12-07
 > AC-28). Only presentation and routing change. Methods, tokens, redirects and sessions are the
 > same as in rev. 5.
 
+> Rev. 7 (2026-12-21): sign-in returns to a clean URL (AC-23 and AC-29).
+
 ## Problem
 A co-signature is only worth something if **another account**, different from the worker's,
 confirms it. If she could open the link and confirm her own payments, the certificate would be
@@ -153,8 +155,8 @@ with the worker.
   button is hidden. The 6-digit email code stays available.
 - **AC-22 (rev. 5):** When a verified Google email matches a verified email-code account,
   Amplify Auth returns the same user ID, preserving the account's profile and history.
-- **AC-23 (rev. 5):** After Google sign-in, the visitor returns to the original entry and
-  retains the invitation or payment fragment. New accounts still complete AC-3 and AC-17.
+- **AC-23 (rev. 7):** After Google or email link sign-in, the same browser restores the original
+  invitation or payment fragment under AC-29. New accounts still complete AC-3 and AC-17.
   Invitation visitors still review and explicitly accept the AC-8 notice.
 - **AC-24 (rev. 5):** In detected embedded browsers such as WhatsApp, configured Google
   sign-in is replaced with “Open in Chrome/Safari to use Google” (localized in es-CO) and
@@ -180,6 +182,15 @@ with the worker.
   indicator above it, and the privacy link stays at the foot of the page while the content fits
   the window; (d) keyboard and screen reader order is: back link, language switch,
   heading, form, then the decorative panel.
+- **AC-29 (rev. 7):** Google and email links return to the current origin’s root. From the sign-in
+  screen until the original page returns, request URLs, query values and referrers omit the
+  invitation token and payment ID, including encoded forms.
+  Keep one pending path and fragment with its creation time in local storage for under 30 minutes.
+  Once signed in at home, consume it once and replace the page only for a valid local
+  `/join#i=<token>` or `/confirm#p=<uuid>`. Ignore URL hints and invalid or expired entries.
+  Clear it on sign-out and when starting direct sign-in from home or `/sign-in`. If storage is
+  unavailable or the email opens in another browser, the visitor stays signed in at home and
+  reopens the original link. The six-digit code still works in place.
 
 ## Design and technical notes
 - Platform: ADR-001 and ADR-002 (both accepted). Passwordless auth in `production`: `emailOtp`

@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright'
 
 const worker = { id: 'worker', email: 'worker@example.test', emailVerified: true }
 const witness = { id: 'witness', email: 'witness@example.test', emailVerified: true }
-const token = 'qjFgYUqaKHLOUqw-IKOdP7K7llCJa99Q'
+const token = 'ad30bc56'.repeat(8)
+const paymentId = '109b51a3-78db-4aa2-823c-e6eade3cf092'
 const link = {
   id: 'link', worker_id: worker.id, witness_id: witness.id, display_name: 'Mrs. Patricia',
   status: 'active', created_at: '2024-12-01T12:00:00Z', accepted_at: '2024-12-01T12:00:00Z',
@@ -75,6 +76,12 @@ async function mock(page: Page, options: {
         else user = options.googleUser
         return route.fulfill({ status: 302, headers: { location: callback.href } })
       }
+      case 'exchange':
+        expect(body?.code).toBe('mock-email-code')
+        user = witness
+        return reply({ success: true }, 200, {
+          'X-AmplifyGen3-Set-Session': JSON.stringify(['amplifygen3.session_token=mock-session; Path=/; HttpOnly']),
+        })
       case 'resume':
         expect(body?.handle).toBe('mock-handle')
         expect(request.headers()['x-amplifygen3-session']).toContain('amplifygen3.state=mock-state')
@@ -420,7 +427,7 @@ test('001 AC-1: the configured email link is an alternative to the OTP', async (
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
   expect((await request).postDataJSON()).toMatchObject({
     email: witness.email,
-    callbackURL: new URL(`/join#i=${token}`, page.url()).href,
+    callbackURL: new URL('/', page.url()).href,
   })
   await expect(page.getByText('Check your email for the sign-in link. It may open in another browser.')).toBeVisible()
 })
@@ -428,7 +435,7 @@ test('001 AC-1: the configured email link is an alternative to the OTP', async (
 for (const [path, heading] of [
   ['/', 'My payments'],
   [`/join#i=${token}`, 'Marisol asks you to confirm the payments you make to her.'],
-  ['/confirm#p=payment', 'Review payment'],
+  ['/confirm#p=' + paymentId, 'Review payment'],
 ] as const) {
   test(`001 AC-21/23: Google returns to ${path}`, async ({ page }, info) => {
     const writes = await mock(page, { googleUser: path === '/' ? worker : witness })
@@ -515,17 +522,79 @@ test('001 AC-24: WhatsApp shows browser guidance and keeps same-tab email code',
   await expect(page).toHaveURL(new RegExp(`/join#i=${token}$`))
 })
 
-test('001 AC-23: cross-origin callback resumes OAuth at home and restores the invitation fragment', async ({ page, baseURL }) => {
-  await mock(page, { googleUser: witness })
-  const target = new URL(`/join#i=${token}`, baseURL)
-  target.hostname = target.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
-  await page.goto(target.href)
-  const resume = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/token-mode/resume')
+for (const method of ['Google', 'email link']) {
+  for (const [path, value] of [['/join#i=', token], ['/confirm#p=', paymentId]]) {
+    test(`001 AC-23/29: cross-origin callback for ${method} returns to a clean URL from ${path}`, async ({ page, context, baseURL }) => {
+      await mock(page, { googleUser: witness, magicLink: true })
+      const target = new URL(path + value, baseURL)
+      target.hostname = target.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
+      const observed: string[] = []
+      await page.goto(target.href)
+      let returned = false
+      context.on('response', response => {
+        if (response.request().resourceType() === 'document' &&
+          new URL(response.url()).pathname === target.pathname) returned = true
+      })
+      context.on('request', request => {
+        if (returned) return
+        for (const url of [request.url(), request.headers().referer]) {
+          if (!url) continue
+          observed.push(url)
+          for (const param of new URL(url).searchParams.values()) {
+            observed.push(param, Buffer.from(param, 'base64url').toString())
+          }
+        }
+      })
+      let destination = page
+      if (method === 'Google') {
+        const resume = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/token-mode/resume')
+        await page.getByRole('button', { name: 'Continue with Google' }).click()
+        await resume
+      } else {
+        await page.getByLabel('Email address').fill(witness.email)
+        const sent = page.waitForRequest(req => req.url().endsWith('/sign-in/magic-link') && req.method() === 'POST')
+        await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
+        const callback = new URL((await sent).postDataJSON().callbackURL)
+        callback.searchParams.set('amplifygen3_code', 'mock-email-code')
+        destination = await context.newPage()
+        await mock(destination)
+        await destination.goto(callback.href)
+      }
+      await expect(destination).toHaveURL(target.href)
+      if (value === token) await expect(destination.getByRole('button', { name: 'Accept and continue' })).toBeVisible()
+      else await expect(destination.getByRole('heading', { name: 'Review payment' })).toBeVisible()
+      expect(returned).toBe(true)
+      expect(observed.join('\n')).not.toContain(value)
+      expect(await destination.evaluate(() => localStorage.getItem('constancia.signInDestination'))).toBeNull()
+    })
+  }
+}
+
+test('001 AC-29: direct sign-in starts fresh and ignores URL hints', async ({ page }) => {
+  await mock(page, { googleUser: worker })
+  await page.goto('/sign-in?next=' + encodeURIComponent('/join#i=' + token))
+  await page.evaluate(destination => localStorage.setItem('constancia.signInDestination',
+    JSON.stringify({ destination, createdAt: Date.now() })), '/join#i=' + token)
   await page.getByRole('button', { name: 'Continue with Google' }).click()
-  await resume
-  await expect(page).toHaveURL(target.href)
-  await expect(page.getByRole('button', { name: 'Accept and continue' })).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('constancia.signInDestination'))).toBeNull()
 })
+
+for (const [reason, destination, age] of [
+  ['expired', '/join#i=' + token, 1800000],
+  ['unsupported', '/sign-in', 0],
+] as const) {
+  test(`001 AC-29: home discards an ${reason} destination`, async ({ page }) => {
+    await mock(page, { signedIn: worker })
+    await page.addInitScript(({ destination, age }) => {
+      localStorage.setItem('constancia.signInDestination', JSON.stringify({ destination, createdAt: Date.now() - age }))
+    }, { destination, age })
+    await page.goto('/?next=' + encodeURIComponent('/join#i=' + token))
+    await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('constancia.signInDestination'))).toBeNull()
+  })
+}
 
 test('001 AC-1/2: split code entry, correction and confirmation', async ({ page }, info) => {
   const mobile = info.project.name === 'mobile'

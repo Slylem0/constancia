@@ -74,7 +74,7 @@ test('001 AC-21: Google is available only when advertised by Amplify', async () 
 })
 
 test('001 AC-22/23: delegates identity to Amplify and passes the complete callback', async () => {
-  const callbackURL = 'https://app.example.test/join#i=invitation'
+  const callbackURL = 'https://app.example.test/'
   const user = { id: 'existing-user', emailVerified: true }
   const social = vi.fn().mockResolvedValue({ data: { url: 'https://accounts.google.com/mock' }, error: null })
   const getSession = vi.fn().mockResolvedValue({ data: { session: { user } }, error: null })
