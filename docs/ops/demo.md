@@ -1,12 +1,13 @@
 # Public demo certificate
 
-Judge link: <https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ>
+Judge link: <https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ>
 
-## Six-month local sample
+## Six-month sample
 
-Keep the current judge link.
 Production and preview require Pablo's separate explicit approval and a trailing
-`--allow-hosted` flag. No hosted reseed is authorized. Test locally first.
+`--allow-hosted` flag. Test locally first. Pablo approved one production run, done on
+December 21, 2026: the certificate above expires March 21, 2027. The earlier certificate
+is unchanged and expires March 9, 2027. Any further hosted run needs a new approval.
 
 AC-7 is deferred because synthetic signup dates would be required, so the normal calculation may mark both clients as new.
 

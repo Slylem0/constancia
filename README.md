@@ -6,7 +6,7 @@
 - **Solution:** the worker records a payment, the client (the person who paid) confirms or disputes it from their own account, and the worker issues an expiring certificate that anyone can open from a QR link without an account. It is supporting evidence. It does not prove income or identity.
 - **Amplify Gen 3:** Basic plan hosting, managed Postgres with row-level security, writes only through SQL functions (RPCs), a static `/v` verifier with the token in the URL fragment, passwordless sign-in ([options](src/components/account.tsx)), and Amazon Bedrock Nova Lite for two uses (reference-letter wording and screenshot reading).
 - **[Estimated monthly cost](#operating-cost)** is USD 0 for Amplify Basic within quotas, USD 0 for CloudWatch Logs within the shared allowance and about USD 0.07 for 300 Bedrock letters. Screenshot costs and actual spend are unmeasured.
-- **Links:** [live app](https://constancia.amplify.app) · [demo certificate (synthetic data, no sign-in)](https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ) · video `<VIDEO_URL>` · article `<ARTICLE_URL>`
+- **Links:** [live app](https://constancia.amplify.app) · [demo certificate (synthetic data, no sign-in)](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) · video `<VIDEO_URL>` · article `<ARTICLE_URL>`
 
 ## Why Amplify Gen 3
 
@@ -41,7 +41,7 @@ The worker records a payment and shares a request with the client. The client si
 ## Try it
 
 - Live app: <https://constancia.amplify.app>
-- Judge demo certificate (synthetic data, no sign-in): <https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ>
+- Judge demo certificate (synthetic data, no sign-in): <https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ>
 - Demo video: `<VIDEO_URL>`
 - Article: `<ARTICLE_URL>`
 
@@ -99,7 +99,7 @@ Users can download their data, see their data rights and request deletion. Delet
 ## Status
 
 [Availability evidence for December 20, 2026](docs/ops/evidence/availability.md) records a successful live certificate check and 11 failed keep-alive runs.
-On December 20, 2026, phone and desktop checks opened the public demo without signing in. It showed five confirmed payments and excluded one dispute. The checks did not test login or identify the deployed revision. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
+On December 20, 2026, phone and desktop checks opened the public demo without signing in. It showed five confirmed payments and excluded one dispute. The checks did not test login or identify the deployed revision. On December 21 the demo was replaced with a six-month synthetic sample (20 confirmed payments, COP 2,000,000), one of which was corrected and confirmed again. The signed-out page showed the same totals. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
 
 The [feature specifications](docs/specs/) cover 001–011: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010) and the public landing (011).
 

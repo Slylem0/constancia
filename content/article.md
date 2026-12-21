@@ -15,7 +15,7 @@ We built it on the new AWS Amplify Gen 3 Basic plan: a Next.js frontend, managed
 
 The production sign-in screen defaults to a [six-digit email code](../src/components/split-field.tsx). Users can also request an email link or choose Google in a supported browser. The [sign-in form](../src/components/account.tsx) offers no password option.
 
-The public app and demo were checked on December 20. The app is live at https://constancia.amplify.app. A demo certificate with synthetic data opens without an account at https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ. No real user has tested the product yet.
+The public app and demo were checked on December 20. The app is live at https://constancia.amplify.app. A demo certificate with synthetic data opens without an account at https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ. No real user has tested the product yet.
 
 ## Why it matters and what problem it solves
 
