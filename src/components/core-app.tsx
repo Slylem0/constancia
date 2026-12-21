@@ -354,10 +354,8 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   const landing = entry === 'home' && !profile && !receipt && !deletion && (screen === 'signIn' || screen === 'loading')
   const shell = (content: ReactNode) => landing
     ? <Landing t={t} locale={locale} />
-    : inShell && profile
-      ? <AppShell t={t} locale={locale} name={profile.name} current={section} items={navItems} screen={screen} busy={busy}
-        changeLocale={changeLocale} signOut={signOut}>{content}</AppShell>
-      : <main className="sheet core">{content}</main>
+    : <AppShell wide={inShell} t={t} locale={locale} name={profile?.name ?? ''} current={section} items={navItems}
+      screen={screen} busy={busy} changeLocale={changeLocale} signOut={signOut}>{content}</AppShell>
 
   return <>
     {!inShell && <header className={landing ? 'site-header core-header landing-header' : 'site-header core-header'}>

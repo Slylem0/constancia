@@ -73,6 +73,16 @@ for (const locale of ['en', 'es-CO']) {
       expect(writes).toEqual([])
       await page.screenshot({ path: info.outputPath(`screenshot-proposal-${locale}.png`), fullPage: true })
       await amount.fill('111000')
+      // Rotating a tablet or resizing the window crosses the desktop breakpoint. The form must survive it:
+      // it used to reset, and saved today's date and cash instead of what was on screen.
+      const size = page.viewportSize()!
+      for (const width of [700, 1280, size.width]) {
+        await page.setViewportSize({ width, height: size.height })
+        await expect(page.locator('.app-shell')).toHaveCount(width >= 1024 ? 1 : 0)
+        await expect(amount).toHaveValue('111000')
+        await expect(page.locator('input[type=date]')).toHaveValue('2025-12-05')
+        await expect(page.locator('select').last()).toHaveValue('wallet')
+      }
       await page.getByRole('button', { name: spanish ? 'Guardar pago' : 'Save payment', exact: true }).click()
       await expect.poll(() => writes).toEqual([expect.objectContaining({ amount_minor: 11100000,
         currency: 'COP', paid_on: '2025-12-05', method: 'wallet', origin: 'ai_suggested' })])

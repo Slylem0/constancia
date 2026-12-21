@@ -48,14 +48,16 @@ function Icon({ section }: { section: Section }) {
   </svg>
 }
 
-/** Desktop frame for the signed-in app: sidebar on the left, the page in the main area. */
-export function AppShell({ t, locale, name, current, items, screen, busy, changeLocale, signOut, children }: {
-  t: Messages; locale: Locale; name: string; current?: Section; items: NavItem[]; screen: string
+/** Frame for the app. Wide: sidebar on the left, the page in the main area. Narrow: the page alone.
+ *  Both keep `main` in the same place in the tree, so rotating a tablet or resizing the window never
+ *  remounts the page and wipes a half-filled form. */
+export function AppShell({ wide, t, locale, name, current, items, screen, busy, changeLocale, signOut, children }: {
+  wide: boolean; t: Messages; locale: Locale; name: string; current?: Section; items: NavItem[]; screen: string
   busy: boolean; changeLocale: (locale: Locale) => void; signOut: () => void; children: ReactNode
 }) {
-  return <div className="app-shell">
-    <a className="skip-link" href="#main">{t.skipToContent}</a>
-    <header className="app-sidebar"><div className="app-sidebar-inner">
+  return <div className={wide ? 'app-shell' : 'app-column'}>
+    {wide && <a className="skip-link" href="#main">{t.skipToContent}</a>}
+    {wide && <header className="app-sidebar"><div className="app-sidebar-inner">
       <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
       <nav aria-label={t.navigation}>
         <ul>{items.map(item => <li key={item.section}>
@@ -70,8 +72,9 @@ export function AppShell({ t, locale, name, current, items, screen, busy, change
         <LanguageSwitch locale={locale} onChange={changeLocale} />
         <Button secondary disabled={busy} onClick={signOut}>{t.signOut}</Button>
       </section>
-    </div></header>
-    <main id="main" className="app-main core" data-screen={screen}>{children}</main>
+    </div></header>}
+    <main id={wide ? 'main' : undefined} className={wide ? 'app-main core' : 'sheet core'}
+      data-screen={wide ? screen : undefined}>{children}</main>
   </div>
 }
 
