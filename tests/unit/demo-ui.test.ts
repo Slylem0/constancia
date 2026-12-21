@@ -55,7 +55,7 @@ test('AC-10: demo copy and the sample letter pass the legal vocabulary list (ris
   }
 })
 
-test('AC-8: the letter screen labels the standard text, links the live sample as a separate example and shows no code', () => {
+test('AC-8: the letter screen labels the standard text, links the live sample and shows no code', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const html = renderToStaticMarkup(createElement(LetterScreen, { t, locale, dispatch: () => {}, demoUrl: 'https://example.test/v#t=x' }))

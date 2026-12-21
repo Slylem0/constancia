@@ -155,8 +155,8 @@ These clarify wording. They add no behavior. The tour is `/demo` (`src/app/demo/
   `src/lib/demo/letter.ts` holds the slot: set `frozenSample` (digest and frozen content) and add reviewed
   letters per locale to `reviewedLetters`. A reviewed letter is used only when its locale and digest match
   and it passes the 008 validator. Otherwise the template from the same snapshot is shown.
-- **Live sample certificate.** The letter screen links to it as "a separate example whose months and
-  totals are not this tour's". Never claim the two match.
+- **Live sample certificate.** Since the production run of December 21, 2026 it holds the same six months
+  as the tour. The letter screen says so, and says the December exercise payment is not in it.
 
 ## Release and demo
 

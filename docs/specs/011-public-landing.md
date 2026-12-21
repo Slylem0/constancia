@@ -52,7 +52,7 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   sign-in form.
   (Changed in rev. 5: the first action is "Try the demo", a link to `/demo` that needs no account. "See a
   sample certificate" is second, and sign-in stays visible as a link. A note says the tour is a made-up
-  simulation and that the sample certificate is a separate live example.)
+  simulation and that the sample certificate is live, with six months of demo data.)
 - **AC-2** — Given the button, when it is tapped, then it opens the demo certificate URL configured
   at build time (`NEXT_PUBLIC_DEMO_CERTIFICATE_URL`); if the variable is empty, the button is not
   shown (no broken link). The demo certificate shows the spec 010 "Demo data" banner first.
