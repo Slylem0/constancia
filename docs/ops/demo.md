@@ -2,26 +2,38 @@
 
 Judge link: <https://constancia.amplify.app/v#t=007qWIreR-yJStdoSeWe2lkOngqXaEzUocBRqaHUQBQ>
 
-After the production migration is deployed, export `DEMO_WORKER_EMAIL`,
+## Six-month local sample
+
+Keep the current judge link.
+Production and preview require Pablo's separate explicit approval and a trailing
+`--allow-hosted` flag. No hosted reseed is authorized. Test locally first.
+
+AC-7 is deferred because synthetic signup dates would be required, so the normal calculation may mark both clients as new.
+
+For local testing, export `DEMO_WORKER_EMAIL`,
 `DEMO_WITNESS_ALBA_EMAIL` and `DEMO_WITNESS_LUZ_EMAIL` as three dedicated,
 team-controlled demo inboxes. Each address must end its local part with
 `+constancia-demo` (for example, `worker+constancia-demo@example.test`).
 An address already associated with an account in the saved demo fixture is also accepted.
 The script checks all addresses before creating any sign-in users, and the database
-enforces the same rule before creating demo profiles. Run this from the repository with the team's Amplify CLI
-credentials and copy the printed URL to this page and the README.
+enforces the same rule before creating demo profiles. Run this from the repository against an isolated local stack.
 
 ```bash
-node scripts/seed-demo.mjs production https://constancia.amplify.app \
+node scripts/seed-demo.mjs local http://localhost:3400 \
   "$DEMO_WORKER_EMAIL" "$DEMO_WITNESS_ALBA_EMAIL" "$DEMO_WITNESS_LUZ_EMAIL"
 ```
 
-The script creates missing verified sign-in users and initializes demo profiles, two
-witness links and synthetic COP payments. The fixture includes a disputed payment and
-a corrected, confirmed payment. Existing real profiles cause the operation to fail.
+The script creates missing verified users and labels Marisol, Alba and Doña Luz as demo.
+It creates two new links on first run or upgrade, preserving prior links, payments and
+frozen certificates. Only the new links enter the June 1 through November 30, 2026
+certificate. Expect 3/4/3/3/4/3 confirmed payments by month, ten per client, totaling
+COP 2,000,000. On June 15 Doña Luz corrects COP 110,000 to COP 100,000 and Marisol
+confirms v2. There are no pending payments or unresolved disputes. The December 5
+tour exercise stays outside this ledger.
+
 Use the same addresses in the same order on reruns. The seed reuses the fixture and its
 active certificate. It issues a fresh 90-day certificate if the previous one is no
-longer active. Keep team inbox access private and share the certificate URL with judges. The public demo certificate token is intentionally
+longer active. Keep team inbox access private and use local URLs only for testing. The public demo certificate token is intentionally
 stored in plaintext in the private seed table so reruns can print the same judge URL.
 
 Open the URL in a signed-out browser. Check the Demo data banner, confirmation totals,

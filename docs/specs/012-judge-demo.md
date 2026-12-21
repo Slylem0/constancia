@@ -8,6 +8,8 @@ date: 2026-12-20
 
 # Try both sides of a payment
 
+Revision 2026-12-21 — AC-7 deferred. Preserve actual account dates and computed flags.
+
 ## Problem
 
 In the December 20 live walkthrough, a signed-out judge could inspect five payments over
@@ -94,7 +96,7 @@ outputs where available. If generation would add spend, use the template pending
   to COP 100,000 and Marisol's confirmation of v2 in order. Assert the same sequence
   in the seeded ledger. Only v2 counts once (003 AC-5–7). This is a resolved amount
   disagreement, distinct from the unrecognized-payment action in 003 AC-8.
-- **AC-7** — Given synthetic account creation dates 30 days (Alba) and 29 days
+- **AC-7** (deferred 2026-12-21: would need synthetic account dates) — Given synthetic account creation dates 30 days (Alba) and 29 days
   (Doña Luz) before each first confirmation on the link, when issued and verified,
   then only Doña Luz has the new-account flag (005 AC-16). Compute it normally from
   demo-only dates. Never override the flag or alter real account timestamps.
