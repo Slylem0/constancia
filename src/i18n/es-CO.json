@@ -421,5 +421,10 @@
   "step.recordWait": "Un cliente tiene que aceptar tu invitación primero.",
   "step.certificateHelp": "Comparte tus pagos confirmados con un arrendador o una oficina.",
   "step.certificateWait": "Necesita un pago confirmado. Pide a un cliente que confirme uno.",
-  "step.done": "Hecho"
+  "step.done": "Hecho",
+  "signIn.steps": "Progreso del inicio de sesión",
+  "signIn.step.email": "Correo",
+  "signIn.step.code": "Código",
+  "signIn.step.done": "Listo",
+  "signIn.step.completed": "completado"
 }

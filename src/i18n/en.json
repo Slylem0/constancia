@@ -421,5 +421,10 @@
   "step.recordWait": "A client has to accept your invitation first.",
   "step.certificateHelp": "Share your confirmed payments with a landlord or an office.",
   "step.certificateWait": "Needs one confirmed payment. Ask a client to confirm one.",
-  "step.done": "Done"
+  "step.done": "Done",
+  "signIn.steps": "Sign-in progress",
+  "signIn.step.email": "Email",
+  "signIn.step.code": "Code",
+  "signIn.step.done": "Done",
+  "signIn.step.completed": "completed"
 }

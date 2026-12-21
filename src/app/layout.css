@@ -1102,13 +1102,6 @@ li[data-done] > .tick::after {
   .sv-p { transition: none; }
 }
 
-.landing .landing-sign-in {
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 0 var(--space-7);
-  scroll-margin-block-start: var(--space-4);
-}
-
 @media (min-width: 560px) {
   .site-tagline {
     order: 0;

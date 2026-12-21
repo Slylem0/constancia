@@ -1,5 +1,6 @@
 'use client'
 
+import { SignInSteps } from './sign-in/steps'
 import { SplitField } from './split-field'
 import Image from 'next/image'
 import { useState } from 'react'
@@ -9,9 +10,11 @@ import { Button, Field, interpolate, Notice, PrivacyLink, ScreenTitle, type Mess
 import { isEmbeddedBrowser } from './google-browser'
 import { todayIn } from './payment-values'
 
-export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, googleEnabled }: {
+export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, googleEnabled, page = false }: {
   t: Messages; api: () => Api; afterSignIn: () => Promise<void>; run: Task; busy: boolean
   entry: 'home' | 'invite' | 'payment'; magicEnabled: boolean; googleEnabled: boolean
+  /** The dedicated `/sign-in` page (spec 001 AC-25): own heading, step indicator, and `/` as the return URL. */
+  page?: boolean
 }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -20,8 +23,15 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
 
   const [invalid, setInvalid] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  // Which way the next step slides in. Unset until the first change, so the page never animates on load.
+  const [slide, setSlide] = useState<'forward' | 'back'>()
+
+  // Email links and Google come back to the page that asked: the invitation or payment link keeps its
+  // fragment (AC-23). The sign-in page has nothing to restore, so it returns to `/`.
+  const returnUrl = () => page ? new URL('/', window.location.origin).href : window.location.href
 
   function back() {
+    setSlide('back')
     setSent(false)
     setMagicSent(false)
     setInvalid(false)
@@ -33,61 +43,70 @@ export function SignIn({ t, api, afterSignIn, run, busy, entry, magicEnabled, go
       setMagicSent(false)
       setInvalid(false)
       setCode('')
+      if (!sent) setSlide('forward')
       setSent(true)
     })
   }
 
   function requestMagicLink() {
     void run(async () => {
-      await api().sendMagicLink(email.trim(), window.location.href)
+      await api().sendMagicLink(email.trim(), returnUrl())
       setMagicSent(true)
     })
   }
 
+  const intro = entry === 'invite' ? t.inviteSignIn : entry === 'payment' ? t.paymentSignIn : t.homeSignIn
+  const secondary = sent ? <>
+    <Button secondary disabled={busy} onClick={requestCode}>{t.resend}</Button>
+    {magicEnabled && <Button secondary disabled={busy} onClick={requestMagicLink}>{t.magicLink}</Button>}
+    <Button secondary disabled={busy} onClick={back}>{t.back}</Button>
+  </> : null
+
   return <>
-    <ScreenTitle>{t.signIn}</ScreenTitle>
-    <p>{entry === 'invite' ? t.inviteSignIn : entry === 'payment' ? t.paymentSignIn : t.homeSignIn}</p>
-    {!sent ? <form onSubmit={event => { event.preventDefault(); requestCode() }}>
-      <Field label={t.email} autoFocus={Boolean(email)} value={email} onChange={event => setEmail(event.target.value)}
-        type="email" autoComplete="email" autoCapitalize="none" required disabled={busy} />
-      <Button type="submit" disabled={busy}>{busy ? t.working : t.sendCode}</Button>
-      {magicEnabled && <Button secondary disabled={busy || !email} onClick={event => {
-        if (!event.currentTarget.form?.reportValidity()) return
-        requestMagicLink()
-      }}>{t.magicLink}</Button>}
-    </form> : <form onKeyDown={event => {
-      if (!busy && event.key === 'Escape') back()
-    }} onSubmit={event => {
-      event.preventDefault()
-      void run(async () => {
-        try {
-          await api().signIn(email.trim(), code)
-        } catch (error) {
-          if (!(error instanceof Error && error.message === 'invalidCode')) throw error
-          setInvalid(true)
-          setCode('')
-          return
-        }
-        setConfirmed(true)
-        await new Promise(resolve => setTimeout(resolve, 850))
-        await afterSignIn()
-      })
-    }}>
-      <SplitField t={t} value={code} busy={busy} invalid={invalid} confirmed={confirmed}
-        change={value => { setInvalid(false); setCode(value) }} />
-      {invalid && <Notice error>{t.invalidCode}</Notice>}
-      <Notice>{confirmed ? t.codeConfirmed : interpolate(t.codeSent, { email })}</Notice>
-      <Button type="submit" disabled={busy}>{busy ? t.working : t.signIn}</Button>
-      <Button secondary disabled={busy} onClick={requestCode}>{t.resend}</Button>
-      {magicEnabled && <Button secondary disabled={busy} onClick={requestMagicLink}>{t.magicLink}</Button>}
-      <Button secondary disabled={busy} onClick={back}>{t.back}</Button>
-    </form>}
+    {page ? <h1 className="signin-title">{t.signIn}</h1> : <ScreenTitle>{t.signIn}</ScreenTitle>}
+    {page && <SignInSteps t={t} step={confirmed ? 'done' : sent ? 'code' : 'email'} />}
+    {(!page || !sent) && <p className={page ? 'signin-intro' : undefined}>{intro}</p>}
+    <div className={page ? 'signin-step' : undefined} key={sent ? 'code' : 'email'} data-slide={page ? slide : undefined}>
+      {!sent ? <form onSubmit={event => { event.preventDefault(); requestCode() }}>
+        <Field label={t.email} autoFocus={Boolean(email)} value={email} onChange={event => setEmail(event.target.value)}
+          type="email" autoComplete="email" autoCapitalize="none" required disabled={busy} />
+        <Button type="submit" disabled={busy}>{busy ? t.working : t.sendCode}</Button>
+        {magicEnabled && <Button secondary disabled={busy || !email} onClick={event => {
+          if (!event.currentTarget.form?.reportValidity()) return
+          requestMagicLink()
+        }}>{t.magicLink}</Button>}
+      </form> : <form onKeyDown={event => {
+        if (!busy && event.key === 'Escape') back()
+      }} onSubmit={event => {
+        event.preventDefault()
+        void run(async () => {
+          try {
+            await api().signIn(email.trim(), code)
+          } catch (error) {
+            if (!(error instanceof Error && error.message === 'invalidCode')) throw error
+            setInvalid(true)
+            setCode('')
+            return
+          }
+          setConfirmed(true)
+          await new Promise(resolve => setTimeout(resolve, 850))
+          await afterSignIn()
+        })
+      }}>
+        <SplitField t={t} value={code} busy={busy} invalid={invalid} confirmed={confirmed}
+          change={value => { setInvalid(false); setCode(value) }} />
+        {invalid && <Notice error>{t.invalidCode}</Notice>}
+        <Notice>{confirmed ? t.codeConfirmed : interpolate(t.codeSent, { email })}</Notice>
+        <Button type="submit" disabled={busy}>{busy ? t.working : t.signIn}</Button>
+        {page ? <div className="signin-alt">{secondary}</div> : secondary}
+      </form>}
+    </div>
     {magicSent && <Notice>{t.magicSent}</Notice>}
     {googleEnabled && (isEmbeddedBrowser(navigator.userAgent)
       ? <Notice>{t.googleBrowserNotice}</Notice>
       : <Button secondary className="google-sign-in" disabled={busy} onClick={() => void run(async () => {
         // Amplify restores the original URL, including the invitation or payment fragment.
-        window.location.assign(await api().signInWithGoogle(window.location.href))
+        window.location.assign(await api().signInWithGoogle(returnUrl()))
       })}>
         <Image src="/google-g.png" alt="" width={20} height={20} unoptimized />
         {t.continueWithGoogle}

@@ -60,23 +60,19 @@ test('011 AC-1/5: signed-out visitors see the statement, three steps and both ac
   await expect(steps.nth(3)).toContainText('confirms from her own phone')
   await expect(steps.nth(5)).toContainText('scans the QR code')
   const signIn = page.getByRole('link', { name: 'Sign in or create an account' }).first()
-  await expect(signIn).toHaveAttribute('href', '#sign-in')
-  // The sign-in form is the existing flow, on the same page, and must not steal the first view.
-  await expect(page.getByLabel('Email address')).toBeAttached()
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  // Sign-in is a page of its own (spec 001 AC-25): the landing holds a link, not the form.
+  await expect(signIn).toHaveAttribute('href', '/sign-in')
+  await expect(page.getByLabel('Email address')).toHaveCount(0)
+  await expect(page.locator('#sign-in')).toHaveCount(0)
   await noHorizontalScroll(page)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await screenshot(page, `${info.project.name}-en`)
-
-  await signIn.click()
-  await expect(page.getByLabel('Email address')).toBeInViewport()
 
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO')
   await expect(page.getByRole('heading', { name: title.es })).toBeVisible()
   await expect(landing(page).getByRole('list', { name: 'Cómo Marisol muestra sus pagos' }).getByRole('listitem')).toHaveCount(7)
-  await expect(page.getByRole('link', { name: 'Inicia sesión o crea tu cuenta' }).first()).toBeVisible()
-  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(page.getByRole('link', { name: 'Inicia sesión o crea tu cuenta' }).first()).toHaveAttribute('href', '/sign-in')
   await noHorizontalScroll(page)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await screenshot(page, `${info.project.name}-es-CO`)
@@ -203,15 +199,17 @@ test('011 AC-2: "See a sample certificate" opens the demo URL, or is absent when
   await expect(page).toHaveURL(demoUrl)
 })
 
-test('011 AC-3: with the backend unreachable the landing renders completely; only sign-in reports it', async ({ page }) => {
+test('011 AC-3: with the backend unreachable the landing renders completely; only /sign-in reports it', async ({ page }) => {
   await page.route(/\/(auth|rest)\//, route => route.abort('connectionrefused'))
   await page.goto('/')
   await expect(page.getByRole('heading', { name: title.en })).toBeVisible()
   await expect(landing(page).getByRole('list', { name: 'How Marisol shows her payments' }).getByRole('listitem')).toHaveCount(7)
   await expect(page.getByRole('link', { name: 'Sign in or create an account' }).first()).toBeVisible()
-  const signIn = page.locator('#sign-in')
-  await expect(signIn.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
   await expect(page.locator('.landing-intro, .landing-story').getByText(/try again|couldn't/i)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Sign in or create an account' }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
 test('011 AC-3: the landing is in the static HTML, before any script or backend call', async ({ browser }) => {

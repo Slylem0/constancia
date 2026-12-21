@@ -401,7 +401,7 @@ test('003 AC-9: stale confirmation asks the witness to review again', async ({ p
 test('001 AC-14/16: browser Spanish localizes the sign-in email request', async ({ page }, info) => {
   await mock(page)
   await page.addInitScript(() => Object.defineProperty(navigator, 'language', { get: () => 'es-CO' }))
-  await page.goto('/')
+  await page.goto('/sign-in')
   await page.getByLabel('Correo electrónico').fill(witness.email)
   const request = page.waitForRequest(req => req.url().endsWith('/email-otp/send-verification-otp'))
   await page.getByRole('button', { name: 'Enviar código' }).click()
@@ -432,7 +432,8 @@ for (const [path, heading] of [
 ] as const) {
   test(`001 AC-21/23: Google returns to ${path}`, async ({ page }, info) => {
     const writes = await mock(page, { googleUser: path === '/' ? worker : witness })
-    await page.goto(path)
+    // The worker signs in on the sign-in page (spec 001 AC-25); invitations and payments carry the form.
+    await page.goto(path === '/' ? '/sign-in' : path)
     const google = page.getByRole('button', { name: 'Continue with Google' })
     await expect(google).toBeVisible()
     await expect(page.getByRole('button', { name: 'Send code', exact: true })).toBeVisible()
@@ -446,18 +447,18 @@ for (const [path, heading] of [
 
 test('001 AC-21: Google stays hidden when disabled and translates when enabled', async ({ page }) => {
   await mock(page, { magicLink: true })
-  await page.goto('/')
+  await page.goto('/sign-in')
   await expect(page.getByRole('button', { name: 'Email me a sign-in link' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0)
   await mock(page, { googleUser: worker })
-  await page.goto('/')
+  await page.goto('/sign-in')
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
 })
 
 test('001 AC-22: Google resumes the same verified worker profile as email code', async ({ page }) => {
   const writes = await mock(page, { googleUser: worker })
-  await page.goto('/')
+  await page.goto('/sign-in')
   await page.getByLabel('Email address').fill(worker.email)
   await page.getByRole('button', { name: 'Send code', exact: true }).click()
   await page.getByLabel('6-digit code').fill('123456')
@@ -465,6 +466,7 @@ test('001 AC-22: Google resumes the same verified worker profile as email code',
   await expect(page.getByText('Declared', { exact: true })).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.goto('/sign-in')
   const googlePayments = page.waitForRequest(request =>
     new URL(request.url()).pathname === '/rest/payment')
   await page.getByRole('button', { name: 'Continue with Google' }).click()

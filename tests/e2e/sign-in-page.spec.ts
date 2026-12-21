@@ -180,12 +180,12 @@ test('001 AC-26: a visitor who is already signed in is sent to `/`', async ({ pa
   await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
 })
 
-test('011 AC-1/8: the landing links to /sign-in, holds no form, and `/#sign-in` is redirected', async ({ page }) => {
+test('011 AC-1/15: the landing links to /sign-in, holds no form, and `/#sign-in` is redirected', async ({ page }) => {
   await mock(page)
   await page.goto('/')
   await expect(page.getByLabel('Email address')).toHaveCount(0)
   await expect(page.locator('#sign-in')).toHaveCount(0)
-  const link = page.getByRole('link', { name: 'Sign in or create an account' })
+  const link = page.getByRole('link', { name: 'Sign in or create an account' }).first()
   await expect(link).toHaveAttribute('href', '/sign-in')
   await link.click()
   await expect(page).toHaveURL(url => url.pathname === '/sign-in')

@@ -1,45 +1,32 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import Link from 'next/link'
+import { useEffect } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import type { Messages } from './core-controls'
 import { HeroIllustration } from './hero-illustration'
 import { money, paymentDate } from './payment-values'
 import { StoryScroll } from './story-scroll'
 
-// Spec 011: the public landing for signed-out visitors on `/`. Everything above the sign-in section
-// is static (no backend data), so it renders even when the backend is paused. The example receipt
+// Spec 011: the public landing for signed-out visitors on `/`. Everything on it is static (no backend
+// data), so it renders even when the backend is paused. Sign-in lives on `/sign-in`. The example receipt
 // is illustrative copy, labelled as an example, and uses the product's own states and vocabulary.
 // October has one confirmed payment in the sample certificate (COP 100,000 in minor units).
 const exampleAmount = 10000000
 const exampleDate = '2026-10-14'
 
-export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL ?? '', children }: {
+export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL ?? '' }: {
   t: Messages
   locale: Locale
   demoUrl?: string
-  children?: ReactNode
 }) {
-  const section = useRef<HTMLElement>(null)
-  const engaged = useRef(false)
-  const scroll = useRef(0)
   const amount = money(exampleAmount, 'COP', locale)
   const date = paymentDate(exampleDate, locale)
 
-  // The sign-in screen focuses its heading when it appears (or when its language changes). Here it
-  // sits below the fold, so that focus would pull the first view down to the form and make keyboard
-  // users skip the explanation. Until the visitor reaches for sign-in, undo that focus jump.
-  useLayoutEffect(() => {
-    scroll.current = window.scrollY
-    if (window.location.hash === '#sign-in') engaged.current = true
-  })
+  // Old links point at the form that used to sit at the bottom of this page (spec 011 AC-15).
   useEffect(() => {
-    const active = document.activeElement
-    if (engaged.current || !(active instanceof HTMLHeadingElement) || !section.current?.contains(active)) return
-    active.blur()
-    window.scrollTo(0, scroll.current)
-  })
-  const engage = () => { engaged.current = true }
+    if (window.location.hash === '#sign-in') window.location.replace('/sign-in')
+  }, [])
 
   return <main className="landing">
     <section className="landing-hero" aria-labelledby="landing-title">
@@ -48,18 +35,13 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
       <div className="landing-cta">
         <div className="landing-actions">
           {demoUrl && <a className="action" href={demoUrl}>{t['landing.sample']}</a>}
-          <a className="action secondary" href="#sign-in" onClick={engage}>{t['landing.signIn']}</a>
+          <Link className="action secondary" href="/sign-in">{t['landing.signIn']}</Link>
         </div>
         {demoUrl && <p className="landing-note">{t['landing.sampleNote']}</p>}
       </div>
       <HeroIllustration t={t} amount={amount} date={date} />
     </section>
 
-    <StoryScroll t={t} locale={locale} demoUrl={demoUrl} onSignIn={engage} />
-
-    <section id="sign-in" ref={section} className="sheet core landing-sign-in"
-      onPointerDown={engage} onKeyDown={engage}>
-      {children}
-    </section>
+    <StoryScroll t={t} locale={locale} demoUrl={demoUrl} />
   </main>
 }

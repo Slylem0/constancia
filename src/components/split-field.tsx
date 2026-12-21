@@ -49,7 +49,10 @@ export function SplitField({ t, value, change, busy, invalid, confirmed }: {
               transition={{ duration: 0.18, delay: i * 0.045 }} />}
           </span>)}
         {confirmed && <motion.b className="code-check" initial={reduced ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.24 }}>✓</motion.b>}
+          animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.24 }}>
+          <svg viewBox="0 0 16 16" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.6" /></svg>
+        </motion.b>}
       </motion.span>
     </motion.span>
   </label>

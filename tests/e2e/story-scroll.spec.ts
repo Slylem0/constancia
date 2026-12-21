@@ -139,7 +139,7 @@ test('011 AC-14: the last scene links to the sample certificate and to sign-in',
   await page.goto('/')
   const last = scenes(page).last()
   await expect(last).toContainText('It is evidence two people agreed on.')
-  await expect(last.getByRole('link', { name: 'Sign in or create an account' })).toHaveAttribute('href', '#sign-in')
+  await expect(last.getByRole('link', { name: 'Sign in or create an account' })).toHaveAttribute('href', '/sign-in')
   const sample = last.getByRole('link', { name: 'See a sample certificate' })
   if (!demoUrl) {
     await expect(sample).toHaveCount(0)

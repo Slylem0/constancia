@@ -1,0 +1,289 @@
+/* Sign-in page (spec 001 AC-25 to AC-28). The carbon-copy receipt book, laid out as a book: on the
+   left the stub that stays with the worker (carbon tint, ruled like the book), on the right the
+   original sheet you write on. A dotted perforation sits between them. Phones fold the stub into a
+   band above the form. Flat tokens only: no gradients, no glow, no blur. */
+
+.signin-page {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --gutter: var(--space-4);
+  --measure: 30rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "bar" "brand" "main" "foot";
+  background: var(--sheet);
+  /* A step sliding in from the side must not widen the page while it travels. */
+  overflow-x: clip;
+}
+
+/* ---- Form side ---- */
+.signin-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--gutter);
+}
+.signin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  color: var(--carbon);
+}
+
+.signin-page .signin-main {
+  grid-area: main;
+  width: min(100% - 2 * var(--gutter), var(--measure));
+  margin: 0;
+  justify-self: center;
+  padding: var(--space-5) 0 var(--space-6);
+}
+.signin-title {
+  margin: 0 0 var(--space-4);
+  font: 600 clamp(var(--text-2xl), 6vw, 2.75rem) / 1.1 var(--font-display);
+  letter-spacing: -0.01em;
+}
+.signin-page .signin-intro { margin: 0 0 var(--space-5); }
+
+.signin-foot {
+  grid-area: foot;
+  width: min(100% - 2 * var(--gutter), var(--measure));
+  justify-self: center;
+  border-top: 1px solid var(--rule);
+}
+.signin-foot .page-link { margin-block: var(--space-1); }
+
+/* Where you are: email, code, done. Finished steps carry a check, the current one is solid, the next
+   ones are dashed like a sheet nobody has confirmed yet. */
+.signin-steps {
+  display: flex;
+  align-items: center;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.signin-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.signin-steps li + li { flex: 1 1 0; }
+.signin-steps li + li::before {
+  content: "";
+  flex: 1 1 var(--space-4);
+  min-width: var(--space-3);
+  margin-inline: var(--space-2) var(--space-1);
+  border-top: 2px dashed var(--rule-strong);
+}
+.signin-steps li.finished::before,
+.signin-steps li.current::before { border-top-style: solid; border-top-color: var(--carbon); }
+.step-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 2px dashed var(--ink-3);
+  border-radius: var(--radius-paper);
+  color: var(--sheet);
+  transition: background-color 200ms ease-out, border-color 200ms ease-out;
+}
+.signin-steps .current .step-mark { border: 2px solid var(--carbon); background: var(--carbon-tint); color: var(--carbon); }
+.signin-steps .finished .step-mark { border: 2px solid var(--carbon); background: var(--carbon); }
+.signin-steps .current .step-name { color: var(--ink); font-weight: 700; }
+.signin-steps .finished .step-name { color: var(--ink); }
+
+/* The step you are on slides in from the side you are heading to. Everything above it stays put, and
+   the privacy link stays at the foot of the column while the content fits the window. */
+.signin-page .signin-step form { margin: 0; }
+.signin-alt { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.signin-alt .action { flex: 1 1 auto; width: auto; padding-inline: var(--space-4); }
+.signin-page .google-sign-in { margin-block-start: var(--space-3); width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .signin-step[data-slide] { animation: signin-in-forward 320ms var(--ease-out) both; }
+  .signin-step[data-slide="back"] { animation-name: signin-in-back; }
+}
+@keyframes signin-in-forward { from { opacity: 0; transform: translateX(20px); } }
+@keyframes signin-in-back { from { opacity: 0; transform: translateX(-20px); } }
+/* Reduced motion keeps the change legible: a short fade, no travel. */
+@media (prefers-reduced-motion: reduce) {
+  .signin-step[data-slide] { animation: signin-fade 160ms linear both !important; }
+}
+@keyframes signin-fade { from { opacity: 0; } }
+
+/* ---- Brand side: phone band ---- */
+.signin-brand {
+  grid-area: brand;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "mark slip" "pitch slip";
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+  padding: var(--space-4);
+  background-color: var(--carbon-tint);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='32'%3E%3Crect y='31' width='8' height='1' fill='%23d9dbe5'/%3E%3C/svg%3E");
+  border-block: 3px dotted var(--rule-strong);
+  /* The stamp scales in from larger: keep that decoration from widening the page. */
+  overflow: clip;
+}
+.signin-wordmark { grid-area: mark; margin: 0; }
+.signin-wordmark::before {
+  content: "";
+  width: var(--space-6);
+  height: var(--space-6);
+  margin-inline-end: var(--space-1);
+  background: center / contain no-repeat url("../../../design/brand/constancia-symbol.svg");
+}
+.signin-pitch {
+  grid-area: pitch;
+  margin: 0;
+  color: var(--ink);
+  font: 600 var(--text-m) / 1.25 var(--font-display);
+  text-wrap: balance;
+}
+
+/* The slip: a sheet with its carbon copy behind it. Its resting frame (reduced motion, or before the
+   loop starts) is the finished one: stamped, with the copy out. */
+.signin-slip {
+  --off: 6px;
+  grid-area: slip;
+  position: relative;
+  width: 8.75rem;
+  margin: 0 var(--off) var(--off) 0;
+}
+.slip-sheet {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--sheet);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-paper);
+  box-shadow: 0 0 0 3px var(--carbon-tint), var(--shadow-paper);
+}
+.slip-copy {
+  position: absolute;
+  inset: 0;
+  background: var(--carbon-copy);
+  border-radius: var(--radius-paper);
+  transform: translate(var(--off), var(--off));
+}
+.slip-dash {
+  position: absolute;
+  inset: -1px;
+  border: 2px dashed var(--declared);
+  border-radius: var(--radius-paper);
+  opacity: 0;
+}
+.slip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-end: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+.slip-amount {
+  font: 600 var(--text-l) / 1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.slip-line { color: var(--ink-2); font-size: var(--text-xs); }
+.slip-detail { display: none; }
+.slip-state { min-width: 0; margin-block-start: var(--space-2); display: grid; align-items: center; min-height: 2.25rem; }
+.slip-state > * { grid-area: 1 / 1; justify-self: start; }
+.slip-declared { opacity: 0; white-space: nowrap; }
+.slip-stamp {
+  padding-inline: var(--space-2);
+  border-width: 2px;
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+.slip-stamp-text { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .signin-slip .slip-declared { animation: slip-declared 10s linear infinite; }
+  .signin-slip .slip-dash { animation: slip-declared 10s linear infinite; }
+  .signin-slip .slip-stamp { animation: slip-stamp 10s linear infinite; }
+  .signin-slip .slip-copy { animation: slip-copy 10s linear infinite; }
+  .signin-slip[data-paused="true"] * { animation-play-state: paused; }
+}
+/* One loop: declared for a while, then the stamp lands, then the copy slides out (200 ms, the
+   product's one click), a long rest, and back to a fresh declared sheet. */
+@keyframes slip-declared {
+  0%, 34% { opacity: 1; }
+  36%, 90% { opacity: 0; }
+  94%, 100% { opacity: 1; }
+}
+@keyframes slip-stamp {
+  0%, 35% { opacity: 0; transform: rotate(-3deg) scale(1.3); animation-timing-function: var(--ease-out); }
+  38% { opacity: 1; transform: rotate(-3deg) scale(1); }
+  88% { opacity: 1; transform: rotate(-3deg) scale(1); }
+  92%, 100% { opacity: 0; transform: rotate(-3deg) scale(1); }
+}
+@keyframes slip-copy {
+  0%, 38% { opacity: 0; transform: translate(0, 0); animation-timing-function: ease-out; }
+  40% { opacity: 1; transform: translate(var(--off), var(--off)); }
+  88% { opacity: 1; transform: translate(var(--off), var(--off)); animation-timing-function: ease-in-out; }
+  93%, 100% { opacity: 0; transform: translate(0, 0); }
+}
+
+@media (min-width: 480px) {
+  .signin-brand { padding-inline: var(--space-5); }
+  .signin-slip { width: 9.5rem; }
+  .signin-pitch { font-size: var(--text-l); }
+}
+
+/* ---- Desktop: stub left, original right ---- */
+@media (min-width: 880px) {
+  .signin-page {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "brand bar" "brand main" "brand foot";
+  }
+  .signin-page { --gutter: var(--space-7); --measure: 32rem; }
+  .signin-page .signin-main { padding-block-start: clamp(var(--space-5), 8vh, var(--space-8)); }
+
+  .signin-brand {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-7);
+    border-block: 0;
+    border-inline-end: 3px dotted var(--rule-strong);
+  }
+  .signin-wordmark { font-size: var(--text-xl); margin-block-end: auto; }
+  .signin-wordmark::before { width: var(--space-7); height: var(--space-7); }
+  .signin-pitch {
+    max-width: 14ch;
+    margin-block-start: auto;
+    font-size: clamp(var(--text-2xl), 3.6vw, 3.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+  }
+  .signin-slip {
+    --off: 12px;
+    width: min(100%, 25rem);
+    margin: var(--space-7) var(--off) auto 0;
+  }
+  .slip-sheet { padding: var(--space-5); gap: var(--space-2); }
+  .slip-detail { display: flex; }
+  .slip-line.slip-detail { display: block; }
+  .slip-amount { font-size: var(--text-2xl); }
+  .slip-stamp { padding-inline: var(--space-3); }
+  .slip-stamp-text { display: inline; }
+}

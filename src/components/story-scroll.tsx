@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEventHandler } from 'react'
+import Link from 'next/link'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import { interpolate, type Messages } from './core-controls'
 import { money } from './payment-values'
@@ -63,11 +64,10 @@ function Figure({ n, t, locale }: { n: Scene; t: Messages; locale: Locale }) {
   </div>
 }
 
-export function StoryScroll({ t, locale, demoUrl, onSignIn }: {
+export function StoryScroll({ t, locale, demoUrl }: {
   t: Messages
   locale: Locale
   demoUrl: string
-  onSignIn?: MouseEventHandler<HTMLAnchorElement>
 }) {
   const steps = useRef<HTMLOListElement>(null)
   const wide = useWide()
@@ -92,7 +92,7 @@ export function StoryScroll({ t, locale, demoUrl, onSignIn }: {
             {n === 5 && <p className="sr-only">{interpolate(t['landing.story.s5.alt'], { amount, total })}</p>}
             {n === lastScene && <div className="landing-actions story-actions">
               {demoUrl && <a className="action" href={demoUrl}>{t['landing.sample']}</a>}
-              <a className="action secondary" href="#sign-in" onClick={onSignIn}>{t['landing.signIn']}</a>
+              <Link className="action secondary" href="/sign-in">{t['landing.signIn']}</Link>
             </div>}
           </div>
           <Figure n={n} t={t} locale={locale} />

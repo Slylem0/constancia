@@ -26,7 +26,7 @@ test('011 AC-1: both catalogs carry the same landing keys, all translated', () =
   }
 })
 
-test('011 AC-1: the landing shows the statement, the three steps and both actions in each language', () => {
+test('011 AC-1: the landing shows the statement, the three steps and both actions in each language, and links to /sign-in', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const html = render(locale, demo)
@@ -36,7 +36,7 @@ test('011 AC-1: the landing shows the statement, the three steps and both action
       expect(text(html), key).toContain(t[key])
     }
     expect(html.match(/<li class="story-scene"/g)).toHaveLength(7)
-    expect(html).toContain('href="#sign-in"')
+    expect(html).toContain('href="/sign-in"')
   }
 })
 
@@ -47,7 +47,7 @@ test('011 AC-2: the sample button opens the configured demo URL and is hidden wh
     const empty = render(locale, '')
     expect(empty).not.toContain(t['landing.sample'])
     expect(empty).not.toContain(t['landing.sampleNote'])
-    expect(empty).toContain('href="#sign-in"')
+    expect(empty).toContain('href="/sign-in"')
   }
 })
 

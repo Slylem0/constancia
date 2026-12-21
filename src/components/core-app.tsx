@@ -333,11 +333,11 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   const deletionError = error && <Notice error>{error === 'dataRights.failed'
     ? interpolate(t[error], { email: dataRightsContact.email }) : t[error]}</Notice>
 
-  // Spec 011: signed-out visitors on `/` get the public landing, with sign-in as its last section.
+  // Spec 011: signed-out visitors on `/` get the public landing; sign-in is its own page, `/sign-in`.
   // It also shows while the session check runs, so a paused backend never hides the product.
   const landing = entry === 'home' && !profile && !receipt && !deletion && (screen === 'signIn' || screen === 'loading')
   const shell = (content: ReactNode) => landing
-    ? <Landing t={t} locale={locale}>{content}</Landing>
+    ? <Landing t={t} locale={locale} />
     : inShell && profile
       ? <AppShell t={t} locale={locale} name={profile.name} current={section} items={navItems} screen={screen} busy={busy}
         changeLocale={changeLocale} signOut={signOut}>{content}</AppShell>
