@@ -39,7 +39,7 @@ In every [workflow](../../../.github/workflows/keep-alive.yml) run, GitHub repor
 
 ## Cause and fix (December 20, 2026)
 
-The run log shows `curl: (22) ... 404` with PostgREST error `PGRST125 "Invalid path specified in request URL"`: the workflow called `/rest/v1/rpc/heartbeat`, while the Amplify Gen 3 backend serves RPCs at `/rest/rpc/<name>` (the live verifier calls `/rest/rpc/verify_certificate`). Commit `fix(ops): keep-alive calls /rest/rpc/heartbeat` corrects the path. The fix takes effect on the first scheduled run after it reaches `main` on GitHub; until a successful run is recorded here, the keep-alive remains unproven.
+The run log shows `curl: (22) ... 404` with PostgREST error `PGRST125 "Invalid path specified in request URL"`: the workflow called `/rest/v1/rpc/heartbeat`, while the Amplify Gen 3 backend serves RPCs at `/rest/rpc/<name>` (the live verifier calls `/rest/rpc/verify_certificate`). Commit `fix(ops): keep-alive calls /rest/rpc/heartbeat` corrects the path. The fix takes effect on the first scheduled run after it reaches `main` on GitHub; The fix reached `main` on December 20, 2026. A manual run at 00:10 UTC on December 21 ([50699045443](https://github.com/Slylem0/constancia/actions/runs/50699045443)) succeeded, including the heartbeat and pending-deletion steps. The scheduled runs still need to be recorded over the following days.
 
 ## If the demo stops rendering
 
