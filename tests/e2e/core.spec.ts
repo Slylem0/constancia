@@ -624,7 +624,8 @@ test('001 AC-29: the next sign-in page clears an abandoned email request', async
   await mock(next)
   await next.goto('/sign-in')
   await expect(next.getByLabel('Email address')).toBeVisible()
-  expect(await pendingCount(next)).toBe(0)
+  // The field is in the static HTML; the cleanup runs once the page's script starts.
+  await expect.poll(() => pendingCount(next)).toBe(0)
 })
 
 test('001 AC-29: an open invitation clears the email request after 30 minutes', async ({ page }) => {
