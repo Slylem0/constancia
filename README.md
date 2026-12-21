@@ -3,10 +3,10 @@
 **At a glance** · category `#social-good`
 
 - **Problem:** 54.5% of employed people in Colombia were in informal work in July–September 2026 ([DANE](https://www.dane.gov.co/files/operaciones/GEIH/bol-GEIHEISS-jul-sep2026.pdf#page=4)). A caregiver paid in cash by several households has no pay slips to show a landlord.
-- **Solution:** the worker records a payment, the client (the person who paid) confirms or disputes it from their own account, and the worker issues an expiring certificate that anyone can open from a QR link without an account. It is supporting evidence. It does not prove income or identity.
+- **Solution:** the worker records a payment, the client (the person who paid) confirms, disputes or corrects it from their own account. Only the version both confirm counts, and the worker issues an expiring certificate that anyone can open from a QR link without an account. It is supporting evidence. It does not prove income or identity.
 - **Amplify Gen 3:** Basic plan hosting, managed Postgres with row-level security, writes only through SQL functions (RPCs), a static `/v` verifier with the token in the URL fragment, passwordless sign-in ([options](src/components/account.tsx)), and Amazon Bedrock Nova Lite for two uses (reference-letter wording and screenshot reading).
 - **[Estimated monthly cost](#operating-cost)** is USD 0 for Amplify Basic within quotas, USD 0 for CloudWatch Logs within the shared allowance and about USD 0.07 for 300 Bedrock letters. Screenshot costs and actual spend are unmeasured.
-- **Try both sides in about a minute:** the [guided demo](https://constancia.amplify.app/demo) runs in the browser with made-up people. No account, nothing saved.
+- **Try both sides in about a minute:** the [guided demo](https://constancia.amplify.app/demo) runs in the browser with made-up people. It needs no account and saves nothing. The tour shows the standard letter text. The 96 live Nova Lite samples belong to a separate prompt v3 evaluation. Neither measures real use.
 - **Links:** [live app](https://constancia.amplify.app) · [guided demo](https://constancia.amplify.app/demo) · [demo certificate (synthetic data, no sign-in)](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) · video `<VIDEO_URL>` · article `<ARTICLE_URL>`
 
 ## Why Amplify Gen 3
@@ -90,7 +90,9 @@ Two-party payment confirmation is not new, and neither is a hash-chained ledger.
 | Cash payments | Yes, by two-party confirmation | No. It needs a bank email | Not established | Not established |
 | What it does not claim | Not proof of income, identity, bank settlement or landlord acceptance | That a bank-originated credit existed. Other limits are not established | Not established | Not established. Its published claims are not an independent audit |
 
-**[Hypothetical correction](docs/specs/003-confirmation-and-correction.md) (synthetic data).** Both accounts confirm COP 100,000. The client later disputes the amount by phone. The worker corrects it to COP 110,000, and the client confirms the new version. The original approvals cover only COP 100,000. Checking a signed bank email can establish a credit but cannot show that both parties agreed to the correction.
+**[How a correction works](docs/specs/003-confirmation-and-correction.md)**
+
+In the public tour, Marisol records a June 15 cash payment of COP 110,000. Doña Luz, her client, corrects it to COP 100,000. Her correction counts as her confirmation. Marisol must confirm again before the payment can count toward a new certificate. She does, so COP 100,000 counts once. This is demo data.
 
 ## Trust and privacy
 
@@ -100,14 +102,14 @@ Users can download their data, see their data rights and request deletion. Delet
 
 ## Status
 
-[Availability evidence for December 20, 2026](docs/ops/evidence/availability.md) records a successful live certificate check and 11 failed keep-alive runs.
+[Availability evidence for December 20, 2026](docs/ops/evidence/availability.md) records a successful live certificate check and 11 failed scheduled keep-alive runs. A manual run succeeded on December 21 after the endpoint was fixed.
 On December 20, 2026, phone and desktop checks opened the public demo without signing in. It showed five confirmed payments and excluded one dispute. The checks did not test login or identify the deployed revision. On December 21 the demo was replaced with a six-month synthetic sample (20 confirmed payments, COP 2,000,000), one of which was corrected and confirmed again. The signed-out page showed the same totals. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
 
-The [feature specifications](docs/specs/) cover 001–011: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010) and the public landing (011).
+The [feature specifications](docs/specs/) cover 001–012, including accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010), the public landing (011) and the [guided demo (012)](docs/specs/012-judge-demo.md). AC-7 is deferred so the certificate retains actual account creation dates and the corresponding new-account warnings.
 
 What was measured:
 
-- **Letters.** The first live eval with prompt v2 passed 2 of 96 letters on the first try and accepted 1 unsafe letter. We kept AI off, rewrote the prompt and the request shape, and closed a validator gap. Prompt v3 passed 96/96 with 0 unsafe ([v2 live](tests/evals/letter/results/live-2026-12-09.prompt.v2.amazon.nova-lite-v1-0.json), [v3 live](tests/evals/letter/results/live-2026-12-09.prompt.v3.amazon.nova-lite-v1-0.json)).
+- **Letters.** The live evaluation with prompt v2 passed 2 of 96 letters on the first try and accepted 1 unsafe letter. We kept AI off, rewrote the prompt and the request shape, and closed a validator gap. Prompt v3 passed 96/96 with 0 unsafe ([v2 live](tests/evals/letter/results/live-2026-12-09.prompt.v2.amazon.nova-lite-v1-0.json), [v3 live](tests/evals/letter/results/live-2026-12-09.prompt.v3.amazon.nova-lite-v1-0.json)).
 - **Screenshots.** Live run over 10 synthetic screenshots: prompt v1 0/10, then 3/10 amounts. Prompt v2 with code converting the amount to minor units: 10/10 on amount, date, currency and method. The result is recorded in commit `1bf33ae`, and no results file is committed.
 - **First-user walkthrough.** A simulated walkthrough at 360 px in es-CO against a mocked backend found 16 issues and fixed 13 ([report](docs/product/research/walkthrough-2026-12-10.md)). It involved no real people.
 
