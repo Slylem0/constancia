@@ -6,7 +6,8 @@
 - **Solution:** the worker records a payment, the client (the person who paid) confirms or disputes it from their own account, and the worker issues an expiring certificate that anyone can open from a QR link without an account. It is supporting evidence. It does not prove income or identity.
 - **Amplify Gen 3:** Basic plan hosting, managed Postgres with row-level security, writes only through SQL functions (RPCs), a static `/v` verifier with the token in the URL fragment, passwordless sign-in ([options](src/components/account.tsx)), and Amazon Bedrock Nova Lite for two uses (reference-letter wording and screenshot reading).
 - **[Estimated monthly cost](#operating-cost)** is USD 0 for Amplify Basic within quotas, USD 0 for CloudWatch Logs within the shared allowance and about USD 0.07 for 300 Bedrock letters. Screenshot costs and actual spend are unmeasured.
-- **Links:** [live app](https://constancia.amplify.app) · [demo certificate (synthetic data, no sign-in)](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) · video `<VIDEO_URL>` · article `<ARTICLE_URL>`
+- **Try both sides in about a minute:** the [guided demo](https://constancia.amplify.app/demo) runs in the browser with made-up people. No account, nothing saved.
+- **Links:** [live app](https://constancia.amplify.app) · [guided demo](https://constancia.amplify.app/demo) · [demo certificate (synthetic data, no sign-in)](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) · video `<VIDEO_URL>` · article `<ARTICLE_URL>`
 
 ## Why Amplify Gen 3
 
@@ -41,11 +42,12 @@ The worker records a payment and shares a request with the client. The client si
 ## Try it
 
 - Live app: <https://constancia.amplify.app>
+- Guided demo of both sides of a payment (local simulation, no sign-in): <https://constancia.amplify.app/demo>
 - Judge demo certificate (synthetic data, no sign-in): <https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ>
 - Demo video: `<VIDEO_URL>`
 - Article: `<ARTICLE_URL>`
 
-The demo certificate was seeded with the [demo runbook](docs/ops/demo.md), is labelled "Demo data", is kept separate from real accounts and is valid until March 9, 2027.
+The demo certificate was seeded with the [demo runbook](docs/ops/demo.md), is labelled "Demo data", is kept separate from real accounts and is valid until March 21, 2027.
 
 ## How it uses AWS Amplify Gen 3
 
