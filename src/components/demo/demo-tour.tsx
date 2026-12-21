@@ -40,7 +40,7 @@ export function DemoTour({ demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_UR
     <DemoBar t={t} role={state.role} reset={() => dispatch({ type: 'reset' })} />
     <div className="demo-layout">
       <div className="demo-side">
-        <Guide {...props} />
+        <Guide {...props} demoUrl={demoUrl} />
         <RoleSwitch t={t} role={state.role} dispatch={dispatch} />
       </div>
       <main id="main" className="demo-phone core" aria-label={interpolate(t['demo.phone'], { name: roleName(t, state.role) })}>

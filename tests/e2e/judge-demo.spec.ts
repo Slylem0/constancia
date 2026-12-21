@@ -163,6 +163,14 @@ for (const locale of locales) {
     await expect(page.getByText(t['demo.letter.standard'])).toBeVisible()
     expect(await letter.innerText()).not.toMatch(/Nova|\b[0-9A-F]{4}(-[0-9A-F]{4}){3}\b/i)
     await accessible(page)
+    const live = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL
+    await expect(page.locator('[data-step="done"]')).toHaveText(live ? t['demo.guide.done'] : t['demo.guide.offline'])
+    if (live) {
+      const link = page.locator('.demo-separate a')
+      await expect(link).toHaveAttribute('href', live)
+      expect(await link.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(
+        await letter.evaluate(el => el.getBoundingClientRect().top))
+    } else await expect(page.locator('.demo-separate')).toHaveCount(0)
     await mark(page, project, '7-letter')
     await press(page, t.back)
     await expect(page.getByRole('heading', { name: t.paymentDetails })).toBeVisible()
@@ -296,3 +304,20 @@ test('011/012: the landing offers the demo first, the live sample second and sig
   expect((await end.allInnerTexts())[0]).toBe('Try the demo')
   await expect(end.last()).toHaveAttribute('href', '/sign-in')
 })
+
+for (const locale of locales) {
+  test(`011 AC-14: the story explains the two periods beside the sample link (${locale})`, async ({ page }) => {
+    await page.addInitScript(language => localStorage.setItem('constancia.locale', language), locale)
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', locale)
+    const note = page.getByText(catalogs[locale]['landing.story.s7.periods'])
+    const actions = page.locator('.story-actions')
+    await actions.scrollIntoViewIfNeeded()
+    if (process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL) {
+      await expect(note).toBeVisible()
+      expect(await note.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+        await actions.evaluate(el => el.getBoundingClientRect().top))
+    } else await expect(note).toHaveCount(0)
+    await accessible(page)
+  })
+}

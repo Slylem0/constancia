@@ -62,6 +62,8 @@ test('AC-8: the letter screen labels the standard text, links the live sample an
     const rendered = text(html)
     expect(rendered).toContain(t['demo.letter.standard'])
     expect(rendered).toContain(t['demo.letter.separate'])
+    expect(html.indexOf('href=')).toBeLessThan(html.indexOf('demo-letter'))
+    expect(t['demo.guide.done']).toMatch(locale === 'en' ? /six months.*landlord/i : /seis meses.*arrendador/i)
     expect(html).toContain('href="https://example.test/v#t=x"')
     expect(rendered).not.toContain(t['demo.letter.preGenerated'])
     expect(rendered).not.toMatch(/Nova/)

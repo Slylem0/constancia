@@ -203,15 +203,15 @@ export function LetterScreen({ t, locale, dispatch, demoUrl, letter = sampleLett
   demoUrl: string; letter?: SampleLetter
 }) {
   return <>
+    {demoUrl && <div className="demo-separate">
+      <p>{t['demo.letter.separate']}</p>
+      <a className="action secondary" href={demoUrl} target="_blank" rel="noreferrer">{t['landing.sample']}</a>
+    </div>}
     <ScreenTitle>{t['demo.letter.title']}</ScreenTitle>
     <Notice>{letter.origin === 'ai' ? t['demo.letter.preGenerated'] : t['demo.letter.standard']}</Notice>
     <section className="certificate-sheet" lang={locale} aria-label={t['demo.letter.title']}>
       <div className="demo-letter">{letter.text}</div>
     </section>
-    {demoUrl && <div className="demo-separate">
-      <p>{t['demo.letter.separate']}</p>
-      <a className="action secondary" href={demoUrl} target="_blank" rel="noreferrer">{t['landing.sample']}</a>
-    </div>}
     <div className="payment-actions">
       <Button secondary onClick={() => dispatch({ type: 'back' })}>{t.back}</Button>
     </div>

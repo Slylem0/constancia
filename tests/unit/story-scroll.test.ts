@@ -113,9 +113,12 @@ test('AC-14: the last scene offers the sample certificate and sign-in; without a
     expect(text(last)).toContain(t['landing.story.s7.title'])
     expect(last).toContain(`href="${demo}"`)
     expect(text(last)).toContain(t['landing.sample'])
+    const periods = locale === 'en' ? /three months.*separate.*six months/i : /tres meses.*otro ejemplo.*seis meses/i
+    expect(text(last)).toMatch(periods)
     expect(last).toContain('href="/sign-in"')
     expect(text(last)).toContain(t['landing.signIn'])
     const bare = render(locale, '').split('<li class="story-scene"').at(-1)!
+    expect(text(bare)).not.toMatch(periods)
     expect(bare).not.toContain(t['landing.sample'])
     expect(bare).toContain('href="/sign-in"')
   }

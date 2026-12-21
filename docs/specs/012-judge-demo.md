@@ -106,6 +106,9 @@ outputs where available. If generation would add spend, use the template pending
   short code and demo provenance. For validated Nova Lite output explain “AI wrote
   the words, code inserted every number.” Compare every figure with the frozen
   snapshot using 008 formatting. No private letter lookup or regenerate control.
+  With a live URL, prompt the visitor to check the six months a landlord would see. Show the
+  sample link and the December exclusion above the letter. Otherwise offer reset or exit without
+  a sample link.
 - **AC-9** — Given sample preparation, when generating once per locale and digest,
   then use 008 validation, kill switch and quotas (3 per worker and 100 globally
   per day). Repeated builds reuse reviewed artifacts. If AI is unavailable or fails

@@ -4,7 +4,7 @@ import { exercise } from '../../lib/demo/sample'
 import { guide, guideAction, type Action, type Step, type TourState } from '../../lib/demo/tour'
 import type { Actor, Role } from '../../lib/demo/ledger'
 import { displayDate } from '../../lib/verifier/certificate'
-import { Button, interpolate, type MessageKey, type Messages } from '../core-controls'
+import { Button, interpolate, type Messages } from '../core-controls'
 import { money } from '../payment-values'
 
 export const nameOf = (t: Messages, actor: Actor) => t[`demo.name.${actor}` as const]
@@ -31,11 +31,12 @@ export function DemoBar({ t, role, reset }: { t: Messages; role: Role; reset: ()
 }
 
 /** One short instruction and, when the next action is not a button on the phone itself, the one button for it. */
-export function Guide({ t, locale, state, dispatch }: { t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }) {
+export function Guide({ t, locale, state, dispatch, demoUrl }: { demoUrl: string; t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }) {
   const { step } = guide(state)
   // The steps whose button is on the phone itself name that button in the instruction.
   const buttons: Partial<Record<Step, string>> = { record: t.recordPayment, save: t.savePayment, ask: t.askConfirmation, confirm: t.confirmPayment }
-  const text = interpolate(t[`demo.guide.${step}` as MessageKey], {
+  const instruction = step === 'done' && !demoUrl ? 'demo.guide.offline' : `demo.guide.${step}` as const
+  const text = interpolate(t[instruction], {
     action: buttons[step] ?? '', amount: money(exercise.amount_minor, 'COP', locale), date: displayDate(exercise.date, locale),
   })
   const next = guideAction(step)

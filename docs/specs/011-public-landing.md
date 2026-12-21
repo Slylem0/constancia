@@ -104,6 +104,8 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   or bank document. It is evidence two people agreed on." and offers "Try the demo", "See a sample certificate" (only when
   the demo URL is configured, as AC-2) and the sign-in link to `/sign-in`, in that order. (Changed in
   rev. 5: "Try the demo" added first.)
+  Only alongside the sample link, explain that the card illustrates three months and the sample
+  certificate is a separate six-month example.
 
 - **AC-15** (new, rev. 4) — Given an old link to `/#sign-in`, when the landing loads, then the
   browser is sent to `/sign-in`.
