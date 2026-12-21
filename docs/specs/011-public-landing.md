@@ -18,6 +18,10 @@ date: 2026-12-20
 > Rev. 4 (2026-12-20, amended per Pablo): sign-in moves to its own page, `/sign-in` (spec 001
 > AC-25 to AC-28). The landing keeps only the link to it; the form and its section at the bottom
 > of the landing are gone. AC-1 and AC-3 changed, AC-15 new.
+>
+> Rev. 5 (2026-12-21, spec 012): the primary action is "Try the demo" (`/demo`, the judge tour). "See a
+> sample certificate" is the second action, and sign-in stays visible as a link. AC-1 and AC-14 changed.
+> The hero and the last story scene offer the same three actions in the same order.
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -45,7 +49,10 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   secondary action, in the UI language (en default, es-CO), with every string in the i18n files.
   The three steps are told by the hero drawing and by scenes 3, 4 and 6 of the story (AC-8).
   (Changed in rev. 4: "Sign in / Create account" is a link to `/sign-in`. The landing holds no
-  sign-in form.)
+  sign-in form.
+  (Changed in rev. 5: the first action is "Try the demo", a link to `/demo` that needs no account. "See a
+  sample certificate" is second, and sign-in stays visible as a link. A note says the tour is a made-up
+  simulation and that the sample certificate is a separate live example.)
 - **AC-2** — Given the button, when it is tapped, then it opens the demo certificate URL configured
   at build time (`NEXT_PUBLIC_DEMO_CERTIFICATE_URL`); if the variable is empty, the button is not
   shown (no broken link). The demo certificate shows the spec 010 "Demo data" banner first.
@@ -94,8 +101,9 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   are in the server HTML as an ordered list with headings, in reading order; the drawings are
   hidden from assistive technology and the month totals have a text equivalent.
 - **AC-14** (story: call to action) — Given the last scene, then it says "It is not a government
-  or bank document. It is evidence two people agreed on." and offers "See a sample certificate" (only when
-  the demo URL is configured, as AC-2) and the sign-in link to `/sign-in`.
+  or bank document. It is evidence two people agreed on." and offers "Try the demo", "See a sample certificate" (only when
+  the demo URL is configured, as AC-2) and the sign-in link to `/sign-in`, in that order. (Changed in
+  rev. 5: "Try the demo" added first.)
 
 - **AC-15** (new, rev. 4) — Given an old link to `/#sign-in`, when the landing loads, then the
   browser is sent to `/sign-in`.

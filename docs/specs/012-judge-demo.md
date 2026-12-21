@@ -126,6 +126,38 @@ outputs where available. If generation would add spend, use the template pending
   revoked or unreachable sample, when opening the direct link, then retain 006
   failure behavior and never present the simulation as successful live verification.
 
+## Clarifications from the tour build (2026-12-21)
+
+These clarify wording. They add no behavior. The tour is `/demo` (`src/app/demo/`, `src/components/demo/`,
+`src/lib/demo/`).
+
+- **Shared sample.** The tour and the database seed use the same figures: worker Marisol, clients Alba and
+  Doña Luz, June 1 to November 30, 2026, 20 confirmed COP 100,000 payments on the dates in
+  `src/lib/demo/sample.ts`, clients alternating from Alba. Payment 2 (June 15, Doña Luz) was recorded at
+  COP 110,000, corrected by Doña Luz to COP 100,000 (v2) and confirmed by Marisol. The exercise is a separate
+  COP 100,000 payment dated December 5, 2026, outside the period. It is never part of the sample or letter.
+- **AC-2, "confirm twice".** Read as the idempotency rule of 003 AC-4. The tour shows one confirm button.
+  The reducer tests dispatch the confirmation twice and assert one confirmation and one changed payment.
+  Doña Luz sees the payment only after Marisol has recorded it and asked her; before that her phone says
+  there is nothing to review.
+- **AC-3, storage.** The tour keeps its state in memory only. The one thing it reads or writes is the
+  language the app already remembers (`constancia.locale`), written only when the visitor switches language
+  here, so Exit returns to the landing in the same language. No cookie, session storage or database.
+- **AC-4, requests.** The tour page is static. Its exit links are not prefetched. The optional live sample
+  link opens in a new tab.
+- **AC-6, history.** The tour opens June 15 and lists three entries in order: Marisol recorded COP 110,000,
+  Doña Luz chose "Doesn't match" and corrected it to COP 100,000, Marisol confirmed version 2. A line says
+  only version 2 counts. The product's version history is also there.
+- **AC-8 and AC-9, letter slot.** Until the seed has a digest and a reviewed AI letter exists, the tour
+  shows the validated standard template from the sample figures, labelled "Standard text", with no AI
+  attribution, no code and no digest. It says the letter belongs to the simulation. Its facts block omits
+  issue and expiry dates and client account sign-up dates, which belong to the seeded certificate.
+  `src/lib/demo/letter.ts` holds the slot: set `frozenSample` (digest and frozen content) and add reviewed
+  letters per locale to `reviewedLetters`. A reviewed letter is used only when its locale and digest match
+  and it passes the 008 validator. Otherwise the template from the same snapshot is shown.
+- **Live sample certificate.** The letter screen links to it as "a separate example whose months and
+  totals are not this tour's". Never claim the two match.
+
 ## Release and demo
 
 **Pablo must explicitly authorize production re-seeding separately.** Neither draft
