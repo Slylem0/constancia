@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefOb
 import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
 import { money } from '../payment-values'
-import { qrPath, sample, upper } from './story-visual'
+import { plainSpaces, qrPath, sample, upper } from './story-visual'
 
 // The wide layout of the landing's scroll story (spec 011 AC-10): one sticky stage where the same
 // objects travel from scene to scene. Scroll position, smoothed by a spring, is the only clock.
@@ -249,7 +249,7 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
   const dates = [0, 1, 2].map(n => utc({ month: 'long', day: 'numeric' }).format(at(sample.firstMonth + n, sample.payDay)))
   const months = [0, 1, 2].map(n => upper(utc({ month: 'long' }).format(at(sample.firstMonth + n)), locale))
   const week = Array.from({ length: 7 }, (_, i) => ({ name: utc({ weekday: 'short' }).format(at(sample.firstMonth, 12 + i)), number: 12 + i }))
-  const period = utc({ month: 'short', year: 'numeric' }).formatRange(at(sample.firstMonth), at(sample.firstMonth + 2))
+  const period = plainSpaces(utc({ month: 'short', year: 'numeric' }).formatRange(at(sample.firstMonth), at(sample.firstMonth + 2)))
   const received = t['landing.example.label']
 
   return <div className="cs-root" ref={root} data-scene="1" data-at="1.000" style={{ '--k': 0.85 } as CSSProperties}>

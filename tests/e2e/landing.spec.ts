@@ -232,3 +232,18 @@ test('011 AC-4: signed-in users still land on their home screen', async ({ page 
   await expect(page.getByRole('heading', { name: title.en })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Sign in or create an account' })).toHaveCount(0)
 })
+
+for (const locale of ['en-US', 'es-CO']) {
+  test(`011 AC-13: the server and client render the same landing text (${locale})`, async ({ browser }) => {
+    const context = await browser.newContext({ locale })
+    const page = await context.newPage()
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await signedOut(page)
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', locale === 'es-CO' ? 'es-CO' : 'en')
+    await page.waitForLoadState('networkidle')
+    expect(errors).toEqual([])
+    await context.close()
+  })
+}

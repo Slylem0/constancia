@@ -73,6 +73,9 @@ function lines(label: string, max: number) {
   return out
 }
 
+// Node and browsers put different space characters around the dash of a date range. One plain space keeps
+// the server and client text identical, so React can hydrate it.
+export const plainSpaces = (text: string) => text.replace(/[\u2009\u202f]/g, ' ')
 export const upper = (value: string, locale: Locale) => value.charAt(0).toLocaleUpperCase(locale) + value.slice(1)
 
 export function StoryVisual({ scene, t, locale }: { scene: number; t: Messages; locale: Locale }) {
@@ -86,7 +89,7 @@ export function StoryVisual({ scene, t, locale }: { scene: number; t: Messages; 
     name: utc({ weekday: 'short' }).format(at(sample.firstMonth, 12 + i)),
     number: 12 + i,
   }))
-  const period = utc({ month: 'short', year: 'numeric' }).formatRange(at(sample.firstMonth), at(sample.firstMonth + 2))
+  const period = plainSpaces(utc({ month: 'short', year: 'numeric' }).formatRange(at(sample.firstMonth), at(sample.firstMonth + 2)))
   const marked = [0, 2, 4]
   const seal = t['landing.step3.state']
 
