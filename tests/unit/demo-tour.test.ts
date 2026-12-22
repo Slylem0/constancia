@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { currentVersion, statusOf, versionHistory } from '../../src/lib/demo/ledger'
 import { correctedId, exerciseId, periodTo } from '../../src/lib/demo/sample'
 import {
-  disputeAmountMinor, exercisePayment, guide, guideAction, initialState, tourReducer, type Action, type TourState,
+  consequence, disputeAmountMinor, exercisePayment, guide, guideAction, initialState, tourReducer, type Action, type TourState,
 } from '../../src/lib/demo/tour'
 
 // Spec 012 AC-2 (two roles, one confirmation each), AC-3 (state is local and resets), AC-6 (the history).
@@ -248,4 +248,17 @@ test('012 AC-12: the guide leads the whole "Doesn\'t match" path', () => {
   expect(seen.filter((step, index) => step !== seen[index - 1])).toEqual([
     'record', 'save', 'ask', 'switch', 'confirm', 'mismatch', 'corrected', 'open', 'reconfirm', 'counted', 'done',
   ])
+})
+
+// 012 AC-16: the dispute path's visible consequence, computed from the tour state.
+test('012 AC-16: December\'s confirmed total goes from zero to COP 90,000; the June–November period stays 20 payments', () => {
+  const asked: Action[] = [{ type: 'startRecord' }, { type: 'record' }, { type: 'request' }, { type: 'switchRole', role: 'witness' }]
+  expect(consequence(initialState())).toBeUndefined()
+  expect(consequence(run(asked))).toBeUndefined()
+  expect(consequence(run(happy))).toBeUndefined()
+  const pending = run([...asked, { type: 'startMismatch' }, { type: 'mismatch' }])
+  const period = { from: '2026-06', to: '2026-11', count: 20, total_minor: 200000000 }
+  expect(consequence(pending)).toEqual({ month: '2026-12', confirmed_minor: 0, period })
+  const counted = run([{ type: 'switchRole', role: 'worker' }, { type: 'openPayment', id: exerciseId }, { type: 'confirm' }], pending)
+  expect(consequence(counted)).toEqual({ month: '2026-12', confirmed_minor: disputeAmountMinor, period })
 })

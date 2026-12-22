@@ -65,6 +65,10 @@ test('AC-8: the letter screen labels the standard text, links the live sample an
     expect(rendered).toContain(t['demo.letter.standard'])
     expect(rendered).toContain(t['demo.letter.separate'])
     expect(html.indexOf('href=')).toBeLessThan(html.indexOf('demo-letter'))
+    // 012 AC-14: when the guide already carries the link (last step), the letter screen does not repeat it.
+    const guided = renderToStaticMarkup(createElement(LetterScreen, { t, locale, dispatch: () => {}, demoUrl: 'https://example.test/v#t=x', linkInGuide: true }))
+    expect(text(guided)).toContain(t['demo.letter.separate'])
+    expect(guided).not.toContain('href="https://example.test/v#t=x"')
     expect(t['demo.guide.done']).toMatch(locale === 'en' ? /six months.*landlord/i : /seis meses.*arrendador/i)
     expect(html).toContain('href="https://example.test/v#t=x"')
     expect(rendered).not.toContain(t['demo.letter.preGenerated'])
@@ -147,5 +151,101 @@ test('AC-12: once Marisol confirms v2, December counts one payment and the histo
     expect(home).toContain(t['demo.month.one'].replace('{count}', '1').replace('{total}', paid))
     const guideText = text(renderToStaticMarkup(createElement(Guide, { t, locale, state: done, dispatch: noop, demoUrl: '' })))
     expect(guideText).toContain(t['demo.guide.counted'].replace('{paid}', paid))
+  }
+})
+
+const counted: Action[] = [...asked, { type: 'startMismatch' }, { type: 'mismatch' }, { type: 'switchRole', role: 'worker' },
+  { type: 'openPayment', id: 'tour' }, { type: 'confirm' }]
+const pendingMarisol: Action[] = counted.slice(0, -1)
+const countsLine = (t: (typeof catalogs)['en']) => t['demo.history.counts'].replace('{number}', '2').replace('{replaced}', t.replaced)
+
+test('AC-13: while version 2 is pending, the history says neither version counts and who must confirm', () => {
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const pending = t['demo.history.pending'].replace('{name}', 'Marisol').replace('{number}', '2')
+    const luz = text(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }]), dispatch: noop })))
+    expect(luz).toContain(pending)
+    expect(luz).not.toContain(countsLine(t))
+    const opened = replay(pendingMarisol)
+    const marisol = text(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: opened, dispatch: noop, payment: exercisePayment(opened)! })))
+    expect(marisol).toContain(pending)
+    expect(marisol).not.toContain(countsLine(t))
+    const done = replay(counted)
+    const confirmed = text(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: done, dispatch: noop, payment: exercisePayment(done)! })))
+    expect(confirmed).toContain(countsLine(t))
+    expect(confirmed).not.toContain(pending)
+  }
+})
+
+test('AC-13: no dispute-path sentence says a version counts before both parties confirmed it', () => {
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const claims = locale === 'en' ? /\bonly version \d counts|\bcounts once\b|counted once/i : /solo cuenta la versión|cuenta una sola vez/i
+    const opened = replay(pendingMarisol)
+    const screens = [
+      renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay([...asked, { type: 'startMismatch' }]), dispatch: noop })),
+      renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }]), dispatch: noop })),
+      renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: opened, dispatch: noop, payment: exercisePayment(opened)! })),
+    ]
+    const states = [replay([...asked, { type: 'startMismatch' }]), replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }]), replay(pendingMarisol.slice(0, -1)), opened]
+    for (const state of states) screens.push(renderToStaticMarkup(createElement(Guide, { t, locale, state, dispatch: noop, demoUrl: '' })))
+    for (const html of screens) expect(text(html)).not.toMatch(claims)
+  }
+})
+
+test('AC-14: with a live sample, the last step\'s one guide action is the filled sample link; offline keeps the home action', () => {
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const done = replay([...asked, { type: 'confirm' }, { type: 'switchRole', role: 'worker' }, { type: 'openPayment', id: 'sample-02' }, { type: 'openLetter' }])
+    const live = renderToStaticMarkup(createElement(Guide, { t, locale, state: done, dispatch: noop, demoUrl: 'https://example.test/v#t=x' }))
+    expect(live).toContain('data-step="done"')
+    expect(live).toMatch(/<a class="action" href="https:\/\/example\.test\/v#t=x" target="_blank" rel="noreferrer">/)
+    expect(text(live)).toContain(t['landing.sample'])
+    expect(text(live)).not.toContain(t.homeLink)
+    expect(live).not.toContain('href="/"')
+    const offline = renderToStaticMarkup(createElement(Guide, { t, locale, state: done, dispatch: noop, demoUrl: '' }))
+    expect(text(offline)).toContain(t['demo.guide.offline'])
+    expect(text(offline)).toContain(t.homeLink)
+    expect(offline).not.toContain(t['landing.sample'])
+  }
+})
+
+test('AC-15: Doña Luz\'s review offers two labelled peer choices in the guide, and the phone keeps its buttons', () => {
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const [recorded, paid] = locale === 'en' ? ['COP 100,000', 'COP 90,000'] : ['$ 100.000', '$ 90.000']
+    const html = renderToStaticMarkup(createElement(Guide, { t, locale, state: replay(asked), dispatch: noop, demoUrl: '' }))
+    const choices = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(match => text(match[1]).trim())
+    expect(choices).toEqual([t['demo.choice.confirm'].replace('{amount}', recorded), t['demo.choice.correct'].replace('{paid}', paid)])
+    expect(html).toContain('class="demo-choices"')
+    const phone = text(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay(asked), dispatch: noop })))
+    expect(phone).toContain(t.confirmPayment)
+    expect(phone).toContain(t.doesntMatch)
+  }
+})
+
+test('AC-16: on the dispute path the payment shows December\'s confirmed total and the unchanged June–November period', () => {
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const [zero, paid, total, month, from, to] = locale === 'en'
+      ? ['COP 0', 'COP 90,000', 'COP 2,000,000', 'December 2026', 'June', 'November']
+      : ['$ 0', '$ 90.000', '$ 2.000.000', 'diciembre de 2026', 'junio', 'noviembre']
+    const label = t['demo.consequence.total'].replace('{month}', month)
+    const unchanged = t['demo.consequence.unchanged'].replace('{from}', from).replace('{to}', to).replace('{count}', '20').replace('{total}', total)
+    const panel = (html: string) => text(html.match(/<section class="demo-tally"[\s\S]*?<\/section>/)?.[0] ?? '').replace(/\s+/g, ' ')
+    const opened = replay(pendingMarisol)
+    const pending = panel(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: opened, dispatch: noop, payment: exercisePayment(opened)! })))
+    expect(pending).toContain(label)
+    expect(pending).toContain(zero)
+    expect(pending).toContain(unchanged)
+    const luz = panel(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }]), dispatch: noop })))
+    expect(luz).toContain(zero)
+    const done = replay(counted)
+    const after = panel(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: done, dispatch: noop, payment: exercisePayment(done)! })))
+    expect(after).toContain(paid)
+    expect(after).toContain(unchanged)
+    // Only the dispute path: the AC-2 path and the sample payments carry no panel.
+    const plain = replay([...asked, { type: 'confirm' }, { type: 'switchRole', role: 'worker' }, { type: 'openPayment', id: 'tour' }])
+    expect(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: plain, dispatch: noop, payment: exercisePayment(plain)! }))).not.toContain('demo-tally')
   }
 })

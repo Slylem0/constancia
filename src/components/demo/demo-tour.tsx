@@ -46,7 +46,7 @@ export function DemoTour({ demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_UR
       <main id="main" className="demo-phone core" aria-label={interpolate(t['demo.phone'], { name: roleName(t, state.role) })}>
         {state.role === 'witness' ? <ClientScreen {...props} />
           : state.view === 'record' ? <RecordScreen t={t} locale={locale} dispatch={dispatch} />
-          : state.view === 'letter' ? <LetterScreen t={t} locale={locale} dispatch={dispatch} demoUrl={demoUrl} />
+          : state.view === 'letter' ? <LetterScreen t={t} locale={locale} dispatch={dispatch} demoUrl={demoUrl} linkInGuide={step === 'done'} />
           : shown && currentVersion(shown) ? <PaymentScreen {...props} payment={shown} />
           : <WorkerHome {...props} />}
       </main>

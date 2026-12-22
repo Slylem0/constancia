@@ -3,7 +3,7 @@ import { currentVersion, roleOf, statusOf, versionHistory, type Payment, type Ve
 import { sampleLetter, type SampleLetter } from '../../lib/demo/letter'
 import { groupByMonth, type Month } from '../../lib/demo/months'
 import { exercise, exerciseId } from '../../lib/demo/sample'
-import { actorFor, disputeAmountMinor, exercisePayment, type Action, type TourState } from '../../lib/demo/tour'
+import { actorFor, consequence, disputeAmountMinor, exercisePayment, type Action, type TourState } from '../../lib/demo/tour'
 import { displayDate } from '../../lib/verifier/certificate'
 import { Button, interpolate, Notice, ScreenTitle, type Messages } from '../core-controls'
 import { StatusStamp } from '../payment-status'
@@ -21,9 +21,20 @@ const zone = 'America/Bogota'
 const cop = (minor: number, locale: Locale) => money(minor, 'COP', locale)
 const sentenceCase = (text: string, locale: Locale) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)
 
+const monthName = (month: string, locale: Locale, year = true) =>
+  new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long', ...(year && { year: 'numeric' }) })
+    .format(new Date(`${month}-01T00:00:00Z`))
+
 function monthLabel(month: string, locale: Locale) {
-  return sentenceCase(new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long', year: 'numeric' })
-    .format(new Date(`${month}-01T00:00:00Z`)), locale)
+  return sentenceCase(monthName(month, locale), locale)
+}
+
+/** The party who has not confirmed the payment's current version yet, if any. */
+function missingParty(payment: Payment) {
+  const version = currentVersion(payment)!
+  const role = (['worker', 'witness'] as const).find(entry =>
+    !version.confirmations.some(confirmation => confirmation.role === entry && confirmation.decision === 'confirm'))
+  return role && (role === 'worker' ? 'marisol' : payment.client)
 }
 
 function Receipt({ payment, t, locale, open }: { payment: Payment; t: Messages; locale: Locale; open: () => void }) {
@@ -112,7 +123,10 @@ function History({ payment, t, locale }: { payment: Payment; t: Messages; locale
         <time dateTime={event.at}>{stamp.format(new Date(event.at))}</time>
       </li>)}
     </ol>
-    <p className="help">{interpolate(t['demo.history.counts'], { number: current.number, replaced: t.replaced })}</p>
+    {/* 012 AC-13: the history says a version counts only once both parties have confirmed it. */}
+    <p className="help">{statusOf(payment) === 'confirmed'
+      ? interpolate(t['demo.history.counts'], { number: current.number, replaced: t.replaced })
+      : interpolate(t['demo.history.pending'], { name: nameOf(t, missingParty(payment) ?? payment.client), number: current.number })}</p>
   </section>
 }
 
@@ -150,13 +164,31 @@ function VersionHistory({ payment, viewer, t, locale }: { payment: Payment; view
 /** Whether a payment counts in Marisol's record yet (003 status rule): once both confirmed its current version. */
 function Counts({ payment, viewer, t }: { payment: Payment; viewer: TourState['role']; t: Messages }) {
   const version = currentVersion(payment)!
-  const missing = (['worker', 'witness'] as const).find(role =>
-    !version.confirmations.some(entry => entry.role === role && entry.decision === 'confirm'))
-  const value = statusOf(payment) === 'confirmed'
+  const missing = missingParty(payment)
+  const value = statusOf(payment) === 'confirmed' || !missing
     ? interpolate(t['demo.counts.yes'], { number: version.number })
-    : missing === viewer ? interpolate(t['demo.counts.you'], { number: version.number })
-    : interpolate(t['demo.counts.waiting'], { name: nameOf(t, missing === 'worker' ? 'marisol' : payment.client), number: version.number })
+    : roleOf(missing) === viewer ? interpolate(t['demo.counts.you'], { number: version.number })
+    : interpolate(t['demo.counts.waiting'], { name: nameOf(t, missing), number: version.number })
   return <div><dt>{t['demo.counts.label']}</dt><dd>{value}</dd></div>
+}
+
+/**
+ * 012 AC-16: on the "Doesn't match" path, what the correction changes (the exercise month's confirmed total)
+ * and what it does not (the sample period behind the live certificate). Every figure comes from the tour state.
+ */
+function Tally({ t, locale, state }: Pick<Props, 't' | 'locale' | 'state'>) {
+  const shown = consequence(state)
+  if (!shown) return null
+  const { period } = shown
+  return <section className="demo-tally" aria-labelledby="demo-tally-label">
+    <p id="demo-tally-label" className="demo-tally-label">
+      {interpolate(t['demo.consequence.total'], { month: locale === 'en' ? monthLabel(shown.month, locale) : monthName(shown.month, locale) })}
+    </p>
+    <p className="demo-tally-total">{cop(shown.confirmed_minor, locale)}</p>
+    <p className="help">{interpolate(t['demo.consequence.unchanged'], {
+      from: monthName(period.from, locale, false), to: monthName(period.to, locale, false),
+      count: period.count, total: cop(period.total_minor, locale) })}</p>
+  </section>
 }
 
 /** 012 AC-12: Doña Luz's "Doesn't match". Like the record form, every value is fixed: nothing is typed. */
@@ -200,6 +232,7 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
   const notice = state.notice && notices[state.notice]
   return <>
     <ScreenTitle>{worker ? t.paymentDetails : t.reviewPayment}</ScreenTitle>
+    {tour && <Tally t={t} locale={locale} state={state} />}
     <article className={`receipt featured ${status}${state.notice === 'confirmed' && status === 'confirmed' ? ' just-confirmed' : ''}`}>
       <strong className="amount">{cop(version.amount_minor, locale)}</strong>
       <StatusStamp status={status} t={t} />
@@ -242,13 +275,14 @@ export function ClientScreen(props: Props) {
   </>
 }
 
-export function LetterScreen({ t, locale, dispatch, demoUrl, letter = sampleLetter(locale) }: Omit<Props, 'state'> & {
-  demoUrl: string; letter?: SampleLetter
+/** `linkInGuide`: the guide's last step already offers the sample link (012 AC-14), so it is not repeated here. */
+export function LetterScreen({ t, locale, dispatch, demoUrl, linkInGuide = false, letter = sampleLetter(locale) }: Omit<Props, 'state'> & {
+  demoUrl: string; linkInGuide?: boolean; letter?: SampleLetter
 }) {
   return <>
     {demoUrl && <div className="demo-separate">
       <p>{t['demo.letter.separate']}</p>
-      <a className="action secondary" href={demoUrl} target="_blank" rel="noreferrer">{t['landing.sample']}</a>
+      {!linkInGuide && <a className="action secondary" href={demoUrl} target="_blank" rel="noreferrer">{t['landing.sample']}</a>}
     </div>}
     <ScreenTitle>{t['demo.letter.title']}</ScreenTitle>
     <Notice>{letter.origin === 'ai' ? t['demo.letter.preGenerated'] : t['demo.letter.standard']}</Notice>

@@ -1,5 +1,5 @@
 import { confirm, correct, currentVersion, record, statusOf, type Actor, type Failure, type Payment, type Role, type Status } from './ledger'
-import { correctedId, exercise, exerciseId, exerciseTimes, samplePayments } from './sample'
+import { correctedId, exercise, exerciseId, exerciseTimes, periodFrom, periodTo, samplePayments } from './sample'
 
 // The tour's state (spec 012 AC-1 to AC-3, AC-6, AC-8): one pure reducer, no clock, no network, no store.
 // A reload, Reset or a second tab starts from `initialState()`, which is rebuilt from the sample every time.
@@ -165,5 +165,31 @@ export function guideAction(step: Step): Action | 'exit' | undefined {
     case 'letter': case 'counted': return { type: 'openLetter' }
     case 'done': return 'exit'
     default: return undefined
+  }
+}
+
+/**
+ * 012 AC-16: what the "Doesn't match" path changes, and what it does not. Only on that path (the exercise
+ * has a version 2): the confirmed total of the exercise's month, and the confirmed payments of the sample
+ * period, which the exercise never enters. Computed from the tour state, so the view writes no figure.
+ */
+export type Consequence = {
+  /** `YYYY-MM` of the exercise payment. */
+  month: string
+  confirmed_minor: number
+  period: { from: string; to: string; count: number; total_minor: number }
+}
+
+export function consequence(state: TourState): Consequence | undefined {
+  const payment = exercisePayment(state)
+  if (!payment || payment.versions.length < 2) return undefined
+  const confirmed = state.payments.filter(entry => statusOf(entry) === 'confirmed').map(entry => currentVersion(entry)!)
+  const month = currentVersion(payment)!.date.slice(0, 7)
+  const sum = (versions: typeof confirmed) => versions.reduce((total, version) => total + version.amount_minor, 0)
+  const inPeriod = confirmed.filter(version => version.date >= periodFrom && version.date <= periodTo)
+  return {
+    month,
+    confirmed_minor: sum(confirmed.filter(version => version.date.startsWith(`${month}-`))),
+    period: { from: periodFrom.slice(0, 7), to: periodTo.slice(0, 7), count: inPeriod.length, total_minor: sum(inPeriod) },
   }
 }

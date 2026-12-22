@@ -30,7 +30,10 @@ export function DemoBar({ t, role, reset }: { t: Messages; role: Role; reset: ()
   </section>
 }
 
-/** One short instruction and, when the next action is not a button on the phone itself, the one button for it. */
+/**
+ * One short instruction and, when the next action is not a button on the phone itself, the one button for it.
+ * At Doña Luz's review it offers both of her choices instead, side by side and equal (012 AC-15).
+ */
 export function Guide({ t, locale, state, dispatch, demoUrl }: { demoUrl: string; t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }) {
   const { step } = guide(state)
   // The steps whose button is on the phone itself name that button in the instruction.
@@ -49,13 +52,23 @@ export function Guide({ t, locale, state, dispatch, demoUrl }: { demoUrl: string
     wait: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
     back: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
     corrected: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
-    history: t['demo.openCorrected'], letter: t['demo.viewLetter'], done: t.homeLink,
+    history: t['demo.openCorrected'], letter: t['demo.viewLetter'], done: demoUrl ? t['landing.sample'] : t.homeLink,
     open: t['demo.openExercise'], counted: t['demo.viewLetter'],
   }
   const label = labels[step]
   return <section className="demo-guide" aria-label={t['demo.guide.label']}>
     <p className="demo-instruction" aria-live="polite" data-step={step}>{text}</p>
-    {next === 'exit' && <Link className="action" href="/" prefetch={false}>{label}</Link>}
+    {/* 012 AC-14: with a live sample the tour ends on it; Exit stays in the bar. Offline it ends at home. */}
+    {next === 'exit' && (demoUrl
+      ? <a className="action" href={demoUrl} target="_blank" rel="noreferrer">{label}</a>
+      : <Link className="action" href="/" prefetch={false}>{label}</Link>)}
+    {/* 012 AC-15: Doña Luz's two peer choices, so the correction is found without reading the phone. */}
+    {step === 'confirm' && <div className="demo-choices">
+      <Button secondary onClick={() => dispatch({ type: 'confirm' })}>
+        {interpolate(t['demo.choice.confirm'], { amount: money(exercise.amount_minor, 'COP', locale) })}</Button>
+      <Button secondary onClick={() => dispatch({ type: 'startMismatch' })}>
+        {interpolate(t['demo.choice.correct'], { paid: money(disputeAmountMinor, 'COP', locale) })}</Button>
+    </div>}
     {next && next !== 'exit' && <Button onClick={() => dispatch(next)}>{label}</Button>}
   </section>
 }

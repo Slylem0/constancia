@@ -166,11 +166,22 @@ for (const locale of locales) {
     const live = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL
     await expect(page.locator('[data-step="done"]')).toHaveText(live ? t['demo.guide.done'] : t['demo.guide.offline'])
     if (live) {
-      const link = page.locator('.demo-separate a')
+      // AC-14: the tour ends on the live sample: the guide's one action, filled, in a new tab. No home action.
+      const link = page.locator('.demo-guide a')
+      await expect(link).toHaveCount(1)
       await expect(link).toHaveAttribute('href', live)
-      expect(await link.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(
+      await expect(link).toHaveAttribute('target', '_blank')
+      await expect(link).toHaveText(t['landing.sample'])
+      await expect(link).not.toHaveClass(/secondary/)
+      await expect(page.getByRole('link', { name: t.homeLink })).toHaveCount(0)
+      await expect(page.locator('.demo-separate a')).toHaveCount(0)
+      await expect(page.getByText(t['demo.letter.separate'])).toBeVisible()
+      expect(await page.locator('.demo-separate').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(
         await letter.evaluate(el => el.getBoundingClientRect().top))
-    } else await expect(page.locator('.demo-separate')).toHaveCount(0)
+    } else {
+      await expect(page.locator('.demo-separate')).toHaveCount(0)
+      await expect(page.locator('.demo-guide').getByRole('link', { name: t.homeLink })).toBeVisible()
+    }
     await mark(page, project, '7-letter')
     await press(page, t.back)
     await expect(page.getByRole('heading', { name: t.paymentDetails })).toBeVisible()
@@ -234,8 +245,9 @@ for (const locale of locales) {
 }
 
 // 012 AC-12: the "Doesn't match" replay on Doña Luz's phone, by keyboard, with the backend blocked.
-// DEMO_DISPUTE_SHOTS=1 also saves its three key screens at 390×844 and 1280×900 under test-results/demo-dispute/.
-const disputeShots = process.env.DEMO_DISPUTE_SHOTS ? 'test-results/demo-dispute' : ''
+// DEMO_DISPUTE_SHOTS=1 also saves its key screens (the choice, pending, counted, the last step) at 390×844 and
+// 1280×900 under test-results/demo-polish/, each as the first screen and as the full page.
+const disputeShots = process.env.DEMO_DISPUTE_SHOTS ? 'test-results/demo-polish' : ''
 
 async function recordAndAsk(page: Page, t: Record<string, string>) {
   await page.getByRole('button', { name: t.recordPayment }).click()
@@ -246,7 +258,7 @@ async function recordAndAsk(page: Page, t: Record<string, string>) {
 
 for (const locale of locales) {
   const t = catalogs[locale]
-  const cop = (amount: string) => locale === 'en' ? `COP ${amount}` : `$ ${amount.replace(',', '.')}`
+  const cop = (amount: string) => locale === 'en' ? `COP ${amount}` : `$ ${amount.replaceAll(',', '.')}`
   const step = (page: Page) => page.locator('.demo-instruction')
 
   test(`012 AC-12: "Doesn't match" excludes the payment until Marisol confirms version 2, then it counts once (${locale})`, async ({ context, page }) => {
@@ -254,10 +266,14 @@ for (const locale of locales) {
     await enter(page, locale)
     await recordAndAsk(page, t)
     await expect(step(page)).toHaveAttribute('data-step', 'confirm')
-    await expect(step(page)).toContainText(t.doesntMatch)
+    // AC-15: both of her choices are labelled in the guide, beside the phone's own buttons.
+    const correction = t['demo.choice.correct'].replace('{paid}', cop('90,000'))
+    await expect(page.locator('.demo-choices button')).toHaveText([t['demo.choice.confirm'].replace('{amount}', cop('100,000')), correction])
+    await expect(page.locator('main').getByRole('button', { name: t.doesntMatch })).toBeVisible()
+    await expect(page.locator('main').getByRole('button', { name: t.confirmPayment })).toBeVisible()
 
-    // Doña Luz chooses "Doesn't match": a fixed amount, nothing to type.
-    await press(page, t.doesntMatch)
+    // Doña Luz tries the correction: a fixed amount, nothing to type.
+    await press(page, correction)
     await expect(page.getByRole('heading', { name: t.doesntMatch })).toBeVisible()
     await expect(step(page)).toHaveAttribute('data-step', 'mismatch')
     await expect(page.getByText(cop('90,000')).first()).toBeVisible()
@@ -271,6 +287,17 @@ for (const locale of locales) {
     await expect(page.getByText(t['demo.counts.waiting'].replace('{name}', 'Marisol').replace('{number}', '2'))).toBeVisible()
     await expect(page.getByRole('button', { name: t.confirmPayment })).toHaveCount(0)
     await expect(step(page)).toHaveAttribute('data-step', 'corrected')
+    // AC-13 and AC-16: pending says neither version counts yet; December's confirmed total is zero.
+    const pending = t['demo.history.pending'].replace('{name}', 'Marisol').replace('{number}', '2')
+    const counts = t['demo.history.counts'].replace('{number}', '2').replace('{replaced}', t.replaced)
+    const unchanged = t['demo.consequence.unchanged']
+      .replace('{from}', locale === 'en' ? 'June' : 'junio').replace('{to}', locale === 'en' ? 'November' : 'noviembre')
+      .replace('{count}', '20').replace('{total}', cop('2,000,000'))
+    const tally = page.locator('.demo-tally')
+    await expect(page.getByText(pending)).toBeVisible()
+    await expect(page.getByText(counts)).toHaveCount(0)
+    await expect(tally.locator('.demo-tally-total')).toHaveText(cop('0'))
+    await expect(tally).toContainText(unchanged)
     await accessible(page)
 
     // Marisol: December counts nothing; the guide opens the payment; she confirms version 2.
@@ -283,6 +310,8 @@ for (const locale of locales) {
     await expect(step(page)).toHaveAttribute('data-step', 'reconfirm')
     await expect(page.getByText(t['demo.counts.you'].replace('{number}', '2'))).toBeVisible()
     await expect(page.locator('.version-history .replaced')).toHaveCount(1)
+    await expect(page.getByText(pending)).toBeVisible()
+    await expect(tally.locator('.demo-tally-total')).toHaveText(cop('0'))
     await accessible(page)
     await press(page, t.confirmPayment)
 
@@ -300,6 +329,10 @@ for (const locale of locales) {
     await expect(events.nth(1)).toContainText(cop('90,000'))
     await expect(events.nth(2)).toContainText(t['demo.event.confirmed'].replace('{name}', 'Marisol').replace('{number}', '2'))
     await expect(step(page)).toHaveAttribute('data-step', 'counted')
+    await expect(page.getByText(counts)).toBeVisible()
+    await expect(page.getByText(pending)).toHaveCount(0)
+    await expect(tally.locator('.demo-tally-total')).toHaveText(cop('90,000'))
+    await expect(tally).toContainText(unchanged)
     await accessible(page)
     await press(page, t.back)
     await expect(december).toContainText(t['demo.month.one'].replace('{count}', '1').replace('{total}', cop('90,000')))
@@ -321,17 +354,24 @@ for (const locale of locales) {
     for (const [width, height] of [[390, 844], [1280, 900]]) {
       await page.setViewportSize({ width, height })
       await enter(page, locale)
-      const save = (name: string) => page.screenshot({ path: `${disputeShots}/${locale}-${width}x${height}-${name}.png`, fullPage: true })
+      const save = async (name: string) => {
+        await page.evaluate(() => window.scrollTo({ top: 0 }))
+        await page.screenshot({ path: `${disputeShots}/${locale}-${width}x${height}-${name}.png` })
+        await page.screenshot({ path: `${disputeShots}/${locale}-${width}x${height}-${name}-full.png`, fullPage: true })
+      }
       await recordAndAsk(page, t)
-      await page.getByRole('button', { name: t.doesntMatch }).click()
-      await save('1-doesnt-match')
+      await save('1-choice')
+      await page.locator('.demo-choices button').nth(1).click()
       await page.getByRole('button', { name: t['demo.mismatch.send'] }).click()
       await page.getByRole('button', { name: t['demo.switchTo'].replace('{name}', 'Marisol') }).first().click()
       await page.getByRole('button', { name: t['demo.openExercise'] }).first().click()
-      await save('2-excluded')
+      await save('2-pending')
       await page.getByRole('button', { name: t.confirmPayment }).click()
       await expect(page.locator('.receipt.featured')).toHaveClass(/confirmed/)
-      await save('3-counted-once')
+      await save('3-counted')
+      await page.locator('.demo-guide').getByRole('button', { name: t['demo.viewLetter'] }).click()
+      await expect(page.locator('[data-step="done"]')).toBeVisible()
+      await save('4-final')
     }
   })
 }
