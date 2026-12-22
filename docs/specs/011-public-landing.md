@@ -30,6 +30,10 @@ date: 2026-12-22
 > `h1`. The hero uses the story's made-up names, with a visible tag. The share image shows the same
 > amount as the page, and the page ends with a footer that links to the source code. The wide story is
 > shorter. AC-16 to AC-20 new; AC-7 amended.
+>
+> Rev. 8 (2026-12-22, from Pablo's live review): on a wide screen, text sometimes slid under a drawing
+> and an outgoing drawing faded over the incoming one. The story now alternates sides scene by scene,
+> and changes are sequenced. AC-21 and AC-22 new; AC-10 amended (the side rule); the others unchanged.
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -97,8 +101,8 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   the same objects travel between scenes, driven by scroll position through a spring: the slip is
   written by Marisol (scene 3), moves across to Doña Luz's phone and is stamped, with its carbon
   copy sliding out (scene 4), flies down into a stack with the other months (scene 5), and the
-  stack folds into the certificate (scene 6). The text takes the side the action leaves free (right
-  in scene 5) and shares one horizontal axis with the stage. Scrolling back up reverses every
+  stack folds into the certificate (scene 6). The text and the drawing alternate sides (AC-22) and the
+  active text shares one horizontal axis with the stage. Scrolling back up reverses every
   movement exactly. Scrolling is never intercepted, snapped or slowed. Only `transform` and
   `opacity` change, on layers promoted with `will-change`. On a phone each scene holds its own
   drawing, which builds as it enters the viewport.
@@ -139,6 +143,18 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - **AC-20** (new, rev. 7: length) — Given a wide screen with motion (880 px and up), then each story
   scene is at most half the viewport tall (padding above and below the scenes keeps the stage pinned on
   the active text's axis), so the story is shorter than in rev. 6, and AC-10 to AC-12 still hold.
+- **AC-21** (new, rev. 8: no overlap) — Given any width from 360 px to 1920 px and any scroll position
+  through the story, then no story text (heading, sentence, fact or action) intersects a drawing whose
+  opacity is above 0.05, no two different drawings above that opacity intersect, and every drawing
+  stays inside the window horizontally. On a phone each scene's drawing sits below its own text. Checked
+  every 40 px of scroll at 1280x900, 1568x773 (en and es-CO), 1366x657, 960x600 and 390x844.
+- **AC-22** (new, rev. 8: alternating sides) — Given a wide screen with motion, then odd scenes put the
+  text on the left and the drawing on the right, and even scenes the reverse. Each drawing is fastened
+  to the page beside its text: it parks while its text is centered and otherwise scrolls with the page,
+  so it keeps its distance from the texts above and below, and it shrinks to fit when the window leaves
+  less room. Changes are sequenced: an outgoing drawing has faded before the incoming one appears. The
+  object that carries the story (the slip, then the stack, then the certificate) crosses through the
+  empty middle column between the two text columns.
 
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check
@@ -152,7 +168,9 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   mount `StoryStage` (`story-stage.tsx`): a fixed 1200 x 720 world fitted to the box, every object
   a layer placed by its center, with `x`, `y`, `scale`, `rotate` and `opacity` read from scroll with
   `useScroll`, `useSpring` and `useTransform` (key points per scene, a short rest around each whole
-  scene number). Phones and the static (reduced motion, short window) layout use `StoryVisual`
+  scene number). Rev. 8: positions come from `story/choreography.ts` (frames fastened to the page,
+  stops between them, each frame fitted between its neighbouring texts); frames follow the raw scroll
+  position so they stay exactly on the page, and everything else follows the spring. Phones and the static (reduced motion, short window) layout use `StoryVisual`
   (`story-visual.tsx`): one drawing per scene, whose parts show and move through CSS custom
   properties, drawn one scene behind until the scene enters the viewport. No new dependency.
 - Story vocabulary: AC-6 and `docs/legal/risks.md` §2 ban "proof of income" and "official", so the
