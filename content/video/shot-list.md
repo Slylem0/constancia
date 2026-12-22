@@ -5,7 +5,7 @@
 | 00:00 | Follow the slip through the opening of the scroll story | Public landing |
 | 00:16 | Hold on the hero rule: "If anyone changes the amount, both of you confirm again." | Public landing |
 | 00:24 | Open the demo, record December 5 COP 100,000, save, ask to confirm | Public demo `/demo` |
-| 00:39 | Switch to Doña Luz's phone, choose Doesn't match, send COP 90,000 | Public demo |
+| 00:39 | Switch to Doña Luz's phone, choose Try a correction, send COP 90,000 | Public demo |
 | 00:55 | Marisol's December list: no confirmed payment, version 2 waiting | Public demo |
 | 01:03 | Marisol confirms version 2; December counts COP 90,000 once | Public demo |
 | 01:12 | Open the history: the December steps, then the saved June 15 correction | Public demo |

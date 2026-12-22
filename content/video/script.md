@@ -11,7 +11,7 @@ reading. The last voice line ends by 02:38 and the closing card holds to 02:45.
 | 00:16 | Hero rule | One rule: if anyone changes the amount, both confirm again. Until then, it doesn't count. |
 | 00:24 | Demo | In the public demo you play both people. The names are made up and nothing is saved. |
 | 00:31 | Demo | As Marisol, save a cash payment of 100,000 pesos for December 5, and ask Doña Luz to confirm. |
-| 00:39 | Doesn't match | On Doña Luz's phone: she paid 90,000, not 100,000. She chooses "Doesn't match". |
+| 00:39 | Doesn't match | On Doña Luz's phone: she paid 90,000, not 100,000. She chooses "Try a correction". |
 | 00:47 | Doesn't match | Her amount becomes version 2 and counts as her confirmation. Version 1 stops counting. |
 | 00:55 | Pending zero | Back on Marisol's phone, December has no confirmed payment. Version 2 is waiting for her. |
 | 01:03 | Counted once | Marisol confirms. December now counts one payment of 90,000 pesos, once. |

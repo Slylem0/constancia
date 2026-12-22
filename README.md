@@ -7,7 +7,7 @@ A payment history for people paid in cash, where every payment is confirmed by b
 [Open the guided demo](https://constancia.amplify.app/demo). It runs in your browser with made-up people, needs no account and saves nothing.
 
 1. As Marisol, record Doña Luz's December 5 cash payment of COP 100,000 and ask her to confirm it.
-2. Pick up Doña Luz's phone and choose **Doesn't match**. In this tour she paid COP 90,000, so her amount becomes version 2.
+2. Pick up Doña Luz's phone and choose **Try a correction** (the Doesn't match path). In this tour she paid COP 90,000, so her amount becomes version 2.
 3. Back on Marisol's phone, December has no confirmed payment. Version 1 no longer counts and version 2 is waiting for Marisol.
 4. Marisol confirms version 2. December now counts COP 90,000, once.
 
@@ -111,7 +111,7 @@ Two-party payment confirmation is not new, and neither is a hash-chained ledger.
 
 A correction is a new version, written by the person who corrects it, and it counts as their confirmation. Confirmations of the old version stop counting, because each one is bound to the hash of the version the person saw. The other party must confirm the new version before the payment counts. The original entry stays in the history, and a confirmation sent from an old screen is rejected by the server.
 
-The demo shows the rule twice with made-up data. December 5 is the interactive case: Doña Luz chooses Doesn't match, the payment counts zero while version 2 waits, and COP 90,000 counts once after Marisol confirms. June 15 is saved history: COP 110,000 corrected to COP 100,000 and confirmed again the next day.
+The demo shows the rule twice with made-up data. December 5 is the interactive case: Doña Luz chooses Try a correction (Doesn't match), the payment counts zero while version 2 waits, and COP 90,000 counts once after Marisol confirms. June 15 is saved history: COP 110,000 corrected to COP 100,000 and confirmed again the next day.
 
 ## Trust and privacy
 

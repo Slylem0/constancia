@@ -3,9 +3,9 @@
 
 # A changed amount should not keep its old confirmation
 
-[Open the guided demo](https://constancia.amplify.app/demo), choose **Doesn't match** on December 5 and watch COP 90,000 count once. It takes about a minute, needs no account and saves nothing.
+[Open the guided demo](https://constancia.amplify.app/demo), choose **Try a correction** on December 5 and watch COP 90,000 count once. It takes about a minute, needs no account and saves nothing.
 
-You play both people. As Marisol, a caregiver, you record a COP 100,000 cash payment from Doña Luz and ask her to confirm it. On Doña Luz's phone you choose Doesn't match, because in this tour she paid COP 90,000. Her amount becomes version 2 and counts as her confirmation. Version 1 stops counting. Back on Marisol's phone, December shows no confirmed payment while version 2 waits. When Marisol confirms it, December counts COP 90,000, once.
+You play both people. As Marisol, a caregiver, you record a COP 100,000 cash payment from Doña Luz and ask her to confirm it. On Doña Luz's phone you choose Try a correction (the app's Doesn't match), because in this tour she paid COP 90,000. Her amount becomes version 2 and counts as her confirmation. Version 1 stops counting. Back on Marisol's phone, December shows no confirmed payment while version 2 waits. When Marisol confirms it, December counts COP 90,000, once.
 
 That is the rule Constancia is built on: **if anyone changes the amount, earlier confirmations stop counting, and the payment counts again only after both people confirm the new version.** Each confirmation records the version and a hash of the details the person saw. The original entry stays in the history. A confirmation sent from an old screen is rejected by the server ([spec 003](https://github.com/Slylem0/constancia/blob/main/docs/specs/003-confirmation-and-correction.md)).
 
