@@ -10,6 +10,11 @@ date: 2026-12-20
 
 Revision 2026-12-21 — AC-7 deferred. Preserve actual account dates and computed flags.
 
+Revision 2026-12-22 — AC-12 added (Pablo approved, pending-decisions 2026-12-21 item 1): a local
+"Doesn't match" replay on the exercise payment. It follows 003 AC-5–7 as they are: Doña Luz's corrected
+amount is version 2, counting as her confirmation, and only Marisol's confirmation of version 2 makes it
+count. AC-3 and AC-4 still hold.
+
 ## Problem
 
 In the December 20 live walkthrough, a signed-out judge could inspect five payments over
@@ -128,6 +133,19 @@ outputs where available. If generation would add spend, use the template pending
   identical. Reject non-demo identities before writes. Given an expired, withdrawn,
   revoked or unreachable sample, when opening the direct link, then retain 006
   failure behavior and never present the simulation as successful live verification.
+- **AC-12** (new 2026-12-22) — Given the AC-2 exercise recorded and requested, when the judge on
+  Doña Luz's phone chooses “Doesn't match” instead of Confirm, then the tour shows the fixed amount
+  she actually paid (COP 90,000) and takes no typed input. When she sends it, then version 2 exists,
+  authored by Doña Luz and counting as her confirmation; version 1 is marked replaced; the payment is
+  declared and the phone states it does not count yet. When the judge switches to Marisol, then her
+  December list counts no confirmed payment, the payment says Doña Luz's amount does not match and
+  that it counts only once she confirms version 2, and she is offered Confirm. When Marisol confirms,
+  then the payment is confirmed with version 2 only: December shows one confirmed payment of
+  COP 90,000 and the history lists, in order, Marisol recorded COP 100,000, Doña Luz chose
+  “Doesn't match” and corrected it to COP 90,000, Marisol confirmed version 2. Confirming again
+  changes nothing. The guide leads through this path one step at a time and the AC-2 path (Confirm)
+  stays available. The 20 sample payments, the letter and the live sample never change; Reset, reload
+  or a second tab start from the initial state (AC-3); no request or storage is added (AC-4).
 
 ## Clarifications from the tour build (2026-12-21)
 
