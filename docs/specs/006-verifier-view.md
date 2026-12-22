@@ -3,10 +3,12 @@ id: 006
 title: Public verifier view
 status: approved   # draft | approved | implemented | rejected
 author: product-manager
-date: 2026-12-20
+date: 2026-12-22
 ---
 
 # Public verifier view
+
+> Rev. 7 (2026-12-22) distinguishes connection failures from pauses and adds recovery actions.
 
 > Rev. 6 (2026-12-22) adds confirmed totals by currency in AC-18.
 
@@ -89,9 +91,14 @@ Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartm
   function.
 - **AC-9:** Given a 360 px wide viewport, when the view loads, then there is no horizontal scroll
   and the AC-2 box is visible without expanding anything (e2e test).
-- **AC-10:** Given the backend does not answer (paused, down, 5xx error or more than 8 s), when the
-  URL is opened, then the page loads from the CDN and shows "The service is paused; please try
-  again in a few minutes", not a blank error. While waiting it shows "Checking…".
+- **AC-10:** The static page shows "Checking…" while waiting. An explicit pause or HTTP
+  5xx shows "The service is paused; please try again in a few minutes". A failed fetch,
+  offline connection or 8 s timeout without a response shows a distinct connection message.
+  Both states offer Retry to repeat the request without reloading the page.
+  The wordmark always links to `/`. Every non-active result (including malformed or missing
+  certificates, expired, revoked, withdrawn, mismatch, paused and network failure) includes
+  a short next step and a home link. These actions add no certificate data or reasons to
+  the public status allowed by AC-5, AC-6, AC-7 and AC-13.
 - **AC-11:** Given `/v#t=<token>` is opened, when the browser requests the page, then the page's
   HTTP request does not contain the token (it is in the fragment), and the page is static HTML
   that does not depend on SSR compute (e2e test inspecting requests).

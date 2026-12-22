@@ -129,3 +129,38 @@
   color: var(--ink);
   break-inside: avoid;
 }
+
+.verifier-total strong { white-space: nowrap; }
+
+.site-header > a.wordmark {
+  min-height: var(--tap-min);
+  text-decoration: none;
+}
+
+.site-header > a.wordmark::before {
+  content: "";
+  width: var(--space-6);
+  height: var(--space-6);
+  background: center / contain no-repeat url("../../../design/brand/constancia-symbol.svg");
+}
+
+.verifier > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.verifier-retry {
+  display: block;
+  width: 100%;
+  min-height: var(--tap-min);
+  margin-bottom: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--carbon);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.verifier-retry:hover { background: var(--carbon-hover); }

@@ -1,14 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 import { catalogs, type Locale } from '../../i18n/catalogs'
 import { LanguageSwitch } from '../../i18n/language-switch'
 import { displayAmount, displayDate, type Certificate } from '../../lib/verifier/certificate'
 import { CertificateDetails } from '../../lib/verifier/certificate-details'
 import { matchesPaper, readToken, shortCode } from '../../lib/verifier/integrity'
 import { loadCertificate, type Verification } from '../../lib/verifier/load'
-import { verifierMessages } from '../../lib/verifier/messages'
+import { recoveryHint, verifierMessages } from '../../lib/verifier/messages'
 import { confirmedTotals } from '../../lib/verifier/totals'
 
 const localeKey = 'constancia.locale'
@@ -62,7 +62,7 @@ export function Verifier({ endpoint, publishableKey }: { endpoint: string; publi
   return (
     <>
       <header className="site-header">
-        <span className="wordmark">{catalogs[locale].brand}</span>
+        <Link className="wordmark" href="/" prefetch={false}>{catalogs[locale].brand}</Link>
         <LanguageSwitch locale={locale} onChange={changeLocale} />
       </header>
       {hash === '' ? (
@@ -87,6 +87,7 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
   publishableKey: string
 }) {
   const t = verifierMessages(locale)
+  const [attempt, setAttempt] = useState(0)
   const [verification, setVerification] = useState<Verification>({
     status: token || pendingHydration ? 'loading' : 'not_found',
   })
@@ -98,7 +99,13 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
       if (!controller.signal.aborted) setVerification(outcome)
     })
     return () => controller.abort()
-  }, [endpoint, publishableKey, token])
+  }, [endpoint, publishableKey, token, attempt])
+
+  const hint = recoveryHint(verification.status)
+  function retry() {
+    setVerification({ status: 'loading' })
+    setAttempt(previous => previous + 1)
+  }
 
   return (
     <main className="sheet verifier">
@@ -122,6 +129,11 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
             {verification.status === 'mismatch' && <span aria-hidden="true">✕ </span>}
             {t(verification.status, 'date' in verification ? { date: displayDate(verification.date, locale) } : {})}
           </p>
+          {hint && <p>{t(hint)}</p>}
+          {(verification.status === 'paused' || verification.status === 'network') && (
+            <button type="button" className="verifier-retry" onClick={retry}>{t('retry')}</button>
+          )}
+          <Link href="/" prefetch={false}>{t('home')}</Link>
         </>
       )}
     </main>
@@ -155,10 +167,10 @@ function ConfirmedTotal({ certificate, locale }: { certificate: Certificate; loc
     <p className="verifier-total">
       {label}
       {Array.from(amounts, ([currency, amount]) => (
-        <strong key={currency}>
+        <Fragment key={currency}>
           {amounts.size === 1 ? ' · ' : <br />}
-          {displayAmount(String(amount), currency, locale)}
-        </strong>
+          <strong>{displayAmount(String(amount), currency, locale)}</strong>
+        </Fragment>
       ))}
     </p>
   )

@@ -94,6 +94,9 @@ for (const [status, label] of [
     await page.route(rpc, route => route.fulfill({ json: { status, date: '2027-01-01' } }))
     await page.goto(path)
     await expect(page.getByText(label, { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/')
+    await expect(page.getByText(/Ask the sender/)).toBeVisible()
+    if (status === 'withdrawn') await expect(page.locator('main')).not.toContainText(/revoked/i)
     await expect(page.getByLabel('Code on the paper')).toHaveCount(0)
     await expect(page.getByText('Marisol')).toHaveCount(0)
   })
@@ -112,7 +115,7 @@ test('006 AC-10: a hanging backend reaches the eight-second deadline', async ({ 
   await page.route(rpc, () => {})
   await page.goto(path)
   await expect(page.getByText('Checking…')).toBeVisible()
-  await expect(page.getByText('The service is paused; please try again in a few minutes')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText(/Check your connection/)).toBeVisible({ timeout: 10_000 })
 })
 
 test('judge-polish: a certificate with no declared or disputed payments shows no explanation line', async ({ page }) => {
@@ -140,9 +143,12 @@ test('006 AC-17: certificate precedes keyboard comparison', async ({ page }) => 
   const compare = page.getByRole('heading', { name: 'Compare a printed copy' })
   await expect(compare).toBeVisible()
   for (const text of ['Marisol', 'Period', 'COP 770,000', '1 payment is disputed and is not counted.']) {
-    const item = page.getByText(text, { exact: true })
-    await expect(item).toBeVisible()
-    expect((await item.boundingBox())!.y).toBeLessThan((await compare.boundingBox())!.y)
+    const items = page.getByText(text, { exact: true })
+    await expect(items).toHaveCount(text === 'COP 770,000' ? 2 : 1)
+    for (const item of await items.all()) {
+      await expect(item).toBeVisible()
+      expect((await item.boundingBox())!.y).toBeLessThan((await compare.boundingBox())!.y)
+    }
   }
   await page.getByRole('button', { name: 'Español' }).focus()
   await page.keyboard.press('Tab')
@@ -183,4 +189,67 @@ test('006 AC-18: verified totals by currency precede the table in both languages
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByRole('table')).toBeVisible()
   await expect(total).toBeVisible()
+})
+
+for (const failure of ['network', '503', 'paused']) {
+  test(`006 AC-10: retry after ${failure} keeps the document`, async ({ page }) => {
+    let calls = 0
+    await page.route(rpc, route => {
+      if (++calls > 1) return route.fulfill({ json: active })
+      if (failure === 'network') return route.abort()
+      return route.fulfill({ status: failure === '503' ? 503 : 200, json: { status: 'paused' } })
+    })
+    await page.goto(path)
+    await expect(page.getByText(failure === 'network' ? /Check your connection/ : /service is paused/)).toBeVisible()
+    await expect(page.locator('header a.wordmark')).toHaveAttribute('href', '/')
+    await expect(page.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/')
+    const document = await page.evaluateHandle(() => window.document)
+    await page.getByRole('button', { name: 'Retry' }).click()
+    await expect(page.locator('.verifier-total')).toBeVisible()
+    expect(await document.evaluate(doc => doc === window.document)).toBe(true)
+    expect(calls).toBe(2)
+  })
+}
+
+for (const state of ['not-found', 'network-failure']) {
+  test(`006 AC-7/10: bilingual ${state} recovery`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route(rpc, route => route.abort())
+    await page.goto(state === 'not-found' ? '/v#t=bad' : path)
+    for (const locale of ['en', 'es-CO']) {
+      const spanish = locale === 'es-CO'
+      if (spanish) await page.getByRole('button', { name: 'Español' }).click()
+      await expect(page.getByRole('link', { name: spanish ? 'Volver al inicio' : 'Back to home' })).toHaveAttribute('href', '/')
+      if (state === 'network-failure') {
+        await expect(page.getByRole('button', { name: spanish ? 'Reintentar' : 'Retry' })).toBeVisible()
+      } else {
+        await expect(page.getByText(spanish ? 'No encontramos la constancia' : 'Certificate not found')).toBeVisible()
+      }
+      if (info.project.name === 'mobile') {
+        await page.evaluate(() => document.fonts.ready)
+        await page.screenshot({ scale: 'css', path: `test-results/verifier-errors/${state}-${locale}.png` })
+      }
+    }
+  })
+}
+
+test('006 AC-18: the currency stays with the amount at 390 px', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const single = content.replace('77000000', '200000000').replace('"7"', '"20"')
+  await page.route(rpc, route => route.fulfill({ json: {
+    ...active, content: single, digest: createHash('sha256').update(single).digest('hex'),
+  } }))
+  await page.goto(path)
+  const amount = page.locator('.verifier-total strong')
+  for (const locale of ['en', 'es-CO']) {
+    if (locale === 'es-CO') await page.getByRole('button', { name: 'Español' }).click()
+    await expect(amount).toContainText(locale === 'en' ? 'COP 2,000,000' : '$ 2.000.000')
+    await page.evaluate(() => document.fonts.ready)
+    expect(await amount.evaluate(element => element.getClientRects().length)).toBe(1)
+    await expect(amount).toHaveCSS('white-space', 'nowrap')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    if (info.project.name === 'mobile') {
+      await page.screenshot({ scale: 'css', path: `test-results/verifier-errors/total-${locale}.png` })
+    }
+  }
 })
