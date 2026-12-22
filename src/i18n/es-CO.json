@@ -488,5 +488,11 @@
   "signIn.step.email": "Correo",
   "signIn.step.code": "Código",
   "signIn.step.done": "Listo",
-  "signIn.step.completed": "completado"
+  "signIn.step.completed": "completado",
+  "errors.missing": "Página no encontrada",
+  "errors.address": "Revisa la dirección o vuelve al inicio.",
+  "errors.failed": "Algo salió mal",
+  "errors.load": "No pudimos cargar esta página.",
+  "errors.retry": "Intentar de nuevo",
+  "errors.home": "Volver al inicio"
 }

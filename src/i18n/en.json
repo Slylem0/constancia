@@ -488,5 +488,11 @@
   "signIn.step.email": "Email",
   "signIn.step.code": "Code",
   "signIn.step.done": "Done",
-  "signIn.step.completed": "completed"
+  "signIn.step.completed": "completed",
+  "errors.missing": "Page not found",
+  "errors.address": "Check the address or return home.",
+  "errors.failed": "Something went wrong",
+  "errors.load": "We couldn’t load this page.",
+  "errors.retry": "Try again",
+  "errors.home": "Back to home"
 }
