@@ -233,6 +233,109 @@ for (const locale of locales) {
   })
 }
 
+// 012 AC-12: the "Doesn't match" replay on Doña Luz's phone, by keyboard, with the backend blocked.
+// DEMO_DISPUTE_SHOTS=1 also saves its three key screens at 390×844 and 1280×900 under test-results/demo-dispute/.
+const disputeShots = process.env.DEMO_DISPUTE_SHOTS ? 'test-results/demo-dispute' : ''
+
+async function recordAndAsk(page: Page, t: Record<string, string>) {
+  await page.getByRole('button', { name: t.recordPayment }).click()
+  await page.getByRole('button', { name: t.savePayment }).click()
+  await page.getByRole('button', { name: t.askConfirmation }).click()
+  await page.getByRole('button', { name: t['demo.switchTo'].replace('{name}', 'Doña Luz') }).first().click()
+}
+
+for (const locale of locales) {
+  const t = catalogs[locale]
+  const cop = (amount: string) => locale === 'en' ? `COP ${amount}` : `$ ${amount.replace(',', '.')}`
+  const step = (page: Page) => page.locator('.demo-instruction')
+
+  test(`012 AC-12: "Doesn't match" excludes the payment until Marisol confirms version 2, then it counts once (${locale})`, async ({ context, page }) => {
+    const { attempts } = await watch(context)
+    await enter(page, locale)
+    await recordAndAsk(page, t)
+    await expect(step(page)).toHaveAttribute('data-step', 'confirm')
+    await expect(step(page)).toContainText(t.doesntMatch)
+
+    // Doña Luz chooses "Doesn't match": a fixed amount, nothing to type.
+    await press(page, t.doesntMatch)
+    await expect(page.getByRole('heading', { name: t.doesntMatch })).toBeVisible()
+    await expect(step(page)).toHaveAttribute('data-step', 'mismatch')
+    await expect(page.getByText(cop('90,000')).first()).toBeVisible()
+    await expect(page.locator('main input, main textarea, main select')).toHaveCount(0)
+    await accessible(page)
+    await press(page, t['demo.mismatch.send'])
+
+    // Version 2 is hers; it does not count yet.
+    await expect(page.getByText(t['demo.notice.corrected'])).toBeVisible()
+    await expect(page.locator('.receipt.featured')).toHaveClass(/declared/)
+    await expect(page.getByText(t['demo.counts.waiting'].replace('{name}', 'Marisol').replace('{number}', '2'))).toBeVisible()
+    await expect(page.getByRole('button', { name: t.confirmPayment })).toHaveCount(0)
+    await expect(step(page)).toHaveAttribute('data-step', 'corrected')
+    await accessible(page)
+
+    // Marisol: December counts nothing; the guide opens the payment; she confirms version 2.
+    await press(page, t['demo.switchTo'].replace('{name}', 'Marisol'))
+    const december = page.locator('.demo-month').first()
+    await expect(december).toContainText(t['demo.month.none'])
+    await expect(december.locator('.receipt')).toHaveClass(/declared/)
+    await expect(step(page)).toHaveAttribute('data-step', 'open')
+    await press(page, t['demo.openExercise'])
+    await expect(step(page)).toHaveAttribute('data-step', 'reconfirm')
+    await expect(page.getByText(t['demo.counts.you'].replace('{number}', '2'))).toBeVisible()
+    await expect(page.locator('.version-history .replaced')).toHaveCount(1)
+    await accessible(page)
+    await press(page, t.confirmPayment)
+
+    // Counted once, at the corrected amount, with three history entries in order.
+    await expect(page.getByText(t.confirmedMessage)).toBeVisible()
+    await expect(page.locator('.receipt.featured')).toHaveClass(/confirmed/)
+    await expect(page.getByText(t['demo.counts.yes'].replace('{number}', '2'))).toBeVisible()
+    await expect(page.getByRole('button', { name: t.confirmPayment })).toHaveCount(0)
+    const events = page.locator('.demo-events li')
+    await expect(events).toHaveCount(3)
+    await expect(events.nth(0)).toContainText('Marisol')
+    await expect(events.nth(0)).toContainText(cop('100,000'))
+    await expect(events.nth(1)).toContainText('Doña Luz')
+    await expect(events.nth(1)).toContainText(t.doesntMatch)
+    await expect(events.nth(1)).toContainText(cop('90,000'))
+    await expect(events.nth(2)).toContainText(t['demo.event.confirmed'].replace('{name}', 'Marisol').replace('{number}', '2'))
+    await expect(step(page)).toHaveAttribute('data-step', 'counted')
+    await accessible(page)
+    await press(page, t.back)
+    await expect(december).toContainText(t['demo.month.one'].replace('{count}', '1').replace('{total}', cop('90,000')))
+    await expect(december.locator('.receipt')).toHaveCount(1)
+    // The 20 sample payments are untouched.
+    await expect(page.locator('.demo-month').nth(1)).toContainText(t['demo.month.many'].replace('{count}', '3').replace('{total}', cop('300,000')))
+
+    // Reset returns to the opening state.
+    await page.getByRole('button', { name: t['demo.reset.label'] }).click()
+    await expect(step(page)).toHaveAttribute('data-step', 'record')
+    await expect(page.locator('.demo-month', { hasText: locale === 'en' ? 'December' : 'Diciembre' })).toHaveCount(0)
+    expect(attempts).toEqual([])
+  })
+
+  test(`012 AC-12: screenshots of the "Doesn't match" path (${locale})`, async ({ context, page }, info) => {
+    test.skip(!disputeShots || info.project.name !== 'desktop', 'Set DEMO_DISPUTE_SHOTS=1; desktop project only')
+    await watch(context)
+    mkdirSync(disputeShots, { recursive: true })
+    for (const [width, height] of [[390, 844], [1280, 900]]) {
+      await page.setViewportSize({ width, height })
+      await enter(page, locale)
+      const save = (name: string) => page.screenshot({ path: `${disputeShots}/${locale}-${width}x${height}-${name}.png`, fullPage: true })
+      await recordAndAsk(page, t)
+      await page.getByRole('button', { name: t.doesntMatch }).click()
+      await save('1-doesnt-match')
+      await page.getByRole('button', { name: t['demo.mismatch.send'] }).click()
+      await page.getByRole('button', { name: t['demo.switchTo'].replace('{name}', 'Marisol') }).first().click()
+      await page.getByRole('button', { name: t['demo.openExercise'] }).first().click()
+      await save('2-excluded')
+      await page.getByRole('button', { name: t.confirmPayment }).click()
+      await expect(page.locator('.receipt.featured')).toHaveClass(/confirmed/)
+      await save('3-counted-once')
+    }
+  })
+}
+
 test('012 AC-3: two tabs are independent', async ({ context, page }) => {
   await watch(context)
   await enter(page, 'en')
