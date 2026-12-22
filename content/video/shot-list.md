@@ -1,18 +1,22 @@
-# Constancia · Cut 2
+# Constancia · Cut 3 (2:45)
 
 | Start | Picture | Source |
 | --- | --- | --- |
-| 00:00 | Follow the slip through the scroll story | Public landing |
-| 00:35 | Save, request, switch roles and confirm | Public local simulation |
-| 01:00 | Enter COP 100,000 for Alba | Local worker fixture |
-| 01:11 | Sign in and confirm on a phone | Local payer fixture |
-| 01:21 | See the confirmed total | Local worker fixture |
-| 01:26 | Read version 1, the correction and version 2 | Public demo, June 15 |
-| 01:41 | Read the June–November table | Public sample |
-| 01:58 | Type the fingerprint and see the match | Same public sample |
-| 02:10 | Review standard text after a simulated model outage | Local letter fixture |
-| 02:25 | Follow the read and write paths | Architecture graphic |
-| 02:40 | Explain the limits of agreement | Closing graphic |
+| 00:00 | Follow the slip through the opening of the scroll story | Public landing |
+| 00:16 | Hold on the hero rule: "If anyone changes the amount, both of you confirm again." | Public landing |
+| 00:24 | Open the demo, record December 5 COP 100,000, save, ask to confirm | Public demo `/demo` |
+| 00:39 | Switch to Doña Luz's phone, choose Doesn't match, send COP 90,000 | Public demo |
+| 00:55 | Marisol's December list: no confirmed payment, version 2 waiting | Public demo |
+| 01:03 | Marisol confirms version 2; December counts COP 90,000 once | Public demo |
+| 01:12 | Open the history: the December steps, then the saved June 15 correction | Public demo |
+| 01:19 | Sample certificate: June–November table, 20 payments, COP 2,000,000, valid until | Public sample `/v` |
+| 01:35 | Type the paper code and see the match | Same public sample |
+| 01:43 | Read the letter step, which shows the standard text | Public demo letter step |
+| 01:57 | Follow the read and write paths | Architecture graphic |
+| 02:17 | Explain the limits of agreement | Closing graphic |
+| 02:31 | Closing card: constancia.amplify.app, hold to 02:45 | Closing graphic |
 
-The local fixtures simulate authenticated sessions independently. They do not
-demonstrate a live exchange between accounts.
+Everything from 00:24 to 01:57 is recorded signed out on the public site, with made-up data. The demo
+runs in the browser and does not show a live exchange between two accounts. If the parallel demo
+polish changes button labels or adds a "Try a correction" choice before recording, film the labels
+that are live and keep the voice lines, which describe the flow and not the exact buttons.

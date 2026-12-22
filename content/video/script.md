@@ -1,46 +1,41 @@
-# Constancia · Voiceover and subtitles
+# Constancia · Voiceover and subtitles (cut 3, 2:45)
 
-Each row starts at the indicated time. Read the final column. Leave room for the clicks.
+Each row starts at the indicated time. Read the Voice column. Silent rows are holds for clicks or
+reading. The last voice line ends by 02:38 and the closing card holds to 02:45.
 
 | Start | Scene | Voice |
 | --- | --- | --- |
-| 00:00 | Story | Marisol cares for Doña Luz three days a week. |
-| 00:05 | Story | Her landlord wants a payslip. Marisol gets paid in cash. |
-| 00:10 | Story | With Constancia, she records each payment as it happens. |
-| 00:15 | Story | Doña Luz checks the amount on her phone and confirms it. |
-| 00:20 | Story | Confirmed payments add up month by month. |
-| 00:25 | Story | Her landlord can scan the printed code to check the record. |
-| 00:30 | Story | The certificate shows what two people agreed on. |
-| 00:35 | Public demo | In the public demo, you play both roles with fictional data. |
-| 00:40 | Public demo | As Marisol, you save a cash payment of 100,000 pesos. |
-| 00:45 | Public demo | It stays declared while you ask for confirmation. |
-| 00:50 | Public demo | Switch to Doña Luz and check the date and amount. |
-| 00:55 | Public demo | Both sides now agree. This simulation saves nothing. |
-| 01:00 | Record | These simulated sessions show how separate accounts work. |
-| 01:05 | Record | Marisol records a payment from Alba and gets a link to share. |
-| 01:11 | Confirm | Alba opens the link and signs in with an email code. |
-| 01:16 | Confirm | She checks the details and confirms from her own account. |
-| 01:21 | Result | Marisol can now count that payment in her confirmed total. |
-| 01:26 | History | On June 15, Marisol recorded 110,000 pesos. |
-| 01:31 | History | Doña Luz corrected the amount to 100,000 pesos. |
-| 01:36 | History | Marisol confirmed version two the next day. Only that version counts. |
-| 01:41 | Certificate | Anyone with this live sample link can check six months of demo data. |
-| 01:47 | Certificate | Twenty confirmed payments add up to two million Colombian pesos. |
-| 01:53 | Certificate | The total includes one payment corrected and confirmed again. |
-| 01:58 | Paper | A landlord with a printout can enter its sixteen-character code. |
-| 02:04 | Paper | A match lets the landlord compare the paper with the online record. |
-| 02:10 | Letter | Marisol can also draft a letter for her landlord. |
-| 02:15 | Letter | Here Amazon Bedrock is unavailable, so the app uses standard text. |
-| 02:20 | Letter | The figures come directly from her certificate. |
-| 02:25 | Architecture | I made Constancia for the AWS Amplify your Ideas Competition. |
-| 02:30 | Architecture | Postgres policies restrict which records each account can see. |
-| 02:35 | Architecture | The public verifier reads a certificate through one dedicated function. |
-| 02:40 | Limits | Two people could agree on a false payment. Constancia cannot verify their identities. |
-| 02:47 | Limits | Marisol can show what both accounts confirmed as supporting evidence. |
+| 00:00 | Problem | Marisol cares for Doña Luz three days a week, and she is paid in cash. |
+| 00:06 | Problem | Her landlord asks for pay slips. She has none. |
+| 00:11 | Problem | Constancia keeps a payment history that both people confirm. |
+| 00:16 | Hero rule | One rule: if anyone changes the amount, both confirm again. Until then, it doesn't count. |
+| 00:24 | Demo | In the public demo you play both people. The names are made up and nothing is saved. |
+| 00:31 | Demo | As Marisol, save a cash payment of 100,000 pesos for December 5, and ask Doña Luz to confirm. |
+| 00:39 | Doesn't match | On Doña Luz's phone: she paid 90,000, not 100,000. She chooses "Doesn't match". |
+| 00:47 | Doesn't match | Her amount becomes version 2 and counts as her confirmation. Version 1 stops counting. |
+| 00:55 | Pending zero | Back on Marisol's phone, December has no confirmed payment. Version 2 is waiting for her. |
+| 01:03 | Counted once | Marisol confirms. December now counts one payment of 90,000 pesos, once. |
+| 01:09 | Counted once | *(hold on the counted state, 3 s)* |
+| 01:12 | History | The history keeps every step. June 15 is a saved example of the same rule. |
+| 01:19 | Verifier | To share her record, Marisol issues a certificate. This sample covers June to November. |
+| 01:26 | Verifier | Twenty confirmed payments, two million pesos, valid until March. December is outside this period. |
+| 01:35 | Paper | A landlord with a printout types its sixteen-character code and sees whether it matches. |
+| 01:43 | Letter | Marisol can draft a reference letter. Amazon Bedrock writes the words, and code inserts every number. |
+| 01:51 | Letter | When the model is off, as in this demo, a standard text takes over. |
+| 01:57 | Architecture | I made Constancia for the AWS Amplify your Ideas Competition. |
+| 02:02 | Architecture | It runs on Amplify Gen 3. One deploy ships the app and its Postgres migrations. |
+| 02:09 | Architecture | Row-level security limits what each account sees, and every write goes through a database function. |
+| 02:17 | Limits | Two people could agree on a false payment. Constancia cannot verify identity or a bank transfer. |
+| 02:25 | Limits | No real caregiver or landlord has tried it yet. That pilot comes next. |
+| 02:31 | Close | Constancia shows the amount both people confirmed, version by version. |
+| 02:38 | Close | *(hold on the closing card with the URL, 7 s)* |
+
+Spoken words: 302 (voice column, excluding the italic holds).
 
 ## Publishing requirements (official rules, checked 2026-12-21)
 
-- Say the competition line at 02:25 aloud. The rules require a verbal mention.
-- Start the video description with `#AWSAmplifyCompetition`.
-- Make it public on YouTube, Vimeo, Facebook Video or Youku, under three minutes.
-- Use no music or logo without permission.
+- Say the competition line at 01:57 aloud. The rules require a verbal mention.
+- Start the video description with `#AWSAmplifyCompetition`, then the live URL, the repository URL and
+  one line saying the demo uses made-up data.
+- Make it public on YouTube, Vimeo, Facebook Video or Youku, under three minutes (this cut is 2:45).
+- Use no music or logo without permission. Burn in the subtitles from the Voice column.
