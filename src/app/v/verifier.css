@@ -122,3 +122,10 @@
   font-weight: 400;
   margin: 0 0 var(--space-2);
 }
+
+.verifier-total {
+  font-size: var(--text-l);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  break-inside: avoid;
+}

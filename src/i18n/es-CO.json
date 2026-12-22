@@ -255,6 +255,8 @@
   "verifier.noConfirmed": "No hay pagos confirmados por ambas partes en este período",
   "verifier.dailyLimit": "Alcanzaste el límite de constancias de hoy",
   "verifier.withdrawalNotice": "Un cliente cerró su cuenta. Emite una constancia nueva.",
+  "verifier.totalOne": "1 pago confirmado",
+  "verifier.totalMany": "{count} pagos confirmados",
   "certificate.title": "Mis constancias",
   "certificate.intro": "Una constancia le muestra a alguien tus pagos confirmados por ambas partes, en totales por mes. No ve cada pago por separado.",
   "certificate.empty": "Todavía no has emitido ninguna constancia.",

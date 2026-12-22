@@ -31,7 +31,8 @@ test('005 AC-19 and 006 AC-1/2/3/4/9/12/14: active view, paper comparison and lo
   })
   await page.goto(path)
   await expect(page.getByRole('heading', { name: 'Constancia: payments confirmed by both parties' })).toBeVisible()
-  await expect(page.getByText('COP 770,000')).toBeVisible()
+  await expect(page.getByRole('table').getByText('COP 770,000')).toBeVisible()
+  await expect(page.locator('.verifier-total')).toHaveText('7 confirmed payments · COP 770,000')
   await expect(page.getByText('Marisol', { exact: true })).toBeVisible()
   await expect(page.getByText("Every payment counted here was recorded by Marisol and confirmed, with the same amount and date, by her client's account.")).toBeVisible()
   await expect(page.getByText('New account: created less than 30 days before its first confirmation')).toBeVisible()
@@ -59,7 +60,7 @@ test('005 AC-19 and 006 AC-1/2/3/4/9/12/14: active view, paper comparison and lo
   await paper.blur()
   await expect(page.getByText('Does not match the paper')).toBeVisible()
   await page.getByRole('button', { name: 'Español' }).click()
-  await expect(page.getByText('$ 770.000', { exact: true })).toBeVisible()
+  await expect(page.getByRole('table').getByText('$ 770.000', { exact: true })).toBeVisible()
   await expect(page.getByText('El contenido coincide con el código', { exact: false })).toBeVisible()
   await expect(page.getByText('1 pago está en desacuerdo y no se cuenta.', { exact: true })).toBeVisible()
   await expect(page.getByText('2 pagos están solo declarados: los clientes aún no los han confirmado. No se cuentan.', { exact: true })).toBeVisible()
@@ -80,6 +81,7 @@ test('006 AC-3: altered content shows the mismatch and hides its figures', async
   await page.goto(path)
   await expect(page.getByText('The content does NOT match')).toBeVisible()
   await expect(page.getByText('COP 990,000')).toHaveCount(0)
+  await expect(page.locator('.verifier-total')).toHaveCount(0)
 })
 
 for (const [status, label] of [
@@ -118,7 +120,7 @@ test('judge-polish: a certificate with no declared or disputed payments shows no
   await page.route(rpc, route => route.fulfill({
     json: { ...active, content: clean, digest: createHash('sha256').update(clean).digest('hex') } }))
   await page.goto(path)
-  await expect(page.getByText('COP 770,000')).toBeVisible()
+  await expect(page.getByRole('table').getByText('COP 770,000')).toBeVisible()
   await expect(page.getByText(/not counted/)).toHaveCount(0)
 })
 
@@ -147,4 +149,38 @@ test('006 AC-17: certificate precedes keyboard comparison', async ({ page }) => 
   await expect(page.getByLabel('Code on the paper')).toBeFocused()
   await page.keyboard.type(digest.slice(0, 16))
   await expect(page.getByText('Matches the paper', { exact: true })).toBeVisible()
+})
+
+test('006 AC-18: verified totals by currency precede the table in both languages', async ({ page }, info) => {
+  const certificate = JSON.parse(content)
+  certificate.to_date = '2027-02-28'
+  certificate.issued_on = '2027-03-01'
+  certificate.expires_on = '2027-03-31'
+  certificate.months[0].totals_minor.USD = '101'
+  certificate.months.push({ confirmed_count: '13', month: '2027-02', totals_minor: { COP: '123000000', USD: '99' } })
+  const mixed = JSON.stringify(certificate)
+  await page.route(rpc, route => route.fulfill({ json: {
+    ...active, content: mixed, digest: createHash('sha256').update(mixed).digest('hex'),
+  } }))
+  await page.goto(path)
+  const total = page.locator('.verifier-total')
+  for (const locale of ['en', 'es-CO']) {
+    if (locale === 'es-CO') await page.getByRole('button', { name: 'Español' }).click()
+    await expect(total).toContainText(locale === 'en' ? '20 confirmed payments' : '20 pagos confirmados')
+    await expect(total).toContainText(locale === 'en' ? 'COP 2,000,000' : '$ 2.000.000')
+    await expect(total).toContainText(locale === 'en' ? 'USD 2.00' : 'USD 2,00')
+    await expect(page.locator('.verifier-total ~ table')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+    if (process.env.VERIFIER_TOTAL_SCREENSHOTS) {
+      const original = page.viewportSize()!
+      const size = info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 900 }
+      await page.setViewportSize(size)
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ scale: 'css', path: `test-results/verifier-total/${locale}-${size.width}.png` })
+      await page.setViewportSize(original)
+    }
+  }
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByRole('table')).toBeVisible()
+  await expect(total).toBeVisible()
 })

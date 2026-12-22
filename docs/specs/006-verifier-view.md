@@ -8,6 +8,8 @@ date: 2026-12-20
 
 # Public verifier view
 
+> Rev. 6 (2026-12-22) adds confirmed totals by currency in AC-18.
+
 > Rev. 5 (2026-12-20): Added AC-16 and AC-17. Clarified AC-7 for invalid links.
 
 > Rev. 3 (2026-12-07): static page at `/v` with the token in the fragment (`/v#t=<token>`),
@@ -116,6 +118,11 @@ Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartm
 - **AC-17:** On mobile, the worker, period, monthly totals and disputed payment exclusion
   precede the optional “Compare a printed copy” section. Integrity and limitations remain
   visible without expansion. Keyboard users can reach the input and compare a code.
+- **AC-18:** Given an active certificate, when the browser completes the AC-3 SHA-256 check,
+  then only a match shows totals above the monthly table, including wherever that table prints.
+  Sum confirmed payment counts and minor units solely from the verified monthly rows, with
+  one localized line per currency and the declared-only and disputed exclusion counts alongside.
+  If verification fails, show no overall totals.
 
 ## Design and technical notes
 - No login. The page is static (CDN) and calls, as `anon`, a single function,

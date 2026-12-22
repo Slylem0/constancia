@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { catalogs, type Locale } from '../../i18n/catalogs'
 import { LanguageSwitch } from '../../i18n/language-switch'
-import { displayDate } from '../../lib/verifier/certificate'
+import { displayAmount, displayDate, type Certificate } from '../../lib/verifier/certificate'
 import { CertificateDetails } from '../../lib/verifier/certificate-details'
 import { matchesPaper, readToken, shortCode } from '../../lib/verifier/integrity'
 import { loadCertificate, type Verification } from '../../lib/verifier/load'
 import { verifierMessages } from '../../lib/verifier/messages'
+import { confirmedTotals } from '../../lib/verifier/totals'
 
 const localeKey = 'constancia.locale'
 
@@ -110,6 +111,7 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
             <span aria-hidden="true">✓ </span>{t('match', { code: shortCode(verification.digest) })}
           </p>
           <h1>{t('title')}</h1>
+          <ConfirmedTotal certificate={verification.certificate} locale={locale} />
           <CertificateDetails certificate={verification.certificate} locale={locale} />
           <PaperCheck digest={verification.digest} locale={locale} />
         </>
@@ -142,5 +144,22 @@ function PaperCheck({ digest, locale }: { digest: string; locale: Locale }) {
         aria-describedby="paper-code-hint" spellCheck={false} autoComplete="off" />
       <div role="status" className={result === 'paperMismatch' ? 'verifier-mismatch' : undefined}>{result && t(result)}</div>
     </section>
+  )
+}
+
+function ConfirmedTotal({ certificate, locale }: { certificate: Certificate; locale: Locale }) {
+  const t = verifierMessages(locale)
+  const { count, amounts } = confirmedTotals(certificate.months)
+  const label = count === 1n ? t('totalOne') : t('totalMany', { count: count.toLocaleString(locale) })
+  return (
+    <p className="verifier-total">
+      {label}
+      {Array.from(amounts, ([currency, amount]) => (
+        <strong key={currency}>
+          {amounts.size === 1 ? ' · ' : <br />}
+          {displayAmount(String(amount), currency, locale)}
+        </strong>
+      ))}
+    </p>
   )
 }
