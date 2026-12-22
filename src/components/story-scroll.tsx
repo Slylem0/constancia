@@ -90,6 +90,7 @@ export function StoryScroll({ t, locale, demoUrl }: {
               {t['landing.story.s2.fact']}{' '}
               <a href={daneBulletin}>{t['landing.story.s2.source']}</a>
             </p>}
+            {n === 4 && <p className="story-fact">{t['landing.story.s4.rule']}</p>}
             {n === 5 && <p className="sr-only">{interpolate(t['landing.story.s5.alt'], { amount, total })}</p>}
             {n === lastScene && demoUrl && <p className="story-fact">{t['landing.story.s7.periods']}</p>}
             {n === lastScene && <div className="landing-actions story-actions">

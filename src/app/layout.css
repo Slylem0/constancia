@@ -642,12 +642,13 @@ li[data-done] > .tick::after {
 /* Landing (spec 011): the signed-out view of `/`. Same paper, ink and carbon copy as the app;
    the three steps are the product's own states (declared, confirmed by both, matches). */
 .landing-header,
-.landing {
+.landing,
+.landing-foot {
   width: min(calc(100% - 2 * var(--space-4)), 68rem);
   margin-inline: auto;
 }
 
-.landing h2, .landing h3 { color: var(--ink); text-wrap: balance; }
+.landing h1, .landing h2, .landing h3 { color: var(--ink); text-wrap: balance; }
 
 /* Phone: headline, subhead, actions, then the drawing. Wide: text on the left, drawing on the
    right, the text block centred against it. */
@@ -667,7 +668,7 @@ li[data-done] > .tick::after {
   font-size: var(--text-s);
 }
 
-.landing-hero h2 {
+.landing-hero h1 {
   margin: 0;
   max-width: 18ch;
   font: 600 clamp(var(--text-2xl), 6.4vw, 3.5rem) / 1.08 var(--font-display);
@@ -676,12 +677,33 @@ li[data-done] > .tick::after {
 
 .landing-lede {
   max-width: 34rem;
-  margin-block: var(--space-4) var(--space-5);
+  margin-block: var(--space-4);
   font-size: clamp(var(--text-m), 2.2vw, var(--text-l));
   line-height: 1.45;
 }
 
 .landing-actions { display: grid; gap: var(--space-3); }
+
+/* The correction rule (AC-16): a ruled margin note, like the terms printed on a receipt book's cover.
+   Ink on paper with a carbon-blue rule; no fill, so it reads as part of the statement, not as a banner. */
+.landing-rule {
+  max-width: 34rem;
+  margin-block: 0 var(--space-5);
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-inline-start: 3px solid var(--carbon);
+}
+.landing-rule p { margin: 0; }
+.landing-rule-label { color: var(--carbon); font: 600 var(--text-s) / 1.3 var(--font-display); letter-spacing: 0.01em; }
+.landing-rule-text { color: var(--ink); font-size: var(--text-m); line-height: 1.45; text-wrap: pretty; }
+
+/* The page's foot: privacy notice and source code, quiet links on one rule. */
+.landing-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-5) var(--space-7);
+  border-top: 1px solid var(--rule);
+}
 .landing-note { margin-block: var(--space-3) 0; font-size: var(--text-s); }
 
 /* The drawing: an isometric desk (hero-illustration.tsx). Flat colors from the tokens, no
@@ -691,6 +713,17 @@ li[data-done] > .tick::after {
   width: 100%;
   max-width: 32rem;
   justify-self: center;
+}
+
+.hero-tag {
+  justify-self: start;
+  width: fit-content;
+  margin: 0 0 var(--space-2);
+  padding: 2px var(--space-2);
+  border: 1px dashed var(--rule-strong);
+  border-radius: 4px;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
 }
 
 .hero-scene { display: block; width: 100%; height: auto; aspect-ratio: 470 / 304; overflow: visible; }
@@ -919,11 +952,12 @@ li[data-done] > .tick::after {
    scene's text sits in the middle of its row, on the side the action leaves free (scene 5 moves it to
    the right), and the stage is as tall as the viewport, so the active text and the stage share one
    horizontal axis. Padding above the first and below the last scene lets the stage pin and release
-   at that axis. */
+   at that axis. Scenes are half the viewport tall and the padding is a quarter (padding + half a scene =
+   half the viewport), so the first and last scenes still centre on the pinned stage (AC-20). */
 @media (min-width: 880px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   .story-body { display: grid; }
-  .story-steps { position: relative; z-index: 1; grid-area: 1 / 1; gap: 0; padding-block: 20svh; }
-  .story-scene { display: flex; align-items: center; min-height: 60svh; }
+  .story-steps { position: relative; z-index: 1; grid-area: 1 / 1; gap: 0; padding-block: 25svh; }
+  .story-scene { display: flex; align-items: center; min-height: 50svh; }
   .story-scene[data-side="right"] { justify-content: flex-end; }
   .story-text { max-width: 36%; }
   .story-figure { display: none; }
@@ -1125,14 +1159,15 @@ li[data-done] > .tick::after {
 @media (min-width: 880px) {
   .landing-hero {
     grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-rows: 1fr auto auto auto auto 1fr;
     column-gap: var(--space-7);
-    padding-block: var(--space-7) var(--space-8);
+    padding-block: var(--space-6) var(--space-7);
   }
-  .landing-hero h2 { grid-area: 2 / 1; font-size: clamp(var(--text-2xl), 4.2vw, 3.5rem); }
+  .landing-hero h1 { grid-area: 2 / 1; font-size: clamp(var(--text-2xl), 4.2vw, 3.5rem); }
   .landing-lede { grid-area: 3 / 1; }
-  .landing-cta { grid-area: 4 / 1; }
-  .hero-demo { grid-area: 1 / 2 / 6 / 3; align-self: center; justify-self: end; margin-block-start: 0; max-width: none; }
+  .landing-rule { grid-area: 4 / 1; }
+  .landing-cta { grid-area: 5 / 1; }
+  .hero-demo { grid-area: 1 / 2 / 7 / 3; align-self: center; justify-self: end; margin-block-start: 0; max-width: none; }
 }
 
 .code-field, .code-cell { position: relative; }

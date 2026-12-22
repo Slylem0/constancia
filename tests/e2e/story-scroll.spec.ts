@@ -188,6 +188,14 @@ test.describe('wide screen (880 px and up)', () => {
     await hydrated(page)
   })
 
+  test('011 AC-20: each scene is at most half the viewport tall, so the story is shorter', async ({ page }) => {
+    const heights = await scenes(page).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))
+    expect(heights).toHaveLength(7)
+    for (const height of heights) expect(height).toBeLessThanOrEqual(800 / 2 + 1)
+    const list = (await page.locator('.story-steps').boundingBox())!
+    expect(list.height, 'seven half-screen scenes plus a quarter screen above and below').toBeLessThanOrEqual(800 * 4 + 2)
+  })
+
   test('011 AC-10: one stage stays in view and shares its horizontal axis with the active text', async ({ page }) => {
     for (const n of [1, 2, 3, 4, 5, 6, 7]) {
       await reachScene(page, n)

@@ -91,6 +91,7 @@ export function HeroIllustration({ t, amount, date }: { t: Messages; amount: str
     onFocus={() => setPaused(true)}
     onBlur={() => setPaused(false)}
   >
+    <p className="hero-tag">{t['landing.hero.example']}</p>
     <svg className="hero-scene" data-step={step + 1} viewBox="0 0 470 304" aria-hidden="true" focusable="false">
       {/* The desk: ruled like ledger paper. */}
       <Slab u={0} v={0} w={DESK} d={DESK} z={-12} h={12} className="hs-desk" />

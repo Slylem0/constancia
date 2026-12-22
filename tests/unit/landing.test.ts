@@ -1,4 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
@@ -66,18 +65,57 @@ test('011 AC-6: landing copy passes the legal vocabulary list in both languages'
   }
 })
 
-test('judge-polish: the landing example uses the demo certificate\'s synthetic names and amount', () => {
-  const seeds = readdirSync('migrations').map(file => readFileSync(`migrations/${file}`, 'utf8')).join('\n')
-  for (const name of ['Demo Worker', 'Demo household Luz']) expect(seeds, name).toContain(name)
+test('011 AC-7/18: the hero shows COP 100,000 and names the story\'s made-up people, with a visible tag', () => {
   for (const [locale, amount] of [['en', 'COP 100,000'], ['es-CO', '$ 100.000']] as const) {
+    const t = catalogs[locale]
     const rendered = text(render(locale, demo)).replace(/\u00a0/g, ' ')
     expect(rendered).toContain(amount)
-    expect(catalogs[locale]['landing.example.paidBy']).toContain('Demo household Luz')
-    expect(catalogs[locale]['landing.example.status']).toContain('Demo Worker')
-    expect(catalogs[locale]['landing.example.status']).toContain('Demo household Luz')
-    // The hero uses the demo certificate's names; the story below it is a labelled made-up example.
-    const hero = rendered.slice(0, rendered.indexOf(catalogs[locale]['landing.story.title']))
-    expect(hero).not.toMatch(/Marisol|Doña Luz|doña Luz/)
-    expect(rendered).toContain(catalogs[locale]['landing.story.note'])
+    const hero = rendered.slice(0, rendered.indexOf(t['landing.story.title']))
+    expect(hero).toContain(t['landing.example.status'])
+    expect(hero).toContain(t['landing.hero.example'])
+    expect(t['landing.example.status']).toMatch(/Marisol/)
+    expect(t['landing.example.status']).toMatch(/[Dd]oña Luz/)
+    expect(hero).not.toMatch(/Demo Worker|Demo household/)
+    expect(rendered).toContain(t['landing.story.note'])
+  }
+})
+
+test('011 AC-7: the share image alt text names the page\'s amount, COP 100,000', () => {
+  expect(catalogs.en['meta.imageAlt']).toContain('COP 100,000')
+  expect(catalogs['es-CO']['meta.imageAlt']).toContain('$ 100.000')
+})
+
+test('011 AC-16: the hero states the correction rule before the first action, and scene 4 repeats it once', () => {
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const html = render(locale, demo)
+    const rule = text(html).indexOf(t['landing.rule.text'])
+    expect(rule, locale).toBeGreaterThan(-1)
+    expect(rule).toBeLessThan(text(html).indexOf(t['landing.demo']))
+    const scene4 = html.slice(html.indexOf('data-scene="4"'), html.indexOf('data-scene="5"'))
+    expect(text(scene4)).toContain(t['landing.story.s4.rule'])
+  }
+  expect(catalogs.en['landing.rule.text']).toMatch(/changes the amount/)
+  expect(catalogs.en['landing.rule.text']).toMatch(/confirm again/)
+  expect(catalogs.en['landing.rule.text']).toMatch(/doesn.t count/)
+})
+
+test('011 AC-17: the value proposition is the only h1', () => {
+  for (const locale of locales) {
+    const html = render(locale, demo)
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
+    expect(html).toMatch(new RegExp(`<h1[^>]*>${catalogs[locale]['landing.title'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</h1>`))
+  }
+})
+
+test('011 AC-19: the footer links to the privacy notice and the MIT source code', () => {
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const html = render(locale, demo)
+    const footer = html.slice(html.indexOf('<footer'))
+    expect(footer).toContain('href="https://github.com/Slylem0/constancia"')
+    expect(text(footer)).toContain(t['landing.footer.source'])
+    expect(t['landing.footer.source']).toContain('MIT')
+    expect(footer).toContain(`href="/privacy?lang=${locale}"`)
   }
 })

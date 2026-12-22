@@ -78,7 +78,7 @@ test('011 AC-1/5: signed-out visitors see the statement, three steps and both ac
   await screenshot(page, `${info.project.name}-es-CO`)
 })
 
-test('011 AC-7: the hero tells the demo certificate\'s story, in en and es-CO', async ({ page }) => {
+test('011 AC-7/18: the hero tells the story\'s made-up example, tagged as such, in en and es-CO', async ({ page }) => {
   await signedOut(page)
   await page.goto('/')
   const scene = page.locator('.hero-scene')
@@ -87,13 +87,40 @@ test('011 AC-7: the hero tells the demo certificate\'s story, in en and es-CO', 
   await expect(page.locator('.story-scene').nth(2).locator('.sv-amount')).toHaveText('COP 100,000')
   await expect(scene.locator('.hs-code')).toHaveText(/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/)
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
-  await expect(caption).toContainText('Confirmed by Demo Worker and Demo household Luz')
+  await expect(caption).toContainText('Confirmed by Marisol and Doña Luz')
+  await expect(page.locator('.hero-demo').getByText('Made-up example')).toBeVisible()
+  await expect(page.locator('.landing-hero')).not.toContainText(/Demo Worker|Demo household/)
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(scene).toContainText('$ 100.000')
   await expect(page.locator('.story-scene').nth(2).locator('.sv-amount')).toHaveText('$ 100.000')
   await expect(scene.locator('.hs-code')).toHaveText(/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/)
-  await expect(caption).toContainText('Confirmado por Demo Worker y Demo household Luz')
+  await expect(caption).toContainText('Confirmado por Marisol y doña Luz')
+  await expect(page.locator('.hero-demo').getByText('Ejemplo inventado')).toBeVisible()
   await expect(page.getByRole('group', { name: 'Elige un paso' }).getByRole('button')).toHaveText(['Registrar', 'Confirmar', 'Compartir'])
+})
+
+test('011 AC-16/17/19: the rule above the fold, one h1, and a footer with the source code, in en and es-CO', async ({ page }) => {
+  await signedOut(page)
+  await page.goto('/')
+  const h1 = page.getByRole('heading', { level: 1 })
+  await expect(h1).toHaveCount(1)
+  await expect(h1).toHaveText(title.en)
+  await expect(page.getByRole('link', { name: 'constancia' }).first()).toHaveAttribute('href', '/')
+  const rule = page.locator('.landing-hero .landing-rule')
+  await expect(rule).toContainText('If anyone changes the amount, both of you confirm again. Until then, it doesn’t count.')
+  // Above the fold on the first screen, before the first action.
+  const ruleBox = (await rule.boundingBox())!
+  expect(ruleBox.y + ruleBox.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+  expect(ruleBox.y).toBeLessThan((await page.getByRole('link', { name: 'Try the demo' }).first().boundingBox())!.y)
+  await expect(page.locator('.story-scene').nth(3)).toContainText('If either of them changes the amount, both confirm again.')
+  const footer = page.getByRole('contentinfo')
+  await expect(footer.getByRole('link', { name: 'Source code (MIT license)' })).toHaveAttribute('href', 'https://github.com/Slylem0/constancia')
+  await expect(footer.getByRole('link', { name: 'Read the privacy notice' })).toHaveAttribute('href', '/privacy?lang=en')
+
+  await page.getByRole('button', { name: 'Español' }).click()
+  await expect(h1).toHaveText(title.es)
+  await expect(rule).toContainText('Si alguien cambia el monto, los dos vuelven a confirmar. Mientras tanto, no cuenta.')
+  await expect(footer.getByRole('link', { name: 'Código fuente (licencia MIT)' })).toHaveAttribute('href', 'https://github.com/Slylem0/constancia')
 })
 
 // The hero drawing: three steps that cycle every ~2 s, three buttons that pick one and stop the cycle.

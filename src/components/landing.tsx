@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 import type { Locale } from '../i18n/catalogs'
-import type { Messages } from './core-controls'
+import { PrivacyLink, type Messages } from './core-controls'
 import { HeroIllustration } from './hero-illustration'
 import { money, paymentDate } from './payment-values'
 import { StoryScroll } from './story-scroll'
@@ -14,6 +14,7 @@ import { StoryScroll } from './story-scroll'
 // October has one confirmed payment in the sample certificate (COP 100,000 in minor units).
 const exampleAmount = 10000000
 const exampleDate = '2026-10-14'
+const sourceUrl = 'https://github.com/Slylem0/constancia'
 
 export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL ?? '' }: {
   t: Messages
@@ -28,10 +29,16 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
     if (window.location.hash === '#sign-in') window.location.replace('/sign-in')
   }, [])
 
-  return <main className="landing">
+  return <>
+  <main className="landing">
     <section className="landing-hero" aria-labelledby="landing-title">
-      <h2 id="landing-title">{t['landing.title']}</h2>
+      <h1 id="landing-title">{t['landing.title']}</h1>
       <p className="landing-lede">{t['landing.lede']}</p>
+      {/* AC-16: the rule that sets Constancia apart, stated before the first action (spec 003 AC-5, AC-6, AC-11). */}
+      <div className="landing-rule">
+        <p className="landing-rule-label">{t['landing.rule.label']}</p>
+        <p className="landing-rule-text">{t['landing.rule.text']}</p>
+      </div>
       <div className="landing-cta">
         <div className="landing-actions">
           <Link className="action" href="/demo">{t['landing.demo']}</Link>
@@ -46,4 +53,9 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
 
     <StoryScroll t={t} locale={locale} demoUrl={demoUrl} />
   </main>
+  <footer className="landing-foot" aria-label={t['landing.footer.label']}>
+    <PrivacyLink t={t} locale={locale} />
+    <a className="page-link" href={sourceUrl}>{t['landing.footer.source']}</a>
+  </footer>
+  </>
 }

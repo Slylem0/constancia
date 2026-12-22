@@ -359,7 +359,10 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
 
   return <>
     {!inShell && <header className={landing ? 'site-header core-header landing-header' : 'site-header core-header'}>
-      <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>
+      {/* Spec 011 AC-17: on the landing the value proposition is the page's h1, so the wordmark is not a heading. */}
+      {landing
+        ? <p className="wordmark"><Link href="/">{t.brand}</Link></p>
+        : <h1 className="wordmark"><Link href="/">{t.brand}</Link></h1>}
       {landing && <p className="site-tagline">{t['landing.eyebrow']}</p>}
       <LanguageSwitch locale={locale} onChange={changeLocale} />
     </header>}
