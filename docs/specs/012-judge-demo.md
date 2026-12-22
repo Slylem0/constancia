@@ -15,6 +15,10 @@ Revision 2026-12-22 — AC-12 added (Pablo approved, pending-decisions 2026-12-2
 amount is version 2, counting as her confirmation, and only Marisol's confirmation of version 2 makes it
 count. AC-3 and AC-4 still hold.
 
+Revision 2026-12-22 b — AC-13 to AC-16 added from the [December 22 mock review](../team/judging/2026-12-22.md)
+(ranks 1, 3, 5 and 8). They change wording, emphasis and one derived panel; no new behaviour in the ledger,
+no request and no storage. AC-8's ending is refined by AC-14.
+
 ## Problem
 
 In the December 20 live walkthrough, a signed-out judge could inspect five payments over
@@ -146,6 +150,27 @@ outputs where available. If generation would add spend, use the template pending
   changes nothing. The guide leads through this path one step at a time and the AC-2 path (Confirm)
   stays available. The 20 sample payments, the letter and the live sample never change; Reset, reload
   or a second tab start from the initial state (AC-3); no request or storage is added (AC-4).
+- **AC-13** (new 2026-12-22 b) — Every sentence on screen is true at the moment it is shown. Given a
+  corrected payment whose current version is still declared, when its "What happened" history is shown on
+  either phone, then the line beneath it reads “Neither version counts yet. {name} must confirm version 2.”
+  naming the party who has not confirmed the current version. Only once both parties have confirmed the
+  current version does it read “Only version 2 counts…”. The same rule applies to every notice, guide line
+  and status on the dispute path: none states that a version counts before both parties confirmed it.
+- **AC-14** (new 2026-12-22 b) — Given a live sample URL, when the tour reaches its last step, then the
+  guide's one action is a filled “See a sample certificate” link that opens the live sample in a new tab,
+  and no “Back to Constancia” action is shown; Exit stays in the bar as a secondary action. The letter
+  screen keeps the December exclusion above the letter and does not repeat the same link beside the guide's.
+  Given no sample URL, the last step keeps the offline text and the home action (reset or exit).
+- **AC-15** (new 2026-12-22 b) — Given Doña Luz asked to confirm the exercise payment, when her review
+  screen is shown, then the guide offers two labelled peer choices together, above the phone: “Confirm ·
+  you paid COP 100,000” and “Try a correction · you paid COP 90,000”. The first confirms (AC-2); the second
+  opens the “Doesn't match” screen (AC-12). The phone's own Confirm and “Doesn't match” buttons stay.
+- **AC-16** (new 2026-12-22 b) — Given the dispute path (the exercise payment has a version 2), when the
+  payment is shown on either phone, then a panel shows “December 2026 confirmed total” with the confirmed
+  sum of that month computed from the tour state — COP 0 while version 2 is pending, COP 90,000 once
+  Marisol confirms it — and beneath it “June–November certificate unchanged: 20 payments, COP 2,000,000”,
+  also computed from the tour state (the confirmed payments inside the sample period). No figure in this
+  panel is written into the view.
 
 ## Clarifications from the tour build (2026-12-21)
 
@@ -168,7 +193,7 @@ These clarify wording. They add no behavior. The tour is `/demo` (`src/app/demo/
   link opens in a new tab.
 - **AC-6, history.** The tour opens June 15 and lists three entries in order: Marisol recorded COP 110,000,
   Doña Luz chose "Doesn't match" and corrected it to COP 100,000, Marisol confirmed version 2. A line says
-  only version 2 counts. The product's version history is also there.
+  only version 2 counts, because both parties confirmed it (AC-13). The product's version history is also there.
 - **AC-8 and AC-9, letter slot.** Until the seed has a digest and a reviewed AI letter exists, the tour
   shows the validated standard template from the sample figures, labelled "Standard text", with no AI
   attribution, no code and no digest. It says the letter belongs to the simulation. Its facts block omits
