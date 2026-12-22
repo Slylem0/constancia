@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { currentVersion, statusOf } from '../../src/lib/demo/ledger'
+import { currentVersion, statusOf, versionHistory } from '../../src/lib/demo/ledger'
 import { correctedId, exerciseId, periodTo } from '../../src/lib/demo/sample'
 import {
-  exercisePayment, guide, guideAction, initialState, tourReducer, type Action, type TourState,
+  disputeAmountMinor, exercisePayment, guide, guideAction, initialState, tourReducer, type Action, type TourState,
 } from '../../src/lib/demo/tour'
 
 // Spec 012 AC-2 (two roles, one confirmation each), AC-3 (state is local and resets), AC-6 (the history).
@@ -157,4 +157,95 @@ test('a rejected action keeps the state and names the reason', () => {
   expect(again.payments).toEqual(state.payments)
   // Recording twice would add a second payment; the button is not offered, and the reducer refuses.
   expect(again.payments.filter(payment => payment.id === exerciseId)).toHaveLength(1)
+})
+
+// 012 AC-12: Doña Luz chooses "Doesn't match" (003 AC-5–7). Her amount is version 2; only Marisol's
+// confirmation of version 2 makes it count.
+const asked: Action[] = [{ type: 'startRecord' }, { type: 'record' }, { type: 'request' }, { type: 'switchRole', role: 'witness' }]
+const decemberConfirmed = (state: TourState) => state.payments.filter(payment =>
+  statusOf(payment) === 'confirmed' && currentVersion(payment)!.date.startsWith('2026-12'))
+
+test('012 AC-12: "Doesn\'t match" shows the fixed amount, then version 2 by Doña Luz, not counted', () => {
+  let state = run(asked)
+  state = tourReducer(state, { type: 'startMismatch' })
+  expect(state).toMatchObject({ role: 'witness', view: 'mismatch' })
+  expect(guide(state).step).toBe('mismatch')
+  // Cancel returns to the review with nothing changed.
+  expect(tourReducer(state, { type: 'home' })).toMatchObject({ view: 'home', payments: state.payments })
+  state = tourReducer(state, { type: 'mismatch' })
+  const payment = exercisePayment(state)!
+  expect(payment.versions).toHaveLength(2)
+  const [v1, v2] = payment.versions
+  expect(v1.amount_minor).toBe(10000000)
+  expect(v2).toMatchObject({ number: 2, amount_minor: disputeAmountMinor, author: 'luz' })
+  expect(v2.confirmations.map(entry => [entry.role, entry.decision])).toEqual([['witness', 'confirm']])
+  expect(statusOf(payment)).toBe('declared')
+  expect(state).toMatchObject({ view: 'home', notice: 'corrected' })
+  expect(decemberConfirmed(state)).toHaveLength(0)
+  expect(guide(state).step).toBe('corrected')
+  expect(guideAction('corrected')).toEqual({ type: 'switchRole', role: 'worker' })
+  // Doña Luz cannot confirm or correct her own version again.
+  expect(tourReducer(state, { type: 'confirm' }).payments).toEqual(state.payments)
+  expect(tourReducer(state, { type: 'startMismatch' })).toEqual(state)
+  expect(tourReducer(state, { type: 'mismatch' }).payments).toEqual(state.payments)
+})
+
+test('012 AC-12: Marisol confirms version 2 and it counts once, with three history entries in order', () => {
+  let state = run([...asked, { type: 'startMismatch' }, { type: 'mismatch' }, { type: 'switchRole', role: 'worker' }])
+  expect(guide(state).step).toBe('open')
+  expect(guideAction('open')).toEqual({ type: 'openPayment', id: exerciseId })
+  expect(decemberConfirmed(state)).toHaveLength(0)
+  state = tourReducer(state, guideAction('open') as Action)
+  expect(guide(state).step).toBe('reconfirm')
+  state = tourReducer(state, { type: 'confirm' })
+  const payment = exercisePayment(state)!
+  expect(statusOf(payment)).toBe('confirmed')
+  expect(state.notice).toBe('confirmed')
+  expect(currentVersion(payment)!.confirmations.map(entry => entry.role).sort()).toEqual(['witness', 'worker'])
+  expect(payment.versions[0].confirmations).toHaveLength(1)
+  const december = decemberConfirmed(state)
+  expect(december).toHaveLength(1)
+  expect(currentVersion(december[0])!.amount_minor).toBe(disputeAmountMinor)
+  expect(versionHistory(payment).map(event => [event.kind, event.actor, event.version, event.amount_minor])).toEqual([
+    ['recorded', 'marisol', 1, 10000000],
+    ['corrected', 'luz', 2, disputeAmountMinor],
+    ['confirmed', 'marisol', 2, disputeAmountMinor],
+  ])
+  expect(guide(state).step).toBe('counted')
+  expect(guideAction('counted')).toEqual({ type: 'openLetter' })
+  // Idempotent, and the sample is untouched.
+  expect(tourReducer(state, { type: 'confirm' }).payments).toEqual(state.payments)
+  expect(confirmedInPeriod(state)).toBe(20)
+  expect(state.payments.slice(0, 20)).toEqual(initialState().payments)
+  state = tourReducer(state, { type: 'openLetter' })
+  expect(guide(state).step).toBe('done')
+  expect(tourReducer(state, { type: 'reset' })).toEqual(initialState())
+})
+
+test('012 AC-12: "Doesn\'t match" is offered only to Doña Luz on a pending, requested payment', () => {
+  const worker = run([{ type: 'startRecord' }, { type: 'record' }, { type: 'request' }])
+  expect(tourReducer(worker, { type: 'startMismatch' })).toEqual(worker)
+  expect(tourReducer(worker, { type: 'mismatch' }).payments).toEqual(worker.payments)
+  const unasked = run([{ type: 'startRecord' }, { type: 'record' }, { type: 'switchRole', role: 'witness' }])
+  expect(tourReducer(unasked, { type: 'startMismatch' })).toEqual(unasked)
+  expect(tourReducer(unasked, { type: 'mismatch' }).payments).toEqual(unasked.payments)
+  const confirmed = run(happy.slice(0, 5))
+  expect(tourReducer(confirmed, { type: 'startMismatch' })).toEqual(confirmed)
+  expect(tourReducer(confirmed, { type: 'mismatch' }).payments).toEqual(confirmed.payments)
+})
+
+test('012 AC-12: the guide leads the whole "Doesn\'t match" path', () => {
+  let state = initialState()
+  const seen: string[] = [guide(state).step]
+  const move = (action: Action) => { state = tourReducer(state, action); seen.push(guide(state).step) }
+  for (const action of [...asked, { type: 'startMismatch' } as Action, { type: 'mismatch' } as Action]) move(action)
+  for (let turn = 0; turn < 6; turn++) {
+    const step = guide(state).step
+    const next = guideAction(step) ?? (step === 'reconfirm' ? { type: 'confirm' } as Action : undefined)
+    if (!next || next === 'exit') break
+    move(next)
+  }
+  expect(seen.filter((step, index) => step !== seen[index - 1])).toEqual([
+    'record', 'save', 'ask', 'switch', 'confirm', 'mismatch', 'corrected', 'open', 'reconfirm', 'counted', 'done',
+  ])
 })
