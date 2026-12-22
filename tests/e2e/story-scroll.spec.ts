@@ -209,20 +209,23 @@ test.describe('wide screen (880 px and up)', () => {
     }
   })
 
-  test('011 AC-10: the text takes the side the action leaves free, and the stage moves left for scene 5', async ({ page }) => {
+  test('011 AC-22: text and drawing swap sides every scene; the slip changes side with them', async ({ page }) => {
     const mid = (await page.locator('.landing-story').boundingBox())!
     const centre = mid.x + mid.width / 2
-    for (const [n, side] of [[1, 'left'], [4, 'left'], [5, 'right'], [6, 'left'], [7, 'left']] as const) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
       await reachScene(page, n)
       const text = (await scenes(page).nth(n - 1).locator('.story-text').boundingBox())!
       const textCentre = text.x + text.width / 2
+      const side = n % 2 === 1 ? 'left' : 'right'
       expect(side === 'left' ? textCentre < centre : textCentre > centre, `text of scene ${n} on the ${side}`).toBe(true)
     }
+    await reachScene(page, 3)
+    expect((await look(page, 'slip')).x, 'slip on the right while Marisol writes it').toBeGreaterThan(centre)
     await reachScene(page, 4)
-    expect((await look(page, 'slip')).x, 'slip near Doña Luz in scene 4').toBeGreaterThan(centre)
+    expect((await look(page, 'slip')).x, 'slip on the left, by Doña Luz\'s phone').toBeLessThan(centre)
     await reachScene(page, 5)
-    expect((await look(page, 'slip')).x, 'slip in the stack on the left in scene 5').toBeLessThan(centre)
-    expect((await look(page, 'disputed')).x).toBeLessThan(centre)
+    expect((await look(page, 'slip')).x, 'slip in the stack on the right').toBeGreaterThan(centre)
+    expect((await look(page, 'disputed')).x).toBeGreaterThan(centre)
   })
 
   test('011 AC-10: the same slip travels from Marisol to Doña Luz, into the stack, and folds into the certificate', async ({ page }) => {
@@ -232,11 +235,11 @@ test.describe('wide screen (880 px and up)', () => {
     expect(three.opacity).toBeGreaterThan(0.97)
     await reachScene(page, 4)
     const four = await look(page, 'slip')
-    expect(four.x - three.x, 'travels right to the phone').toBeGreaterThan(120)
+    expect(three.x - four.x, 'travels left to the phone').toBeGreaterThan(300)
     expect((await look(page, 'phone')).opacity).toBeGreaterThan(0.97)
     await reachScene(page, 5)
     const five = await look(page, 'slip')
-    expect(four.x - five.x, 'travels back left into the stack').toBeGreaterThan(300)
+    expect(five.x - four.x, 'travels back right into the stack').toBeGreaterThan(200)
     expect(five.width, 'and gets smaller').toBeLessThan(four.width * 0.8)
     expect((await look(page, 'phone')).opacity).toBeLessThan(0.03)
     expect((await look(page, 'stack-slip')).opacity).toBeGreaterThan(0.97)

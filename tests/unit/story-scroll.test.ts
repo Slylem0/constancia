@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { StoryScroll } from '../../src/components/story-scroll'
 import { catalogs } from '../../src/i18n/catalogs'
+import { DWELL, fitFrames, frameOffset, keyed, poseAt, sceneAt, scrollAt, type Stop, type Track } from '../../src/components/story/choreography'
 
 // Spec 011 AC-8 to AC-14: the scroll story below the hero.
 const locales = ['en', 'es-CO'] as const
@@ -131,4 +132,57 @@ test('AC-14: the last scene offers the sample certificate and sign-in; without a
     expect(bare).not.toContain(t['landing.sample'])
     expect(bare).toContain('href="/sign-in"')
   }
+})
+
+// Spec 011 AC-21/22 (rev. 8): the frames the wide stage places its drawings on.
+const track: Track = { centers: [1000, 1400, 1800, 2200, 2600, 3000, 3440], min: 1000, max: 3440 }
+
+test('AC-21: a scene number is whole when its text is centered, and held where the stage is not pinned', () => {
+  expect(sceneAt(1000, track)).toBe(1)
+  expect(sceneAt(1200, track)).toBeCloseTo(1.5)
+  expect(sceneAt(3220, track)).toBeCloseTo(6.5)
+  expect(sceneAt(0, track)).toBe(1)
+  expect(sceneAt(9000, track)).toBe(7)
+  for (const y of [1000, 1333, 2500, 3100]) expect(scrollAt(sceneAt(y, track), track)).toBeCloseTo(y)
+})
+
+test('AC-21: a frame parks while its text is centered and otherwise moves exactly with the page', () => {
+  for (const scene of [3 - DWELL, 3, 3 + DWELL]) expect(frameOffset(3, scene, track)).toBeCloseTo(0)
+  // 0.25 scene past the dwell is 100 px of scroll here: the frame has gone up by exactly that much.
+  expect(frameOffset(3, 3 + DWELL + 0.25, track)).toBeCloseTo(-100)
+  expect(frameOffset(4, 4 - DWELL - 0.25, track)).toBeCloseTo(100)
+  // So the gap between a frame and the next scene's text never shrinks once the frame moves on.
+  const gap = (scene: number) => (scrollAt(4, track) - scrollAt(scene, track)) - frameOffset(3, scene, track)
+  expect(gap(3 + DWELL)).toBeCloseTo(gap(3.6))
+  expect(gap(3.6)).toBeCloseTo(gap(3.95))
+})
+
+test('AC-21: each drawing is moved midway between its neighbouring texts, and shrunk when they leave too little room', () => {
+  const compositions = Array.from({ length: 7 }, () => ({ cx: 600, cy: 360, half: 150 }))
+  const texts = [100, 220, 100, 170, 130, 160, 300]
+  const fits = fitFrames({ track, texts, viewport: 800, k: 1, compositions })
+  // Scene 6 sits between a short text above and a tall one below: it moves up.
+  expect(fits[5].shift).toBeLessThan(0)
+  const room = (i: number) => ({
+    above: (1 - DWELL) * (track.centers[i] - track.centers[i - 1]) - texts[i - 1] / 2,
+    below: (1 - DWELL) * (track.centers[i + 1] - track.centers[i]) - texts[i + 1] / 2,
+  })
+  for (const i of [1, 2, 3, 4, 5]) {
+    const half = 150 * fits[i].fit
+    expect(fits[i].shift - half, `scene ${i + 1} clears the text above`).toBeGreaterThanOrEqual(-room(i).above)
+    expect(fits[i].shift + half, `scene ${i + 1} clears the text below`).toBeLessThanOrEqual(room(i).below)
+  }
+  const tight = fitFrames({ track, texts: texts.map(() => 600), viewport: 800, k: 1, compositions })
+  expect(tight[3].fit).toBeLessThan(1)
+})
+
+test('AC-22: an object eases from one stop to the next and keeps its pose outside them', () => {
+  const placement = { track, k: 1, fits: Array.from({ length: 7 }, () => ({ shift: 0, fit: 1 })), compositions: Array.from({ length: 7 }, () => ({ cx: 600, cy: 360, half: 100 })) }
+  const stops: Stop[] = [{ at: 3.15, frame: 3, x: 900, y: 360 }, { at: 3.85, frame: 4, x: 300, y: 360, scale: 0.5 }]
+  expect(poseAt(stops, 3, 3, placement)).toMatchObject({ x: 900, y: 360, scale: 1 })
+  expect(poseAt(stops, 4, 4, placement)).toMatchObject({ x: 300, y: 360, scale: 0.5 })
+  expect(poseAt(stops, 3.5, 3.5, placement).x).toBeCloseTo(600)
+  expect(keyed([[1, 0], [2, 1]], 1.5)).toBeCloseTo(0.5)
+  expect(keyed([[1, 0], [2, 1]], 0)).toBe(0)
+  expect(keyed([[1, 0], [2, 1]], 3)).toBe(1)
 })
