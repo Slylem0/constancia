@@ -10,8 +10,8 @@ import { lastScene, sample, StoryVisual } from './story/story-visual'
 
 // Spec 011 AC-8 to AC-14: the landing below the hero is one short story, told in seven scenes.
 // Layout (src/app/layout.css, "Scroll story"):
-//   - 880 px and up: one sticky stage (story/story-stage.tsx) where the same objects travel from
-//     scene to scene as the page scrolls; the text sits on the side the action leaves free;
+//   - 880 px and up: one sticky stage (story/story-stage.tsx). Text and drawing swap sides every
+//     scene (odd scenes: text left, drawing right), and the drawing never passes under the text;
 //   - phones: each scene holds its own drawing, which builds as it enters the viewport;
 //   - prefers-reduced-motion, or a short window: every scene shows its finished drawing, no motion.
 // The scenes are an ordered list with headings, in the server HTML, so they read the same with no
@@ -81,7 +81,7 @@ export function StoryScroll({ t, locale, demoUrl }: {
     <p className="story-note">{t['landing.story.note']}</p>
     <div className="story-body">
       <ol className="story-steps" aria-labelledby="landing-story-title" ref={steps}>
-        {scenes.map(n => <li key={n} className="story-scene" data-scene={n} data-side={n === 5 ? 'right' : 'left'}>
+        {scenes.map(n => <li key={n} className="story-scene" data-scene={n} data-side={n % 2 === 1 ? 'left' : 'right'}>
           <div className="story-text">
             {n === lastScene && <p className="story-fact">{t['landing.story.s7.label']}</p>}
             <h3>{t[key(n, 'title')]}</h3>

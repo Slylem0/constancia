@@ -5,158 +5,185 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefOb
 import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
 import { money } from '../payment-values'
+import { fitFrames, keyed, poseAt, sceneAt, WORLD, type Composition, type Fit, type Key, type Placement, type Stop, type Track } from './choreography'
 import { plainSpaces, qrPath, sample, upper } from './story-visual'
 
-// The wide layout of the landing's scroll story (spec 011 AC-10): one sticky stage where the same
-// objects travel from scene to scene. Scroll position, smoothed by a spring, is the only clock.
+// The wide layout of the landing's scroll story (spec 011 AC-10, AC-21, AC-22): one sticky stage, and
+// the drawing changes side every scene, opposite its text (odd scenes on the right, even on the left).
 //
-//   scene 1  a week of cash        scene 5  the slip joins a stack; the stage moves to the left
-//   scene 2  the empty payslip     scene 6  the stack folds into the certificate
-//   scene 3  the slip is written   scene 7  the certificate says what it is not
-//   scene 4  it travels to Doña Luz's phone and is stamped
+//   scene 1  a week of cash (right)       scene 5  the slip joins a stack (right)
+//   scene 2  the empty payslip (left)     scene 6  the stack becomes the certificate (left)
+//   scene 3  the slip is written (right)  scene 7  the certificate says what it is not (right)
+//   scene 4  Doña Luz confirms on her phone (left)
 //
-// `scene` is a number from 1 to 7 (a scene's text is centered when it is a whole number). Every
-// object is a layer positioned by the center of its box in a fixed 1200 x 720 world, which is scaled
-// to the stage. Layers move with `transform` and `opacity` only and are promoted with `will-change`.
-// Scrolling back up plays everything in reverse, because each value is a function of scroll.
+// Each scene's drawing sits on a frame fastened to the page beside its text (choreography.ts): it parks
+// while the text is centered and otherwise scrolls with the page, so it keeps its distance from the
+// texts above and below. Changes are sequenced: what leaves is gone before what arrives appears, and
+// the one object that carries the story (the slip, then the stack, then the certificate) crosses through
+// the empty middle column while the texts pass on either side. Positions are the center of an object's
+// box in a fixed 1200 x 720 world, scaled to the stage. Layers move with `transform` and `opacity` only.
 
-const WORLD = { w: 1200, h: 720 }
-const dwell = 0.18 // a scene's objects rest this far either side of its whole number
+type Spec = { stops: Stop[]; opacity?: Key[] }
+type Layer = Record<'x' | 'y' | 'scale' | 'rotate' | 'opacity', MotionValue<number>>
 
-type Key = [number, number]
-const flat = (value: number): Key[] => [[1, value], [7, value]]
-const hold = (scene: number, value: number): Key[] => [[scene - dwell, value], [scene + dwell, value]]
-const path = (...parts: Key[][]): Key[] => parts.flat()
-const to = (scene: number, value: number): Key[] => [[scene, value]]
-const ramp = (from: number, until: number, start: number, end: number): Key[] => [[from, start], [until, end]]
-
-type Spec = Partial<Record<'x' | 'y' | 'scale' | 'scaleY' | 'rotate' | 'opacity', Key[]>>
-type Layer = Record<keyof Spec, MotionValue<number>>
-
-function useTrack(scene: MotionValue<number>, keys: Key[]) {
-  return useTransform(scene, keys.map(([at]) => at), keys.map(([, value]) => value), { clamp: true })
-}
-
-function useLayer(scene: MotionValue<number>, spec: Spec): Layer {
-  return {
-    x: useTrack(scene, spec.x ?? flat(0)),
-    y: useTrack(scene, spec.y ?? flat(0)),
-    scale: useTrack(scene, spec.scale ?? flat(1)),
-    scaleY: useTrack(scene, spec.scaleY ?? flat(1)),
-    rotate: useTrack(scene, spec.rotate ?? flat(0)),
-    opacity: useTrack(scene, spec.opacity ?? flat(1)),
-  }
-}
-
-// Where each object is, scene by scene. Positions are the center of the object's box.
-const fold = { scaleY: [[1, 1], [5.4, 1], [5.9, 0.1]] as Key[], opacityOut: [5.6, 5.95] as const }
-const stackSlip = (enter: number, slot: number, rotate: number): Spec => ({
-  x: path(to(enter, 910), to(enter + 0.4, 165), to(5.25, 165), to(5.9, 860)),
-  y: path(to(enter, -60), to(enter + 0.4, slot), to(5.25, slot), to(5.9, 360)),
-  scale: path(to(enter, 0.7), to(5.25, 0.7), to(5.9, 0.5)),
-  scaleY: fold.scaleY,
-  rotate: path(to(enter, rotate), to(enter + 0.4, 0), to(5.25, 0), to(5.9, -rotate / 2)),
-  opacity: path(to(enter, 0), to(enter + 0.25, 1), to(fold.opacityOut[0], 1), to(fold.opacityOut[1], 0)),
+// Each frame's drawing: its origin and half-height (world units). The stage shrinks a drawing around its
+// origin when the window leaves less room between the neighbouring texts.
+const compositions: Composition[] = [
+  { cx: 870, cy: 336, half: 100 }, // 1 week, right
+  { cx: 330, cy: 360, half: 124 }, // 2 form, left
+  { cx: 860, cy: 362, half: 118 }, // 3 slip and its stamp, right
+  { cx: 320, cy: 360, half: 148 }, // 4 phone and slip, left
+  { cx: 860, cy: 366, half: 196 }, // 5 stack and months, right
+  { cx: 330, cy: 360, half: 188 }, // 6 certificate, left
+  { cx: 870, cy: 360, half: 200 }, // 7 certificate, right
+]
+const gutter = 600 // the middle column, between the two text columns
+const stack = { oct: [770, 225, -3], nov: [780, 285, 2], dec: [790, 345, -1] } as const
+const pile = (rotate: number): Stop[] => [
+  { at: 5.3, frame: 5, x: 780, y: 300, scale: 0.5, rotate },
+  { at: 5.4, frame: 5, x: gutter, y: 300, scale: 0.5, rotate },
+  { at: 5.55, frame: 6, x: gutter, y: 340, scale: 0.5, rotate, ease: 'linear' },
+  { at: 5.65, frame: 6, x: 330, y: 360, scale: 0.45, rotate: 0 },
+]
+const pileOut: Key[] = [[5.6, 1], [5.68, 0]]
+const stackSlip = (enter: number, from: readonly [number, number, number], at: readonly [number, number, number]): Spec => ({
+  stops: [
+    { at: enter, frame: 5, x: from[0], y: from[1], scale: 0.62, rotate: from[2] },
+    { at: enter + 0.35, frame: 5, x: at[0], y: at[1], scale: 0.62, rotate: at[2] },
+    { at: 5.15, frame: 5, x: at[0], y: at[1], scale: 0.62, rotate: at[2] },
+    ...pile(at[2] * 2),
+  ],
+  opacity: [[enter, 0], [enter + 0.22, 1], ...pileOut],
 })
 
 const specs = {
-  calendar: { x: flat(840), y: path(to(1, 180), to(2.5, 180), to(2.9, 150)), opacity: path(to(1, 1), to(2.5, 1), to(2.9, 0)) },
+  calendar: { stops: [{ at: 1, frame: 1, x: 870, y: 310 }], opacity: [[1.2, 1], [1.42, 0]] },
   form: {
-    x: flat(840),
-    y: path(to(1.4, 510), to(1.9, 450), to(2.5, 450), to(2.9, 480)),
-    opacity: path(to(1.4, 0), to(1.9, 1), to(2.5, 1), to(2.9, 0)),
+    stops: [{ at: 1.55, frame: 2, x: 330, y: 396 }, { at: 1.85, frame: 2, x: 330, y: 360 }],
+    opacity: [[1.55, 0], [1.8, 1], [2.2, 1], [2.42, 0]],
   },
   slip: {
-    x: path(to(2.5, 690), hold(3, 690), to(3.5, 790), hold(4, 890), to(4.5, 530), hold(5, 165), to(5.9, 860)),
-    y: path(to(2.5, 425), hold(3, 355), to(3.5, 300), hold(4, 335), to(4.5, 515), hold(5, 150), to(5.9, 360)),
-    scale: path(to(2.5, 0.94), hold(3, 1), hold(4, 1), to(4.5, 0.85), hold(5, 0.7), to(5.9, 0.5)),
-    scaleY: fold.scaleY,
-    rotate: path(to(2.5, -6), hold(3, -2), hold(4, 0), to(4.5, -5), hold(5, 0), to(5.9, 6)),
-    opacity: path(to(2.5, 0), to(2.85, 1), to(fold.opacityOut[0], 1), to(fold.opacityOut[1], 0)),
+    stops: [
+      { at: 2.55, frame: 3, x: 860, y: 372, scale: 0.96, rotate: -6 },
+      { at: 2.85, frame: 3, x: 860, y: 335, rotate: -2 },
+      { at: 3.15, frame: 3, x: 860, y: 335, rotate: -2 },
+      { at: 3.3, frame: 3, x: gutter, y: 335, scale: 0.9 },
+      { at: 3.7, frame: 4, x: gutter, y: 330, scale: 0.9, ease: 'linear' },
+      { at: 3.85, frame: 4, x: 440, y: 330 },
+      { at: 4.15, frame: 4, x: 440, y: 330 },
+      { at: 4.3, frame: 4, x: gutter, y: 330, scale: 0.8 },
+      { at: 4.7, frame: 5, x: gutter, y: 260, scale: 0.7, ease: 'linear' },
+      { at: 4.85, frame: 5, x: stack.oct[0], y: stack.oct[1], scale: 0.62, rotate: stack.oct[2] },
+      { at: 5.15, frame: 5, x: stack.oct[0], y: stack.oct[1], scale: 0.62, rotate: stack.oct[2] },
+      ...pile(-6),
+    ],
+    opacity: [[2.55, 0], [2.8, 1], ...pileOut],
   },
-  nov: stackSlip(4.5, 293, 12),
-  dec: stackSlip(4.6, 436, -10),
+  nov: stackSlip(4.5, [960, 430, 10], stack.nov),
+  dec: stackSlip(4.6, [1000, 470, -8], stack.dec),
   phone: {
-    x: path(to(3, 1165), to(3.5, 1105), to(4.4, 1105), to(4.9, 1195)),
-    y: flat(335),
-    opacity: path(to(3, 0), to(3.4, 1), to(4.4, 1), to(4.8, 0)),
+    stops: [{ at: 3.5, frame: 4, x: 100, y: 360 }, { at: 3.75, frame: 4, x: 140, y: 360 }, { at: 4.15, frame: 4, x: 140, y: 360 }, { at: 4.4, frame: 4, x: 100, y: 360 }],
+    opacity: [[3.5, 0], [3.72, 1], [4.15, 1], [4.38, 0]],
   },
   disputed: {
-    x: path(to(4.7, 165), to(4.95, 435)),
-    y: path(to(4.7, 436), to(4.95, 325)),
-    rotate: path(to(4.7, 0), to(4.95, 3)),
-    opacity: path(to(4.65, 0), to(4.8, 1), to(5.55, 1), to(5.85, 0)),
+    stops: [{ at: 4.7, frame: 5, x: 1080, y: 300 }, { at: 4.95, frame: 5, x: 1030, y: 300, rotate: 3 }],
+    opacity: [[4.7, 0], [4.85, 1], [5.1, 1], [5.3, 0]],
   },
-  bar: { x: flat(360), y: flat(610), opacity: path(to(4.6, 0), to(4.8, 1), to(5.55, 1), to(5.9, 0)) },
+  bar: { stops: [{ at: 4.6, frame: 5, x: 860, y: 490 }], opacity: [[4.6, 0], [4.8, 1], [5.1, 1], [5.3, 0]] },
   cert: {
-    x: flat(860),
-    y: path(to(5.6, 420), to(6, 360)),
-    scale: path(to(5.6, 0.94), to(6, 1)),
-    opacity: path(to(5.6, 0), to(6, 1)),
+    stops: [
+      { at: 5.7, frame: 6, x: 330, y: 380, scale: 0.6 },
+      { at: 5.85, frame: 6, x: 330, y: 360, scale: 0.64 },
+      { at: 6.15, frame: 6, x: 330, y: 360, scale: 0.64 },
+      // Scene 7's text column is wider (its actions sit on one row), so the certificate crosses right
+      // of centre and smaller, between that column and scene 6's text.
+      { at: 6.27, frame: 6, x: gutter + 72, y: 360, scale: 0.4 },
+      { at: 6.73, frame: 7, x: gutter + 72, y: 360, scale: 0.4, ease: 'linear' },
+      { at: 6.85, frame: 7, x: 870, y: 360, scale: 0.68 },
+    ],
+    opacity: [[5.7, 0], [5.84, 1]],
   },
 } satisfies Record<string, Spec>
 
-// Parts that fade or slide inside an object.
+// Parts that fade or slide inside an object, keyed on the (smoothed) scene number.
+const ramp = (from: number, until: number, start: number, end: number): Key[] => [[from, start], [until, end]]
 const inner = {
-  edge: path(to(3.6, 1), to(3.8, 0)), // the dashed edge of a slip only one person has written
-  icon: path(to(3.9, 0), to(4, 1)), // the two-sheets mark once both have confirmed
-  copy: path(to(3.8, 0), to(4, 12)), // the carbon copy slides out from behind the slip
-  copyOpacity: path(to(3.8, 0), to(3.9, 1)),
-  missing: ramp(1.7, 1.95, 0, 1),
-  pencil: ramp(1.85, 2, 0, 1),
-  declared: path(to(2.7, 0), to(2.9, 1), to(3.7, 1), to(3.85, 0)),
-  confirmed: path(to(3.85, 0), to(4, 1), to(4.3, 1), to(4.5, 0)),
-  phoneDone: ramp(3.5, 3.7, 0, 1),
-  total: ramp(4.9, 5, 0, 1),
-  rows: [0, 1, 2].map(i => ramp(5.7 + i * 0.05, 5.85 + i * 0.05, 0, 1)),
-  seal: ramp(5.85, 6, 0, 1),
-  scan: ramp(5.8, 5.95, 0, 1),
-  certCopy: ramp(5.8, 6, 0, 12),
-  certCopyOpacity: ramp(5.8, 5.9, 0, 1),
-  footer: ramp(6.7, 6.95, 0, 1),
-  fills: [0, 1, 2].map(i => ramp(4.7 + i * 0.05, 4.9 + i * 0.05, 0, 1)),
-  notes: [0, 1, 2].map(i => ({
-    x: path(to(1, 0), to(1.3 + i * 0.06, 0), to(1.9, 90)),
-    y: path(to(1, 0), to(1.3 + i * 0.06, 0), to(1.9, -50)),
-    opacity: path(to(1, 1), to(1.3 + i * 0.06, 1), to(1.8 + i * 0.06, 0)),
-  })),
+  edge: ramp(3.7, 3.82, 1, 0), // the dashed edge of a slip only one person has written
+  icon: ramp(3.88, 3.98, 0, 1), // the two-sheets mark once both have confirmed
+  copy: ramp(3.85, 3.97, 0, 12), // the carbon copy slides out from behind the slip
+  copyOpacity: ramp(3.85, 3.9, 0, 1),
+  missing: ramp(1.7, 1.9, 0, 1),
+  pencil: ramp(1.82, 1.96, 0, 1),
+  declared: [[2.75, 0], [2.88, 1], [3.1, 1], [3.17, 0]] as Key[],
+  confirmed: [[3.9, 0], [3.98, 1], [4.12, 1], [4.17, 0]] as Key[],
+  phoneDone: ramp(3.78, 3.88, 0, 1),
+  total: ramp(4.95, 5.02, 0, 1),
+  rows: [0, 1, 2].map(i => ramp(5.75 + i * 0.04, 5.85 + i * 0.04, 0, 1)),
+  seal: ramp(5.86, 5.96, 0, 1),
+  scan: ramp(5.84, 5.94, 0, 1),
+  certCopy: ramp(5.86, 5.98, 0, 12),
+  certCopyOpacity: ramp(5.86, 5.92, 0, 1),
+  footer: ramp(6.8, 6.92, 0, 1),
+  fills: [0, 1, 2].map(i => ramp(4.72 + i * 0.06, 4.86 + i * 0.06, 0, 1)),
 }
 
 const markedDays = [0, 2, 4]
 const cell = 72
 const gap = 8
-
-function Part({ scene, keys, className, children }: { scene: MotionValue<number>; keys: Key[]; className: string; children?: ReactNode }) {
-  return <motion.span className={className} style={{ opacity: useTrack(scene, keys) }}>{children}</motion.span>
+const note = (i: number, day: number): Spec => {
+  const x = 870 - 280 + cell / 2 + day * (cell + gap)
+  return {
+    stops: [{ at: 1.05 + i * 0.05, frame: 1, x, y: 414 }, { at: 1.35 + i * 0.05, frame: 1, x: x + 90, y: 360 }],
+    opacity: [[1.05 + i * 0.05, 1], [1.32 + i * 0.05, 0]],
+  }
 }
 
-function Box({ layer, w, h, name, z, className, children }: {
-  layer: Layer; w: number; h: number; name: string; z: number; className: string; children: ReactNode
+type Clock = { raw: MotionValue<number>; smooth: MotionValue<number>; tick: MotionValue<number>; placement: RefObject<Placement> }
+
+function useTrack(clock: Clock, keys: Key[]) {
+  return useTransform(clock.smooth, value => keyed(keys, value))
+}
+
+function useLayer(clock: Clock, spec: Spec): Layer {
+  const { raw, smooth, tick, placement } = clock
+  const pose = (values: number[]) => poseAt(spec.stops, values[0], values[1], placement.current)
+  return {
+    x: useTransform([raw, smooth, tick], (values: number[]) => pose(values).x),
+    y: useTransform([raw, smooth, tick], (values: number[]) => pose(values).y),
+    scale: useTransform([raw, smooth, tick], (values: number[]) => pose(values).scale),
+    rotate: useTransform([raw, smooth, tick], (values: number[]) => pose(values).rotate),
+    opacity: useTransform(smooth, value => spec.opacity ? keyed(spec.opacity, value) : 1),
+  }
+}
+
+function Part({ clock, keys, className, children }: { clock: Clock; keys: Key[]; className: string; children?: ReactNode }) {
+  return <motion.span className={className} style={{ opacity: useTrack(clock, keys) }}>{children}</motion.span>
+}
+
+function Box({ layer, w, h, name, visual, z, className, children }: {
+  layer: Layer; w: number; h: number; name: string; visual: string; z: number; className: string; children: ReactNode
 }) {
-  return <motion.div className={`cs-obj ${className}`} data-object={name}
+  return <motion.div className={`cs-obj ${className}`} data-object={name} data-visual={visual}
     style={{ ...layer, width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, zIndex: z }}>
     {children}
   </motion.div>
 }
 
-function Note({ scene, i, day }: { scene: MotionValue<number>; i: number; day: number }) {
-  const spec = inner.notes[i]
-  const x = useTrack(scene, spec.x.map(([at, v]) => [at, 596 + day * (cell + gap) + v] as Key))
-  const y = useTrack(scene, spec.y.map(([at, v]) => [at, 284 + v] as Key))
-  const opacity = useTrack(scene, spec.opacity)
-  return <motion.div className="cs-obj cs-note" data-object="cash" style={{ x, y, opacity, width: 64, height: 36, marginLeft: -32, marginTop: -18, zIndex: 2 }}>
+function Note({ clock, i, day }: { clock: Clock; i: number; day: number }) {
+  const layer = useLayer(clock, note(i, day))
+  return <motion.div className="cs-obj cs-note" data-object="cash" data-visual="week" style={{ ...layer, width: 64, height: 36, marginLeft: -32, marginTop: -18, zIndex: 2 }}>
     <svg viewBox="0 0 64 36" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="33" rx="3" /><circle cx="32" cy="18" r="8" /></svg>
   </motion.div>
 }
 
-function Slip({ scene, layer, date, amount, label, always }: {
-  scene: MotionValue<number>; layer: Layer; date: string; amount: string; label: string; always: boolean
+function Slip({ clock, layer, date, amount, label, always }: {
+  clock: Clock; layer: Layer; date: string; amount: string; label: string; always: boolean
 }) {
-  const copy = useTrack(scene, always ? flat(12) : inner.copy)
-  const copyOpacity = useTrack(scene, always ? flat(1) : inner.copyOpacity)
-  const edge = useTrack(scene, always ? flat(0) : inner.edge)
-  const icon = useTrack(scene, always ? flat(1) : inner.icon)
-  return <Box layer={layer} w={300} h={170} name={always ? 'stack-slip' : 'slip'} z={always ? 5 : 6} className="cs-slip">
+  const copy = useTrack(clock, always ? [[1, 12]] : inner.copy)
+  const copyOpacity = useTrack(clock, always ? [[1, 1]] : inner.copyOpacity)
+  const edge = useTrack(clock, always ? [[1, 0]] : inner.edge)
+  const icon = useTrack(clock, always ? [[1, 1]] : inner.icon)
+  return <Box layer={layer} w={300} h={170} name={always ? 'stack-slip' : 'slip'} visual="slips" z={always ? 5 : 6} className="cs-slip">
     <motion.span className="cs-copy" style={{ x: copy, y: copy, opacity: copyOpacity }} />
     <span className="cs-sheet">
       <span className="cs-perf" />
@@ -172,71 +199,87 @@ function Slip({ scene, layer, date, amount, label, always }: {
 function Stamp({ slip, k, className, opacity, children }: {
   slip: Layer; k: MotionValue<number>; className: string; opacity: MotionValue<number>; children: ReactNode
 }) {
-  // Stamps are drawn in screen pixels, so their type keeps the app's size at any stage size.
-  const x = useTransform([slip.x, k], ([value, scale]: number[]) => (value - 150) * scale)
-  const y = useTransform([slip.y, k], ([value, scale]: number[]) => (value + 100) * scale)
-  return <motion.p className={`receipt-status ${className} cs-stamp`} style={{ x, y, opacity }}>{children}</motion.p>
+  // Stamps are drawn in screen pixels, so their type keeps the app's size at any stage size. They sit
+  // under the slip's left edge.
+  const x = useTransform([slip.x, slip.scale, k], ([value, scale, fit]: number[]) => (value - 150 * scale) * fit)
+  const y = useTransform([slip.y, slip.scale, k], ([value, scale, fit]: number[]) => (value + 85 * scale + 14) * fit)
+  return <motion.p className={`receipt-status ${className} cs-stamp`} data-visual="slips" style={{ x, y, opacity }}>{children}</motion.p>
+}
+
+const idle: Placement = {
+  track: { centers: [0, 1, 2, 3, 4, 5, 6], min: 0, max: 6 },
+  k: 0.85,
+  fits: compositions.map((): Fit => ({ shift: 0, fit: 1 })),
+  compositions,
 }
 
 export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; steps: RefObject<HTMLElement | null> }) {
   const root = useRef<HTMLDivElement>(null)
-  const k = useMotionValue(0.85)
-  // Progress is 0 when the list of scenes reaches the top of the screen and 1 when its end reaches the
-  // bottom. The list's position is measured again whenever the page changes size (fonts, window), so it
-  // stays exact; scroll position itself comes from `useScroll`.
+  const k = useMotionValue(idle.k)
+  // `raw` is the scene number straight from the scroll position: frames use it, so they stay fastened
+  // to the page. Everything else follows `smooth`, the same number through a spring. The page is
+  // measured again whenever it changes size (fonts, window); `tick` tells the layers.
   const { scrollY } = useScroll()
-  const layout = useMotionValue(0)
-  const span = useRef({ top: 0, range: 1 })
-  const progress = useTransform([scrollY, layout], ([y]: number[]) => Math.min(1, Math.max(0, (y - span.current.top) / span.current.range)))
-  const smooth = useSpring(progress, { stiffness: 140, damping: 30, mass: 0.6, restDelta: 0.00005, restSpeed: 0.0005 })
-  const scene = useTransform(smooth, value => Math.min(7, Math.max(1, 1 + 6 * value)))
+  const tick = useMotionValue(0)
+  const placement = useRef<Placement>(idle)
+  const raw = useTransform([scrollY, tick], ([y]: number[]) => sceneAt(y, placement.current.track))
+  const smooth = useSpring(raw, { stiffness: 170, damping: 32, mass: 0.6, restDelta: 0.00005, restSpeed: 0.0005 })
+  const clock: Clock = { raw, smooth, tick, placement }
 
-  const calendar = useLayer(scene, specs.calendar)
-  const form = useLayer(scene, specs.form)
-  const slip = useLayer(scene, specs.slip)
-  const nov = useLayer(scene, specs.nov)
-  const dec = useLayer(scene, specs.dec)
-  const phone = useLayer(scene, specs.phone)
-  const disputed = useLayer(scene, specs.disputed)
-  const bar = useLayer(scene, specs.bar)
-  const cert = useLayer(scene, specs.cert)
-  const declared = useTrack(scene, inner.declared)
-  const confirmed = useTrack(scene, inner.confirmed)
-  const phoneDone = useTrack(scene, inner.phoneDone)
-  const totalOpacity = useTrack(scene, inner.total)
-  const fills = [useTrack(scene, inner.fills[0]), useTrack(scene, inner.fills[1]), useTrack(scene, inner.fills[2])]
-  const rows = [useTrack(scene, inner.rows[0]), useTrack(scene, inner.rows[1]), useTrack(scene, inner.rows[2])]
-  const seal = useTrack(scene, inner.seal)
-  const scan = useTrack(scene, inner.scan)
-  const certCopy = useTrack(scene, inner.certCopy)
-  const certCopyOpacity = useTrack(scene, inner.certCopyOpacity)
-  const footer = useTrack(scene, inner.footer)
+  const calendar = useLayer(clock, specs.calendar)
+  const form = useLayer(clock, specs.form)
+  const slip = useLayer(clock, specs.slip)
+  const nov = useLayer(clock, specs.nov)
+  const dec = useLayer(clock, specs.dec)
+  const phone = useLayer(clock, specs.phone)
+  const disputed = useLayer(clock, specs.disputed)
+  const bar = useLayer(clock, specs.bar)
+  const cert = useLayer(clock, specs.cert)
+  const declared = useTrack(clock, inner.declared)
+  const confirmed = useTrack(clock, inner.confirmed)
+  const phoneDone = useTrack(clock, inner.phoneDone)
+  const totalOpacity = useTrack(clock, inner.total)
+  const fills = [useTrack(clock, inner.fills[0]), useTrack(clock, inner.fills[1]), useTrack(clock, inner.fills[2])]
+  const rows = [useTrack(clock, inner.rows[0]), useTrack(clock, inner.rows[1]), useTrack(clock, inner.rows[2])]
+  const seal = useTrack(clock, inner.seal)
+  const scan = useTrack(clock, inner.scan)
+  const certCopy = useTrack(clock, inner.certCopy)
+  const certCopyOpacity = useTrack(clock, inner.certCopyOpacity)
+  const footer = useTrack(clock, inner.footer)
 
-  // Fit the fixed world to the stage, and say which scene is in view (read by tests and debugging).
+  // Fit the world to the stage, find where each scene's text is centered, and fit each frame between
+  // its neighbouring texts. Also say which scene is in view (read by tests and debugging).
   useLayoutEffect(() => {
     const node = root.current
     if (!node) return
-    const fit = () => {
-      const fitted = Math.min(node.clientWidth / WORLD.w, (node.clientHeight * 0.9) / WORLD.h)
-      node.style.setProperty('--k', String(fitted))
-      k.set(fitted)
-    }
     const measure = () => {
       const list = steps.current
       if (!list) return
+      const fitted = Math.min(node.clientWidth / WORLD.w, (node.clientHeight * 0.9) / WORLD.h)
+      node.style.setProperty('--k', String(fitted))
+      k.set(fitted)
+      const viewport = node.clientHeight || window.innerHeight
+      const texts = [...list.querySelectorAll<HTMLElement>('.story-text')].map(text => text.getBoundingClientRect())
+      if (texts.length < 2) return
       const top = list.getBoundingClientRect().top + window.scrollY
-      span.current = { top, range: Math.max(1, list.offsetHeight - window.innerHeight) }
-      layout.set(layout.get() + 1)
+      const track: Track = {
+        centers: texts.map(box => box.top + window.scrollY + box.height / 2 - viewport / 2),
+        min: top,
+        max: top + list.offsetHeight - viewport,
+      }
+      const fits = fitFrames({ track, texts: texts.map(box => box.height), viewport, k: fitted, compositions })
+      placement.current = { track, k: fitted, fits, compositions }
+      tick.set(tick.get() + 1)
+      if (!smooth.isAnimating()) smooth.jump(raw.get())
     }
-    const refit = () => { fit(); measure() }
-    refit()
-    const watcher = new ResizeObserver(refit)
+    measure()
+    const watcher = new ResizeObserver(measure)
     watcher.observe(node)
     watcher.observe(document.body)
     void document.fonts?.ready.then(measure)
     return () => watcher.disconnect()
-  }, [k, layout, steps])
-  useMotionValueEvent(scene, 'change', value => {
+  }, [k, tick, steps, raw, smooth])
+  useMotionValueEvent(smooth, 'change', value => {
     if (!root.current) return
     root.current.dataset.scene = String(Math.round(value))
     root.current.dataset.at = value.toFixed(3)
@@ -252,9 +295,9 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
   const period = plainSpaces(utc({ month: 'short', year: 'numeric' }).formatRange(at(sample.firstMonth), at(sample.firstMonth + 2)))
   const received = t['landing.example.label']
 
-  return <div className="cs-root" ref={root} data-scene="1" data-at="1.000" style={{ '--k': 0.85 } as CSSProperties}>
+  return <div className="cs-root" ref={root} data-scene="1" data-at="1.000" style={{ '--k': idle.k } as CSSProperties}>
     <div className="cs-world">
-      <Box layer={calendar} w={560} h={140} name="calendar" z={1} className="cs-calendar">
+      <Box layer={calendar} w={560} h={140} name="calendar" visual="week" z={1} className="cs-calendar">
         <span className="cs-month">{upper(utc({ month: 'long', year: 'numeric' }).format(at(sample.firstMonth)), locale)}</span>
         <span className="cs-days">
           {week.map((day, i) => <span key={day.number} className={`cs-day${markedDays.includes(i) ? ' marked' : ''}`}>
@@ -262,26 +305,26 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
           </span>)}
         </span>
       </Box>
-      {markedDays.map((day, i) => <Note key={day} scene={scene} i={i} day={day} />)}
+      {markedDays.map((day, i) => <Note key={day} clock={clock} i={i} day={day} />)}
 
-      <Box layer={form} w={560} h={240} name="form" z={1} className="cs-form">
+      <Box layer={form} w={560} h={240} name="form" visual="form" z={1} className="cs-form">
         <span className="cs-form-title">{t['landing.story.v.form']}</span>
         <span className="cs-form-label">{t['landing.story.v.payslip']}</span>
         <span className="cs-field">
-          <Part scene={scene} keys={inner.missing} className="cs-missing" />
-          <Part scene={scene} keys={inner.pencil} className="cs-pencil">{t['landing.story.v.nothing']}</Part>
+          <Part clock={clock} keys={inner.missing} className="cs-missing" />
+          <Part clock={clock} keys={inner.pencil} className="cs-pencil">{t['landing.story.v.nothing']}</Part>
         </span>
       </Box>
 
-      <Box layer={disputed} w={190} h={150} name="disputed" z={3} className="cs-disputed">
+      <Box layer={disputed} w={190} h={150} name="disputed" visual="slips" z={3} className="cs-disputed">
         <b>{t['landing.story.v.disputed']}</b>
         <span>{t['landing.story.v.notCounted']}</span>
       </Box>
-      <Slip scene={scene} layer={dec} date={dates[2]} amount={amount} label={received} always />
-      <Slip scene={scene} layer={nov} date={dates[1]} amount={amount} label={received} always />
-      <Slip scene={scene} layer={slip} date={dates[0]} amount={amount} label={received} always={false} />
+      <Slip clock={clock} layer={dec} date={dates[2]} amount={amount} label={received} always />
+      <Slip clock={clock} layer={nov} date={dates[1]} amount={amount} label={received} always />
+      <Slip clock={clock} layer={slip} date={dates[0]} amount={amount} label={received} always={false} />
 
-      <Box layer={phone} w={150} h={290} name="phone" z={4} className="cs-phone">
+      <Box layer={phone} w={150} h={290} name="phone" visual="phone" z={4} className="cs-phone">
         <span className="cs-screen">
           <span className="cs-mini" />
           <span className="cs-line" /><span className="cs-line short" />
@@ -291,7 +334,7 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
         </span>
       </Box>
 
-      <Box layer={bar} w={600} h={140} name="months" z={2} className="cs-bar">
+      <Box layer={bar} w={600} h={130} name="months" visual="slips" z={2} className="cs-bar">
         {months.map((month, i) => <span key={month} className="cs-month-cell">
           <span className="cs-track"><motion.span className="cs-fill" style={{ scaleX: fills[i] }} /></span>
           <span>{month}</span>
@@ -299,7 +342,7 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
         <motion.span className="cs-bar-total" style={{ opacity: totalOpacity }}>{t['landing.story.v.total']}: <b>{total}</b></motion.span>
       </Box>
 
-      <Box layer={cert} w={440} h={580} name="certificate" z={7} className="cs-cert">
+      <Box layer={cert} w={440} h={580} name="certificate" visual="certificate" z={7} className="cs-cert">
         <motion.span className="cs-copy" style={{ x: certCopy, y: certCopy, opacity: certCopyOpacity }} />
         <span className="cs-cert-sheet">
           <span className="cs-brand">{t.brand}</span>

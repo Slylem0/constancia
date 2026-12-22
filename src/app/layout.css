@@ -948,18 +948,24 @@ li[data-done] > .tick::after {
   .story-steps { gap: var(--space-7); }
 }
 
-/* The wide, moving layout. The text scrolls over one sticky stage that fills the same box. Each
-   scene's text sits in the middle of its row, on the side the action leaves free (scene 5 moves it to
-   the right), and the stage is as tall as the viewport, so the active text and the stage share one
-   horizontal axis. Padding above the first and below the last scene lets the stage pin and release
-   at that axis. Scenes are half the viewport tall and the padding is a quarter (padding + half a scene =
-   half the viewport), so the first and last scenes still centre on the pinned stage (AC-20). */
+/* The wide, moving layout. The text scrolls over one sticky stage that fills the same box. Scenes
+   alternate: odd scenes put their text in the left column and their drawing on the right, even scenes
+   the reverse, and the middle column stays empty for the one object that crosses between them. Each
+   drawing rides on a frame fastened to the page beside its text, so it never meets the text above or
+   below it (story/choreography.ts). The stage is as tall as the viewport, so the active text and the
+   stage share one horizontal axis. Scenes are half the viewport tall and the padding is a quarter, so
+   the first and last scenes still centre on the pinned stage (AC-20). The last scene is set tighter so
+   it also fits in half a viewport. */
 @media (min-width: 880px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   .story-body { display: grid; }
   .story-steps { position: relative; z-index: 1; grid-area: 1 / 1; gap: 0; padding-block: 25svh; }
   .story-scene { display: flex; align-items: center; min-height: 50svh; }
   .story-scene[data-side="right"] { justify-content: flex-end; }
   .story-text { max-width: 36%; }
+  .story-scene[data-scene="7"] .story-text { max-width: 46%; }
+  .story-scene[data-scene="7"] .story-text .story-fact { margin-block-start: var(--space-3); padding-block-start: 0; border-top: 0; }
+  .story-scene[data-scene="7"] .story-text > .story-fact:first-child { margin: 0 0 var(--space-2); }
+  .story-scene[data-scene="7"] .story-actions { margin-block-start: var(--space-4); gap: var(--space-2) var(--space-3); }
   .story-figure { display: none; }
   .story-stage {
     display: block;
