@@ -35,7 +35,7 @@ const copy = {
   ],
   'es-CO': [
     'Marisol cuida a doña Luz tres días a la semana.',
-    'Quiere arrendar una habitación. El arrendador le pide un desprendible de pago.',
+    'Quiere arrendar una pieza. El arrendador le pide un desprendible.',
     'Después de cada pago, Marisol lo anota.',
     'Doña Luz lo confirma desde su propio celular.',
     'Los pagos confirmados se suman, mes tras mes.',
