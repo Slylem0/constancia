@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-for (const [path, heading] of [['/', 'constancia'], ['/v', 'Verify a document']]) {
+for (const [path, heading] of [['/', 'Your payments, confirmed by the people who paid you.'], ['/v', 'Verify a document']]) {
   test(`AC-3/5: ${path} renders and passes axe in both languages`, async ({ page }) => {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
@@ -36,7 +36,7 @@ for (const [path, title, description] of [
     expect(tagged(html, 'property', 'og:type')).toBe('website')
     expect(tagged(html, 'property', 'og:image:width')).toBe('1200')
     expect(tagged(html, 'property', 'og:image:height')).toBe('630')
-    expect(tagged(html, 'property', 'og:image:alt')).toContain('COP 105,000')
+    expect(tagged(html, 'property', 'og:image:alt')).toContain('COP 100,000')
     expect(tagged(html, 'name', 'twitter:card')).toBe('summary_large_image')
     expect(tagged(html, 'name', 'twitter:title')).toBe(title)
     const image = tagged(html, 'property', 'og:image')!
