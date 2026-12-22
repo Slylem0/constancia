@@ -1,12 +1,29 @@
 # Constancia
 
+A payment history for people paid in cash, where every payment is confirmed by both the worker and the person who paid. **If anyone changes the amount, the earlier confirmations stop counting. The payment counts again only after both confirm the new version.**
+
+## Try the rule in one minute
+
+[Open the guided demo](https://constancia.amplify.app/demo). It runs in your browser with made-up people, needs no account and saves nothing.
+
+1. As Marisol, record Doña Luz's December 5 cash payment of COP 100,000 and ask her to confirm it.
+2. Pick up Doña Luz's phone and choose **Doesn't match**. In this tour she paid COP 90,000, so her amount becomes version 2.
+3. Back on Marisol's phone, December has no confirmed payment. Version 1 no longer counts and version 2 is waiting for Marisol.
+4. Marisol confirms version 2. December now counts COP 90,000, once.
+
+Two other dates appear, and neither is one you change:
+
+- **June 15 is saved history.** Doña Luz corrected it from COP 110,000 to COP 100,000 and Marisol confirmed it again the next day. You read it in the tour to see the rule applied in the past.
+- **The certificate covers June–November 2026.** The [sample certificate](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) shows 20 confirmed payments, COP 2,000,000, over those six months. December is outside that period, so nothing you do in the demo changes it.
+
 **At a glance** · category `#social-good`
 
 - **Problem:** 54.5% of employed people in Colombia were in informal work in July–September 2026 ([DANE](https://www.dane.gov.co/files/operaciones/GEIH/bol-GEIHEISS-jul-sep2026.pdf#page=4)). A caregiver paid in cash by several households has no pay slips to show a landlord.
 - **Solution:** the worker records a payment, the client (the person who paid) confirms, disputes or corrects it from their own account. Only the version both confirm counts, and the worker issues an expiring certificate that anyone can open from a QR link without an account. It is supporting evidence. It does not prove income or identity.
 - **Amplify Gen 3:** Basic plan hosting, managed Postgres with row-level security, writes only through SQL functions (RPCs), a static `/v` verifier with the token in the URL fragment, passwordless sign-in ([options](src/components/account.tsx)), and Amazon Bedrock Nova Lite for two uses (reference-letter wording and screenshot reading).
 - **[Estimated monthly cost](#operating-cost)** is USD 0 for Amplify Basic within quotas, USD 0 for CloudWatch Logs within the shared allowance and about USD 0.07 for 300 Bedrock letters. Screenshot costs and actual spend are unmeasured.
-- **Try both sides in about a minute:** the [guided demo](https://constancia.amplify.app/demo) runs in the browser with made-up people. It needs no account and saves nothing. The tour shows the standard letter text. The 96 live Nova Lite samples belong to a separate prompt v3 evaluation. Neither measures real use.
+- **Demo and evaluations:** the tour shows the standard letter text. The 96 live Nova Lite samples belong to a separate prompt v3 evaluation. Neither measures real use.
+- **AWS Agent Toolkit:** [installation and a dated `aws-amplify` skill use](https://github.com/Slylem0/constancia/blob/main/docs/hackathon/agent-toolkit-proof.md#skill-use-tied-to-an-implemented-decision-excerpt-2026-12-09), consulted before we connected Bedrock in production.
 - **Links:** [live app](https://constancia.amplify.app) · [guided demo](https://constancia.amplify.app/demo) · [demo certificate (synthetic data, no sign-in)](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) · video `<VIDEO_URL>` · article `<ARTICLE_URL>`
 
 ## Why Amplify Gen 3
@@ -92,7 +109,9 @@ Two-party payment confirmation is not new, and neither is a hash-chained ledger.
 
 **[How a correction works](docs/specs/003-confirmation-and-correction.md)**
 
-In the public tour, Marisol records a June 15 cash payment of COP 110,000. Doña Luz, her client, corrects it to COP 100,000. Her correction counts as her confirmation. Marisol must confirm again before the payment can count toward a new certificate. She does, so COP 100,000 counts once. This is demo data.
+A correction is a new version, written by the person who corrects it, and it counts as their confirmation. Confirmations of the old version stop counting, because each one is bound to the hash of the version the person saw. The other party must confirm the new version before the payment counts. The original entry stays in the history, and a confirmation sent from an old screen is rejected by the server.
+
+The demo shows the rule twice with made-up data. December 5 is the interactive case: Doña Luz chooses Doesn't match, the payment counts zero while version 2 waits, and COP 90,000 counts once after Marisol confirms. June 15 is saved history: COP 110,000 corrected to COP 100,000 and confirmed again the next day.
 
 ## Trust and privacy
 
@@ -100,12 +119,19 @@ Payment versions are hash-chained per worker–client link. Confirmations bind t
 
 Users can download their data, see their data rights and request deletion. Deletion ([ADR-003](docs/decisions/ADR-003-account-deletion.md)) takes two steps because Postgres cannot delete a managed auth user. First, one database transaction erases the application data and locks the account. Then the server deletes the Amplify auth user. If the second step fails, a daily sweep retries it and the account stays locked meanwhile. A worker's deletion removes her whole payment history. A client's deletion removes their identity while past confirmations remain under an anonymous former-client role, and affected certificates are withdrawn and their content purged. Surviving chains still verify because they hash roles, not account IDs. Paper copies already handed out cannot be recalled.
 
-## Status
+## Status (December 22, 2026)
 
-[Availability evidence for December 20, 2026](docs/ops/evidence/availability.md) records a successful live certificate check and 11 failed scheduled keep-alive runs. A manual run succeeded on December 21 after the endpoint was fixed.
-On December 20, 2026, phone and desktop checks opened the public demo without signing in. It showed five confirmed payments and excluded one dispute. The checks did not test login or identify the deployed revision. On December 21 the demo was replaced with a six-month synthetic sample (20 confirmed payments, COP 2,000,000), one of which was corrected and confirmed again. The signed-out page showed the same totals. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
+Live on <https://constancia.amplify.app>, deployed from `main`:
 
-The [feature specifications](docs/specs/) cover 001–012, including accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010), the public landing (011) and the [guided demo (012)](docs/specs/012-judge-demo.md). AC-7 is deferred so the certificate retains actual account creation dates and the corresponding new-account warnings.
+- **Landing** ([spec 011](docs/specs/011-public-landing.md), revision 7). The hero states the rule: "If anyone changes the amount, both of you confirm again. Until then, it doesn't count." The footer links the MIT source.
+- **Guided demo** ([spec 012](docs/specs/012-judge-demo.md), AC-12 added December 22). The Doesn't match path from [Try the rule in one minute](#try-the-rule-in-one-minute), in English and Spanish, with an end-to-end test that runs it by keyboard ([judge-demo.spec.ts](tests/e2e/judge-demo.spec.ts)). The original Confirm path is still there. AC-7 is deferred so the certificate keeps actual account creation dates and the matching new-account warnings.
+- **Verifier** ([spec 006](docs/specs/006-verifier-view.md), revision 7). Confirmed totals by currency sit above the monthly table (AC-18). A network failure and a paused backend get different messages, and every error offers a way forward: retry where retrying can help, otherwise the QR or full link and the home page.
+- **Browser policies** ([ADR-005](docs/decisions/ADR-005-security-headers.md)). Security headers block framing and sensor access. Inline scripts stay allowed so the verifier can remain a static page, and the ADR records that trade-off. Icons, a branded 404 and error pages, `robots.txt` and a sitemap are live.
+- **License.** [MIT](LICENSE).
+
+[Availability evidence](docs/ops/evidence/availability.md) records a successful live certificate check on December 20 and 11 failed scheduled keep-alive runs. A manual run succeeded on December 21 after the endpoint was fixed. We have not yet recorded a week of scheduled successes. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
+
+The [feature specifications](docs/specs/) cover 001–012: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010), the public landing (011) and the guided demo (012).
 
 What was measured:
 
@@ -116,6 +142,8 @@ What was measured:
 The pilot uses demo data only. No real user, caregiver or landlord has tested Constancia yet, there are no measured real-user outcomes, and landlord acceptance has not been tested.
 
 ## How it was built
+
+We installed the AWS Agent Toolkit and used its `aws-amplify` skill during the build. The [toolkit proof](https://github.com/Slylem0/constancia/blob/main/docs/hackathon/agent-toolkit-proof.md#skill-use-tied-to-an-implemented-decision-excerpt-2026-12-09) includes a timestamped session excerpt from December 9: the skill was consulted, its Bedrock integration reference was read, and two minutes later the `constancia_ai` integration was connected to production.
 
 An agent team worked from approved feature specs and acceptance criteria, with tests before implementation and role-based database checks. We checked the early idea against comparable projects, including [Unforged](https://builder.aws.com/content/3JztvFTHp1kaXp1h1nDiCkKltr4/a-payment-screenshot-is-a-picture-here-is-how-i-made-the-banks-signed-email-the-judge), which already chains signed payment receipts. Constancia's focus is the two-party, version-specific confirmation of recurring payments and a limited history the worker can share. The [build log](content/build-log.md) records the decisions and open questions.
 
