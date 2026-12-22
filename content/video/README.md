@@ -1,3 +1,22 @@
+# Constancia · Silent cut v3
+
+From this directory, after root npm ci and Chromium installation, run
+
+```sh
+mkdir -p raw out
+export TMPDIR="$PWD/out"
+node record/public.mjs story
+node record/v3.mjs tour hero paper june3 letter3
+node remotion/v3.mjs
+ffprobe -hide_banner out/constancia-demo-v3.mp4
+```
+
+These captures use only signed-out public pages. The tour is an in-browser
+simulation. Check the printed capture offsets against the source in points
+in remotion/v3.mjs after recording. The paper and tour clips span multiple
+scenes. Review the encoded frames in out/stills-v3. The italic holds in
+script.md leave the subtitle band empty for three and seven seconds.
+
 # Constancia · Silent cut v2
 
 The [timed voiceover](script.md) also supplies the burned-in subtitles.
