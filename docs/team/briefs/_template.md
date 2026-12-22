@@ -30,7 +30,8 @@ Types, signatures, routes, or data models other agents rely on.
 ## Working method
 
 1. For each AC, go from a failing test → minimum code → refactor.
-2. Run `npm run check` before delivery.
+2. If you change `src/i18n/*.json`, run `node scripts/letter-evals --record-mock` (the letter eval fingerprints the catalogs).
+3. Run `npm run check` before delivery.
 
 ## Verification
 
