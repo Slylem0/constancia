@@ -131,6 +131,11 @@ test('011 AC-9: the story is a made-up example, uses the sample certificate\'s a
   await expect(scenes(page).nth(4)).toContainText('October, November and December: COP 100,000 each, COP 300,000 in all.')
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(scenes(page).nth(2)).toContainText('Por ejemplo, $ 100.000 el 14 de octubre.')
+  const last = scenes(page).last()
+  await expect(last.getByText('Ilustración de tres meses', { exact: true })).toBeVisible()
+  const sample = last.getByRole('link', { name: 'Abrir otro ejemplo de seis meses' })
+  if (demoUrl) await expect(sample).toHaveAttribute('href', demoUrl)
+  else await expect(sample).toHaveCount(0)
   await expect(scenes(page).nth(1)).toContainText('el 54,5 % de las personas ocupadas')
 })
 
@@ -140,7 +145,8 @@ test('011 AC-14: the last scene links to the sample certificate and to sign-in',
   const last = scenes(page).last()
   await expect(last).toContainText('It is evidence two people agreed on.')
   await expect(last.getByRole('link', { name: 'Sign in or create an account' })).toHaveAttribute('href', '/sign-in')
-  const sample = last.getByRole('link', { name: 'See a sample certificate' })
+  await expect(last.getByText('Three-month illustration', { exact: true })).toBeVisible()
+  const sample = last.getByRole('link', { name: 'Open a separate six-month sample' })
   if (!demoUrl) {
     await expect(sample).toHaveCount(0)
     return

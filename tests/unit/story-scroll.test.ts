@@ -106,18 +106,27 @@ test('AC-13: the month totals have a text equivalent', () => {
   expect(text(render('es-CO'))).toContain('Octubre, noviembre y diciembre: $ 100.000 cada mes, $ 300.000 en total.')
 })
 
-test('AC-14: the last scene offers the sample certificate and sign-in; without a demo URL, only sign-in', () => {
+test('AC-14: the last scene offers the sample certificate and sign-in; without a sample URL, keep the tour and sign-in', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const last = render(locale).split('<li class="story-scene"').at(-1)!
     expect(text(last)).toContain(t['landing.story.s7.title'])
     expect(last).toContain(`href="${demo}"`)
-    expect(text(last)).toContain(t['landing.sample'])
+    const label = locale === 'en' ? 'Three-month illustration' : 'Ilustración de tres meses'
+    const link = locale === 'en' ? 'Open a separate six-month sample' : 'Abrir otro ejemplo de seis meses'
+    expect(text(last)).toContain(label)
+    expect(last).toContain(`href="${demo}">${link}</a>`)
+    expect(last.indexOf('href="/demo"')).toBeGreaterThan(-1)
+    expect(last.indexOf('href="/demo"')).toBeLessThan(last.indexOf(link))
+    expect(last.indexOf(link)).toBeLessThan(last.indexOf('href="/sign-in"'))
     const periods = locale === 'en' ? /three months.*separate.*six months/i : /tres meses.*otro ejemplo.*seis meses/i
     expect(text(last)).toMatch(periods)
     expect(last).toContain('href="/sign-in"')
     expect(text(last)).toContain(t['landing.signIn'])
     const bare = render(locale, '').split('<li class="story-scene"').at(-1)!
+    expect(text(bare)).toContain(label)
+    expect(bare).not.toContain(link)
+    expect(bare).toContain('href="/demo"')
     expect(text(bare)).not.toMatch(periods)
     expect(bare).not.toContain(t['landing.sample'])
     expect(bare).toContain('href="/sign-in"')

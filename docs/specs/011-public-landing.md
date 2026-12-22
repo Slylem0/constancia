@@ -22,6 +22,8 @@ date: 2026-12-20
 > Rev. 5 (2026-12-21, spec 012): the primary action is "Try the demo" (`/demo`, the judge tour). "See a
 > sample certificate" is the second action, and sign-in stays visible as a link. AC-1 and AC-14 changed.
 > The hero and the last story scene offer the same three actions in the same order.
+>
+> Rev. 6 (2026-12-22) distinguishes the two periods in the final scene (AC-14).
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -101,9 +103,11 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   are in the server HTML as an ordered list with headings, in reading order; the drawings are
   hidden from assistive technology and the month totals have a text equivalent.
 - **AC-14** (story: call to action) — Given the last scene, then it says "It is not a government
-  or bank document. It is evidence two people agreed on." and offers "Try the demo", "See a sample certificate" (only when
+  or bank document. It is evidence two people agreed on." and offers "Try the demo", "Open a separate six-month sample" (only when
   the demo URL is configured, as AC-2) and the sign-in link to `/sign-in`, in that order. (Changed in
   rev. 5: "Try the demo" added first.)
+  Label the final card "Three-month illustration" even without a sample URL. In both English and
+  es-CO, assert that the card names three months and the separate sample link names six months.
   Only alongside the sample link, explain that the card illustrates three months and the sample
   certificate is a separate six-month example.
 

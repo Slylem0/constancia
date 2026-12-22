@@ -83,6 +83,7 @@ export function StoryScroll({ t, locale, demoUrl }: {
       <ol className="story-steps" aria-labelledby="landing-story-title" ref={steps}>
         {scenes.map(n => <li key={n} className="story-scene" data-scene={n} data-side={n === 5 ? 'right' : 'left'}>
           <div className="story-text">
+            {n === lastScene && <p className="story-fact">{t['landing.story.s7.label']}</p>}
             <h3>{t[key(n, 'title')]}</h3>
             <p>{n === 3 ? interpolate(t[key(n, 'body')], { amount, date }) : t[key(n, 'body')]}</p>
             {n === 2 && <p className="story-fact">
@@ -93,7 +94,7 @@ export function StoryScroll({ t, locale, demoUrl }: {
             {n === lastScene && demoUrl && <p className="story-fact">{t['landing.story.s7.periods']}</p>}
             {n === lastScene && <div className="landing-actions story-actions">
               <Link className="action" href="/demo">{t['landing.demo']}</Link>
-              {demoUrl && <a className="action secondary" href={demoUrl}>{t['landing.sample']}</a>}
+              {demoUrl && <a className="action secondary" href={demoUrl}>{t['landing.story.s7.sample']}</a>}
               <Link className="page-link" href="/sign-in">{t['landing.signIn']}</Link>
             </div>}
           </div>
