@@ -3,7 +3,7 @@ id: 011
 title: Public landing with a sample certificate
 status: approved   # draft | approved | implemented | rejected
 author: orchestrator (from the 2026-12-09 mock judging)
-date: 2026-12-20
+date: 2026-12-22
 ---
 
 # Public landing with a sample certificate
@@ -24,6 +24,12 @@ date: 2026-12-20
 > The hero and the last story scene offer the same three actions in the same order.
 >
 > Rev. 6 (2026-12-22) distinguishes the two periods in the final scene (AC-14).
+>
+> Rev. 7 (2026-12-22, from the 2026-12-21 mock judging): the hero states the correction rule (spec 003
+> AC-5, AC-6, AC-11), and the payer's scene repeats it once. The value proposition is the page's only
+> `h1`. The hero uses the story's made-up names, with a visible tag. The share image shows the same
+> amount as the page, and the page ends with a footer that links to the source code. The wide story is
+> shorter. AC-16 to AC-20 new; AC-7 amended.
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -72,6 +78,8 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - **AC-7** — The hero and all three “How it works” illustrations show October’s single
   confirmed payment of COP 100,000 in the selected locale. The hero certificate shows
   16 illustrative hexadecimal characters in four hyphen-separated groups.
+  (Amended in rev. 7: the share image `public/og.png` and its alt text, `meta.imageAlt`, also show
+  COP 100,000, never another amount.)
 - **AC-8** (story: scenes) — Given a signed-out visitor, when they scroll below the hero, then an
   ordered list named by the story heading holds seven scenes in this order: who (Marisol looks
   after Doña Luz and is paid in cash), the problem (the landlord asks for a payslip, and the
@@ -114,6 +122,24 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - **AC-15** (new, rev. 4) — Given an old link to `/#sign-in`, when the landing loads, then the
   browser is sent to `/sign-in`.
 
+- **AC-16** (new, rev. 7: the rule) — Given a signed-out visitor, when the hero renders, then before
+  the first action it states the correction rule in plain words: if anyone changes the amount, both
+  must confirm again, and until then the payment doesn't count. Scene 4 (the payer confirms) states the
+  same rule once, as a note under its sentence. Both strings are in `en` and `es-CO`. The rule claims
+  only what spec 003 builds: a correction creates a new version, earlier confirmations do not count for
+  it, and an unconfirmed payment is not counted in a certificate.
+- **AC-17** (new, rev. 7: headings) — Given the landing, then the value proposition (`landing.title`)
+  is the page's only `h1`; the wordmark in the header is a link to `/` and not a heading.
+- **AC-18** (new, rev. 7: names) — Given the hero, then its confirmed state names the story's people,
+  "Marisol and Doña Luz" (es-CO: "Marisol y doña Luz"), and the hero shows a visible "Made-up example"
+  tag. No hero string names "Demo Worker" or "Demo household Luz".
+- **AC-19** (new, rev. 7: footer) — Given the landing, then it ends with a footer holding the privacy
+  notice link and a "Source code" link to `https://github.com/Slylem0/constancia` that names the MIT
+  license, in the UI language.
+- **AC-20** (new, rev. 7: length) — Given a wide screen with motion (880 px and up), then each story
+  scene is at most half the viewport tall (padding above and below the scenes keeps the stage pinned on
+  the active text's axis), so the story is shorter than in rev. 6, and AC-10 to AC-12 still hold.
+
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check
   happens client-side after render so AC-3 holds. Reuse the verifier's visual language.
@@ -132,6 +158,10 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - Story vocabulary: AC-6 and `docs/legal/risks.md` §2 ban "proof of income" and "official", so the
   landlord asks for a "payslip" (the word the hero line already uses) and the limit is "not a
   government or bank document". The brief's literal wording was not used for that reason.
+
+- Share image (AC-7, rev. 7): `design/og/og.html` is the source, rendered to `public/og.png` at
+  1200 x 630 by `node design/og/render.mjs` (Playwright, already a dev dependency). Edit the HTML,
+  then run the script; never edit the PNG by hand.
 
 ## Demo
 Video opening shot: the landing, then "See a sample certificate" → the verifier. README "Try it"
