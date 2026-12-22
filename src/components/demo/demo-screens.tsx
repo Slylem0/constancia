@@ -3,7 +3,7 @@ import { currentVersion, roleOf, statusOf, versionHistory, type Payment, type Ve
 import { sampleLetter, type SampleLetter } from '../../lib/demo/letter'
 import { groupByMonth, type Month } from '../../lib/demo/months'
 import { exercise, exerciseId } from '../../lib/demo/sample'
-import { actorFor, exercisePayment, type Action, type TourState } from '../../lib/demo/tour'
+import { actorFor, disputeAmountMinor, exercisePayment, type Action, type TourState } from '../../lib/demo/tour'
 import { displayDate } from '../../lib/verifier/certificate'
 import { Button, interpolate, Notice, ScreenTitle, type Messages } from '../core-controls'
 import { StatusStamp } from '../payment-status'
@@ -147,6 +147,41 @@ function VersionHistory({ payment, viewer, t, locale }: { payment: Payment; view
   </details>
 }
 
+/** Whether a payment counts in Marisol's record yet (003 status rule): once both confirmed its current version. */
+function Counts({ payment, viewer, t }: { payment: Payment; viewer: TourState['role']; t: Messages }) {
+  const version = currentVersion(payment)!
+  const missing = (['worker', 'witness'] as const).find(role =>
+    !version.confirmations.some(entry => entry.role === role && entry.decision === 'confirm'))
+  const value = statusOf(payment) === 'confirmed'
+    ? interpolate(t['demo.counts.yes'], { number: version.number })
+    : missing === viewer ? interpolate(t['demo.counts.you'], { number: version.number })
+    : interpolate(t['demo.counts.waiting'], { name: nameOf(t, missing === 'worker' ? 'marisol' : payment.client), number: version.number })
+  return <div><dt>{t['demo.counts.label']}</dt><dd>{value}</dd></div>
+}
+
+/** 012 AC-12: Doña Luz's "Doesn't match". Like the record form, every value is fixed: nothing is typed. */
+export function MismatchScreen({ t, locale, state, dispatch }: Props) {
+  const payment = exercisePayment(state)!
+  const version = currentVersion(payment)!
+  const amount = cop(version.amount_minor, locale)
+  const paid = cop(disputeAmountMinor, locale)
+  return <div className="form-screen">
+    <ScreenTitle>{t.doesntMatch}</ScreenTitle>
+    <p>{interpolate(t['demo.mismatch.intro'], { amount, paid })}</p>
+    <dl className="facts">
+      <div><dt>{t['demo.mismatch.recorded']}</dt><dd><s>{amount}</s></dd></div>
+      <div><dt>{t['demo.mismatch.paid']}</dt><dd><strong>{paid}</strong></dd></div>
+      <div><dt>{t.date}</dt><dd><time dateTime={version.date}>{displayDate(version.date, locale)}</time></dd></div>
+      <div><dt>{t.method}</dt><dd>{t[version.method]}</dd></div>
+    </dl>
+    <p className="help">{t['demo.mismatch.rule']}</p>
+    <div className="payment-actions">
+      <Button onClick={() => dispatch({ type: 'mismatch' })}>{t['demo.mismatch.send']}</Button>
+      <Button secondary onClick={() => dispatch({ type: 'home' })}>{t.cancel}</Button>
+    </div>
+  </div>
+}
+
 /** One payment, as the worker sees it (details) or the client sees it (review). */
 export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & { payment: Payment }) {
   const version = currentVersion(payment)!
@@ -154,11 +189,15 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
   const worker = state.role === 'worker'
   const tour = payment.id === exerciseId
   const role = roleOf(actorFor(state.role))
-  const canConfirm = !worker && tour && status === 'declared' && state.requested
+  // Each role answers the current version once. Doña Luz answers only after Marisol asked her; Marisol answers
+  // again only when Doña Luz authored a new version (012 AC-12, 003 AC-7).
+  const canConfirm = tour && status === 'declared' && (worker || state.requested)
     && !version.confirmations.some(entry => entry.role === role)
   const canAsk = worker && tour && status === 'declared' && !state.requested
+  const mismatched = worker && canConfirm && version.number > 1
   const author = version.author === actorFor(state.role) ? t.authorYou : nameOf(t, version.author)
-  const notice = state.notice === 'recorded' ? t.recorded : state.notice === 'confirmed' ? t.confirmedMessage : undefined
+  const notices = { recorded: t.recorded, confirmed: t.confirmedMessage, corrected: t['demo.notice.corrected'], requested: undefined }
+  const notice = state.notice && notices[state.notice]
   return <>
     <ScreenTitle>{worker ? t.paymentDetails : t.reviewPayment}</ScreenTitle>
     <article className={`receipt featured ${status}${state.notice === 'confirmed' && status === 'confirmed' ? ' just-confirmed' : ''}`}>
@@ -169,19 +208,22 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
         <div><dt>{t.date}</dt><dd><time dateTime={version.date}>{paymentDate(version.date, locale)}</time></dd></div>
         <div><dt>{t.method}</dt><dd>{t[version.method]}</dd></div>
         <div><dt>{t.author}</dt><dd>{author}</dd></div>
+        <Counts payment={payment} viewer={state.role} t={t} />
       </dl>
       <p className="metadata">{interpolate(t.version, { number: version.number })}</p>
     </article>
     {notice && <Notice>{notice}</Notice>}
-    {worker && tour && status === 'declared' && (state.requested
+    {mismatched && <Notice>{interpolate(t['demo.notice.mismatch'], { doesntMatch: t.doesntMatch, paid: cop(version.amount_minor, locale) })}</Notice>}
+    {worker && tour && status === 'declared' && !mismatched && (state.requested
       ? <Notice>{t['demo.notice.requested']}</Notice>
       : <Notice>{t.waitingShare}</Notice>)}
     <div className="payment-actions">
       {canAsk && <Button onClick={() => dispatch({ type: 'request' })}>{t.askConfirmation}</Button>}
       {canConfirm && <Button onClick={() => dispatch({ type: 'confirm' })}>{t.confirmPayment}</Button>}
+      {canConfirm && !worker && <Button secondary onClick={() => dispatch({ type: 'startMismatch' })}>{t.doesntMatch}</Button>}
       {worker && <Button secondary onClick={() => dispatch({ type: 'home' })}>{t.back}</Button>}
     </div>
-    {canConfirm && <p className="help">{interpolate(t['demo.review.hint'], { doesntMatch: t.doesntMatch, unrecognised: t.unrecognised })}</p>}
+    {canConfirm && !worker && <p className="help">{interpolate(t['demo.review.hint'], { unrecognised: t.unrecognised })}</p>}
     {payment.versions.length > 1 && <History payment={payment} t={t} locale={locale} />}
     <VersionHistory payment={payment} viewer={state.role} t={t} locale={locale} />
   </>
@@ -191,6 +233,7 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
 export function ClientScreen(props: Props) {
   const { t, state } = props
   const payment = exercisePayment(state)
+  if (payment && state.requested && state.view === 'mismatch') return <MismatchScreen {...props} />
   if (payment && state.requested) return <PaymentScreen {...props} payment={payment} />
   return <>
     <ScreenTitle>{t.reviewPayment}</ScreenTitle>

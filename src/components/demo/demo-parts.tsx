@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { Locale } from '../../i18n/catalogs'
 import { exercise } from '../../lib/demo/sample'
-import { guide, guideAction, type Action, type Step, type TourState } from '../../lib/demo/tour'
+import { disputeAmountMinor, guide, guideAction, type Action, type Step, type TourState } from '../../lib/demo/tour'
 import type { Actor, Role } from '../../lib/demo/ledger'
 import { displayDate } from '../../lib/verifier/certificate'
 import { Button, interpolate, type Messages } from '../core-controls'
@@ -34,17 +34,23 @@ export function DemoBar({ t, role, reset }: { t: Messages; role: Role; reset: ()
 export function Guide({ t, locale, state, dispatch, demoUrl }: { demoUrl: string; t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }) {
   const { step } = guide(state)
   // The steps whose button is on the phone itself name that button in the instruction.
-  const buttons: Partial<Record<Step, string>> = { record: t.recordPayment, save: t.savePayment, ask: t.askConfirmation, confirm: t.confirmPayment }
+  const buttons: Partial<Record<Step, string>> = {
+    record: t.recordPayment, save: t.savePayment, ask: t.askConfirmation, confirm: t.confirmPayment,
+    mismatch: t['demo.mismatch.send'], reconfirm: t.confirmPayment,
+  }
   const instruction = step === 'done' && !demoUrl ? 'demo.guide.offline' : `demo.guide.${step}` as const
   const text = interpolate(t[instruction], {
     action: buttons[step] ?? '', amount: money(exercise.amount_minor, 'COP', locale), date: displayDate(exercise.date, locale),
+    paid: money(disputeAmountMinor, 'COP', locale), doesntMatch: t.doesntMatch,
   })
   const next = guideAction(step)
   const labels: Partial<Record<Step, string>> = {
     switch: interpolate(t['demo.switchTo'], { name: roleName(t, 'witness') }),
     wait: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
     back: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
+    corrected: interpolate(t['demo.switchTo'], { name: roleName(t, 'worker') }),
     history: t['demo.openCorrected'], letter: t['demo.viewLetter'], done: t.homeLink,
+    open: t['demo.openExercise'], counted: t['demo.viewLetter'],
   }
   const label = labels[step]
   return <section className="demo-guide" aria-label={t['demo.guide.label']}>
