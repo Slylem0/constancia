@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- Source of public/og.png (spec 011 AC-7), 1200 x 630. Render with `node design/og/render.mjs`.
+     Same tokens and faces as src/app/tokens.css. The receipt shows the landing's example payment:
+     COP 100,000, October 14, 2026, with the story's made-up payer and a visible tag. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../../public/atkinson-hyperlegible-next-latin.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Zilla Slab"; src: url("../../public/zilla-slab-600-latin.woff2") format("woff2"); font-weight: 600; }
+  :root { --paper: #fbfbf8; --sheet: #fff; --ink: #1b2140; --ink-2: #4a5070; --rule: #d9dbe5; --rule-strong: #b4b8cc;
+    --carbon-copy: #c9cbf2; --confirmed: #1e7047; --confirmed-bg: #e4f3ea; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink);
+    font-family: "Atkinson Hyperlegible Next", sans-serif; }
+  .left { position: absolute; left: 80px; top: 80px; width: 560px; height: 490px; }
+  .brand { display: flex; align-items: center; gap: 24px; font: 600 48px/1 "Zilla Slab", serif; letter-spacing: -0.01em; }
+  .brand img { width: 72px; height: 72px; margin-inline-start: 4px; }
+  h1 { margin: 76px 0 0; font: 600 58px/1.12 "Zilla Slab", serif; letter-spacing: -0.01em; }
+  .url { position: absolute; bottom: 0; left: 0; color: var(--ink-2); font-size: 25px; font-weight: 700; }
+  .receipt { position: absolute; left: 681px; top: 113px; width: 458px; height: 376px; background: var(--sheet);
+    border: 2px solid var(--rule-strong); box-shadow: 4px 4px 0 var(--paper), 26px 26px 0 var(--carbon-copy);
+    padding: 34px 36px 0 64px; }
+  .receipt::before { content: ""; position: absolute; left: 36px; top: 18px; bottom: 18px; border-left: 3px dashed var(--rule-strong); }
+  .head { display: flex; justify-content: space-between; padding-bottom: 18px; border-bottom: 2px solid var(--rule);
+    color: var(--ink-2); font-size: 21px; }
+  .amount { margin: 26px 0 12px; font-size: 52px; font-weight: 700; letter-spacing: -0.01em; }
+  .line { font-size: 21px; line-height: 32px; }
+  .stamp { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; padding: 5px 14px;
+    border: 2px solid var(--confirmed); border-radius: 3px; background: var(--confirmed-bg); color: var(--confirmed);
+    font-size: 21px; font-weight: 700; }
+  .stamp i { width: 14px; height: 20px; border: 2px solid var(--confirmed); border-radius: 2px; box-shadow: 3px 3px 0 var(--confirmed); }
+  .tag { position: absolute; left: 681px; top: 66px; padding: 4px 12px; border: 2px dashed var(--rule-strong); border-radius: 6px;
+    color: var(--ink-2); font-size: 19px; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="brand"><img src="../brand/constancia-symbol.svg" alt="">constancia</div>
+    <h1>Your payments, confirmed by the people who paid you.</h1>
+    <div class="url">constancia.amplify.app</div>
+  </div>
+  <div class="tag">Made-up example</div>
+  <div class="receipt">
+    <div class="head"><span>Payment received</span><span>No. 0014</span></div>
+    <div class="amount">COP 100,000</div>
+    <div class="line">October 14, 2026</div>
+    <div class="line">Paid by Doña Luz</div>
+    <div class="line">Bank transfer</div>
+    <div class="stamp"><i></i>Confirmed by both parties</div>
+  </div>
+</body>
+</html>
