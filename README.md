@@ -136,3 +136,7 @@ npm run check:full  # check + local DB lint, DB tests and Playwright E2E
 ```
 
 Keep the local backend running for `check:full`. Local auth tests use Mailpit for email codes. The [Gen 3 spike](docs/decisions/spike-gen3-results.md) records the local passwordless and RLS tests.
+
+## License
+
+[MIT](LICENSE).

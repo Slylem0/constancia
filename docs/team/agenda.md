@@ -26,3 +26,4 @@ Topics are listed in order. Record the decision and link to its ADR or spec.
 - 2026-12-07 — Pilot participant works as a caregiver in Colombia. Elder care is a saturated
   category in Builder Center. Constancia addresses the caregiver's **income**.
 - 2026-12-09 — ADR-003 accepted (two-step account deletion). Pablo approved: deploy `main` + run the demo seed in production, spec 011 (public landing), enabling Bedrock Nova Lite with AWS Budget alerts at USD 1 and 5, and keeping the new-witness flag after witness deletion (`witness_was_new`).
+- 2026-12-22 — Pablo approved: MIT license; "Doesn't match" replay in /demo; overall total on /v; landing labels (three-month illustration vs six-month sample); one real Bedrock letter from the demo account for the video. Asked the team to use the doubled Claude quota to improve the whole app and deploy.

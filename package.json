@@ -1,6 +1,7 @@
 {
   "name": "constancia",
   "version": "0.0.0",
+  "license": "MIT",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "next build",
