@@ -168,7 +168,7 @@ test('001 AC-1/2/3/5/8/17/20: same-tab code, separate consent and invitation not
   expect(writes).toEqual([])
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: 'Save profile' }).click()
-  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to her.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to them.' })).toBeVisible()
   await expect(page.getByText('Mrs. Patricia', { exact: true })).toBeVisible()
   await screenshot(page, 'accept-invitation', info.project.name)
   await page.getByRole('button', { name: 'Accept and continue' }).click()
@@ -441,7 +441,7 @@ test('001 AC-1: the configured email link is an alternative to the OTP', async (
 
 for (const [path, heading] of [
   ['/', 'My payments'],
-  [`/join#i=${token}`, 'Marisol asks you to confirm the payments you make to her.'],
+  [`/join#i=${token}`, 'Marisol asks you to confirm the payments you make to them.'],
   ['/confirm#p=' + paymentId, 'Review payment'],
 ] as const) {
   test(`001 AC-21/23: Google returns to ${path}`, async ({ page }, info) => {
@@ -504,7 +504,7 @@ test('001 AC-23: Google still requires profile consent and explicit invitation a
   expect(writes).toEqual([])
   await choices.first().check()
   await page.getByRole('button', { name: 'Save profile' }).click()
-  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to her.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to them.' })).toBeVisible()
   expect(writes.map(({ name }) => name)).toEqual(['create_profile'])
   await page.getByRole('button', { name: 'Accept and continue' }).click()
   await expect(page.getByText('Invitation accepted.')).toBeVisible()

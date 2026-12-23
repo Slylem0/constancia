@@ -32,3 +32,7 @@ Source material for the article, including "aha" moments, mistakes, lessons, and
   implementation agents built the demo, verifier and platform changes against approved spec revisions,
   each through QA before merge, while this content pass and a demo-polish pass ran in parallel on
   separate files.
+
+## 2026-12-23 — A copy change broke a test nobody listed
+
+A Codex agent made the generic worker copy gender-neutral ("make to her" became "make to them"). It ran the five e2e suites its brief named, all green, and the merge passed `npm run check`. CI's full run then failed: `tests/e2e/core.spec.ts` asserted the old invitation heading. Production was fine; the test was stale. Fix: the brief template now requires grepping `tests/` for every changed catalog string and running the full Playwright suite whenever existing strings change.
