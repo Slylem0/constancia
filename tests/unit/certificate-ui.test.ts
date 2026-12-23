@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import {
-  CertificateForm, CertificateList, IssuedCertificate, defaultPeriod, selectableLinks, selectionError,
+  CertificateForm, CertificateList, CertificatePreview, IssuedCertificate, defaultPeriod, selectableLinks, selectionError,
 } from '../../src/components/certificates'
 import { catalogs } from '../../src/i18n/catalogs'
 import { createApi, type CertificateRow, type WitnessLink } from '../../src/lib/api'
@@ -49,6 +49,57 @@ test('005 AC-1/18: the validity choice is 7, 30 or 90 days and defaults to 30', 
   }))
   expect(markup.match(/type="radio"/g)).toHaveLength(3)
   expect(markup).toMatch(/type="radio"[^>]*value="30"[^>]*checked=""|type="radio"[^>]*checked=""[^>]*value="30"/)
+})
+
+test('013 AC-15/19: "Include payment references" starts unchecked after the validity choice, and keeps a checked choice', () => {
+  for (const locale of ['en', 'es-CO'] as const) {
+    const m = catalogs[locale]
+    const form = (initial?: Parameters<typeof CertificateForm>[0]['initial']) => renderToStaticMarkup(createElement(CertificateForm, {
+      t: m, locale, links, id: 'worker', today: '2026-12-09', busy: false, run, prepare: vi.fn(), initial,
+    }))
+    const markup = form()
+    const option = `<label class="check"><input type="checkbox" aria-describedby="references-hint"/><span>${m['certificate.includeReferences']}</span></label>`
+    expect(markup).toContain(option)
+    expect(markup).toContain(`<p id="references-hint" class="help">${m['certificate.includeReferencesHint']}</p>`)
+    expect(markup.indexOf(option)).toBeGreaterThan(markup.indexOf(m['certificate.validityHint']))
+    expect(markup.indexOf(option)).toBeLessThan(markup.indexOf('type="submit"'))
+    // "Change selection" returns to the form with the earlier choice.
+    const kept = form({ from: '2026-10-01', to: '2026-12-09', links: ['a'], validity: 30, references: true })
+    const input = (html: string) => html.match(/<input type="checkbox" aria-describedby="references-hint"[^>]*>/)![0]
+    expect(input(markup)).not.toContain('checked')
+    expect(input(kept)).toContain('checked=""')
+  }
+})
+
+test('013 AC-19: the preview says when no confirmed payment has a reference, and shows the list when one does', () => {
+  const listed = { ...certificate, references: [{ amount_minor: '10000000', currency: 'COP', paid_on: '2026-12-05', reference: '4821' }] }
+  for (const locale of ['en', 'es-CO'] as const) {
+    const m = catalogs[locale]
+    const preview = (content: Certificate, references: boolean) => renderToStaticMarkup(createElement(CertificatePreview, {
+      t: m, locale, certificate: content, references, busy: false, run, issue: vi.fn(), edit: vi.fn(),
+    }))
+    const empty = preview(certificate, true)
+    expect(empty).toContain(m['certificate.noReferences'])
+    // A notice to the worker, outside the sheet the person will see.
+    expect(empty.indexOf(m['certificate.noReferences'])).toBeLessThan(empty.indexOf('<article'))
+    expect(empty).not.toContain(m['verifier.references'])
+    const shown = preview(listed, true)
+    expect(shown).not.toContain(m['certificate.noReferences'])
+    expect(shown).toContain(`>${m['verifier.references']}</h2>`)
+    expect(shown.slice(shown.indexOf('<article'))).toContain('<td class="reference-ending">4821</td>')
+    expect(preview(certificate, false)).not.toContain(m['certificate.noReferences'])
+  }
+})
+
+test('013 AC-19: "My certificates" explains that individual payments appear only with payment references', () => {
+  for (const locale of ['en', 'es-CO'] as const) {
+    const m = catalogs[locale]
+    const markup = renderToStaticMarkup(createElement(CertificateList, {
+      t: m, locale, certificates: [], busy: false, run, issue: vi.fn(), revoke: vi.fn(),
+    }))
+    expect(markup).toContain(`<p>${m['certificate.intro']}</p>`)
+  }
+  expect(t['certificate.intro']).toBe('A certificate shows someone your payments confirmed by both parties, as monthly totals. They see individual payments only if you include payment references.')
 })
 
 test('005 AC-1: the client rejects an empty, reversed or longer-than-12-month selection before calling the server', () => {

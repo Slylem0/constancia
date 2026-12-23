@@ -49,6 +49,8 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
   const [to, setTo] = useState(initial?.to ?? today)
   const [chosen, setChosen] = useState<string[]>(initial?.links ?? choices.map(link => link.id))
   const [validity, setValidity] = useState<Validity>(initial?.validity ?? defaultValidityDays as Validity)
+  // Spec 013 D6: off by default, so a certificate shows only monthly totals unless she opts in.
+  const [references, setReferences] = useState(initial?.references ?? false)
   const [invalid, setInvalid] = useState<MessageKey>()
 
   if (choices.length === 0) return <div className="form-screen">
@@ -61,7 +63,7 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
     <p>{t['certificate.formIntro']}</p>
     <form noValidate onSubmit={event => {
       event.preventDefault()
-      const selection = { from, to, links: chosen, validity, references: initial?.references ?? false }
+      const selection = { from, to, links: chosen, validity, references }
       const problem = selectionError(selection, today)
       setInvalid(problem)
       if (!problem) void run(() => prepare(selection))
@@ -90,19 +92,29 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
         </label>)}
         <p className="help">{t['certificate.validityHint']}</p>
       </fieldset>
+      <div className="choice-group">
+        <label className="check">
+          <input type="checkbox" checked={references} aria-describedby="references-hint"
+            onChange={event => setReferences(event.target.checked)} />
+          <span>{t['certificate.includeReferences']}</span>
+        </label>
+        <p id="references-hint" className="help">{t['certificate.includeReferencesHint']}</p>
+      </div>
       {invalid && <p className="field-error" role="alert">{t[invalid]}</p>}
       <Button type="submit" disabled={busy}>{busy ? t.working : t['certificate.preview']}</Button>
     </form>
   </div>
 }
 
-export function CertificatePreview({ t, locale, certificate, busy, run, issue, edit }: {
-  t: Messages; locale: Locale; certificate: Certificate; busy: boolean; run: Task
+export function CertificatePreview({ t, locale, certificate, references = false, busy, run, issue, edit }: {
+  t: Messages; locale: Locale; certificate: Certificate; references?: boolean; busy: boolean; run: Task
   issue: () => Promise<void>; edit: () => void
 }) {
   return <>
     <ScreenTitle>{t['certificate.previewTitle']}</ScreenTitle>
     <p>{t['certificate.previewIntro']}</p>
+    {/* She asked for the list and the server found nothing to put in it (spec 013 AC-19). */}
+    {references && !certificate.references && <Notice>{t['certificate.noReferences']}</Notice>}
     <article className="certificate-sheet" lang={locale}>
       <h3>{catalogs[locale]['verifier.title']}</h3>
       <CertificateDetails certificate={certificate} locale={locale} />
@@ -165,7 +177,8 @@ export function IssueCertificate({ t, locale, links, id, today, busy, run, prepa
 
   if (issued && snapshot) return <IssuedCertificate t={t} locale={locale} certificate={snapshot} token={issued.token}
     digest={issued.digest} certificateId={issued.id} origin={window.location.origin} done={done} />
-  if (snapshot && selection) return <CertificatePreview t={t} locale={locale} certificate={snapshot} busy={busy} run={run}
+  if (snapshot && selection) return <CertificatePreview t={t} locale={locale} certificate={snapshot}
+    references={selection.references} busy={busy} run={run}
     edit={() => setSnapshot(undefined)} issue={async () => {
       try {
         setIssued(await issue(selection, snapshot))
