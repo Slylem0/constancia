@@ -23,6 +23,8 @@ export type Currency = 'COP' | 'PEN' | 'MXN' | 'CLP' | 'ARS' | 'USD'
 export type Method = 'cash' | 'wallet' | 'transfer' | 'other'
 export type PaymentValues = {
   amount_minor: number; currency: Currency; date: string; method: Method
+  /** Spec 013: the last 4 characters of a `wallet` or `transfer` reference. Missing or null means none. */
+  reference?: string | null
   origin?: 'manual' | 'ai_suggested'
 }
 export type Decision = 'confirm' | 'unrecognized'
@@ -43,7 +45,8 @@ export type Payment = {
 }
 export type Invitation = { worker_name: string; display_name: string; expires_at: string }
 export type Validity = 7 | 30 | 90
-export type CertificateSelection = { from: string; to: string; links: string[]; validity: Validity }
+/** `references`: spec 013's opt-in list of confirmed payments that have a reference ending. Off unless true. */
+export type CertificateSelection = { from: string; to: string; links: string[]; validity: Validity; references?: boolean }
 export type CertificateStatus = 'active' | 'expired' | 'revoked' | 'withdrawn'
 export type CertificateRow = {
   id: string
@@ -58,7 +61,7 @@ export type CertificateRow = {
 export type IssuedCertificate = { id: string; token: string; expires_at: string; digest: string }
 
 const linkColumns = 'id,worker_id,witness_id,display_name,status,created_at,accepted_at,worker:profile!link_worker_id_fkey(name)'
-const paymentColumns = `id,link(${linkColumns}),payment_version(id,version_number:number,amount_minor,currency,payment_date:paid_on,method,author_id,created_at,hash,confirmation(signer_id,role,decision,created_at))`
+const paymentColumns = `id,link(${linkColumns}),payment_version(id,version_number:number,amount_minor,currency,payment_date:paid_on,method,reference,author_id,created_at,hash,confirmation(signer_id,role,decision,created_at))`
 export const noticeVersion = '2026-12-07'
 
 const errorMessages = {
@@ -72,6 +75,7 @@ const errorMessages = {
   decision_already_recorded: 'stalePayment',
   invalid_payment_date: 'invalidDate', invalid_amount: 'invalidAmount',
   invalid_currency: 'invalidPayment', invalid_method: 'invalidPayment',
+  invalid_reference: 'invalidReference', reference_not_allowed: 'referenceNotAllowed',
   no_confirmed_payments: 'verifier.noConfirmed', certificate_daily_limit: 'verifier.dailyLimit',
   certificate_content_mismatch: 'certificate.changed', invalid_certificate_selection: 'certificate.invalidPeriod',
   certificate_not_active: 'certificate.notActive',
@@ -90,8 +94,8 @@ function unwrap<T>(result: { data: T | null; error: { code?: string; message: st
   return result.data as T
 }
 
-function selectionArgs({ from, to, links, validity }: CertificateSelection) {
-  return { from_date: from, to_date: to, link_ids: links, validity_days: validity }
+function selectionArgs({ from, to, links, validity, references }: CertificateSelection) {
+  return { from_date: from, to_date: to, link_ids: links, validity_days: validity, include_references: references === true }
 }
 
 export function createApi(client: ReturnType<typeof createClient>) {
@@ -203,11 +207,16 @@ export function createApi(client: ReturnType<typeof createClient>) {
         .order('number', { referencedTable: 'payment_version', ascending: false })
         .maybeSingle().overrideTypes<Payment | null, { merge: false }>())
     },
-    async record(link_id: string, { date, origin = 'manual', ...values }: PaymentValues): Promise<string> {
-      return unwrap(await client.rpc('record_payment', { link_id, ...values, paid_on: date, origin }))
+    // Both write RPCs always get a `reference` key: a correction stores exactly what it receives (spec 013).
+    async record(link_id: string, { date, origin = 'manual', amount_minor, currency, method, reference }: PaymentValues): Promise<string> {
+      return unwrap(await client.rpc('record_payment', {
+        link_id, amount_minor, currency, method, paid_on: date, origin, reference: reference ?? null,
+      }))
     },
-    async correct(payment_id: string, current_hash: string, { date, amount_minor, currency, method }: PaymentValues) {
-      unwrap(await client.rpc('correct_payment', { payment_id, current_hash, amount_minor, currency, method, paid_on: date }))
+    async correct(payment_id: string, current_hash: string, { date, amount_minor, currency, method, reference }: PaymentValues) {
+      unwrap(await client.rpc('correct_payment', {
+        payment_id, current_hash, amount_minor, currency, method, paid_on: date, reference: reference ?? null,
+      }))
     },
     async respond(version_id: string, seen_hash: string, decision: Decision) {
       unwrap(await client.rpc('respond_to_version', { version_id, seen_hash, decision }))

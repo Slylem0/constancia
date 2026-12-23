@@ -12,7 +12,12 @@ export type Certificate = {
   witness_count: string
   months: { month: string; confirmed_count: string; totals_minor: Record<string, string> }[]
   witnesses: CertificateWitness[]
+  /** Spec 013: present only when the worker opted in and at least one confirmed payment has a reference. */
+  references?: CertificateReference[]
 }
+
+/** One confirmed payment with a reference ending. Four strings, never a name or an id (spec 013 AC-16). */
+export type CertificateReference = { amount_minor: string; currency: string; paid_on: string; reference: string }
 
 export type CertificateWitness =
   | { display_name: string; signed_up_on: string; new_account: 'true' | 'false' }

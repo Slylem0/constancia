@@ -1,6 +1,9 @@
 import { expect, test, vi } from 'vitest'
-import { createApi } from '../../src/lib/api'
-import { currencies, methods, amountMinor, money, paymentDate, validWitness, todayIn } from '../../src/components/payment-values'
+import { createApi, type Payment, type Version } from '../../src/lib/api'
+import {
+  currencies, methods, amountMinor, money, paymentDate, validWitness, todayIn, referenceInput, referenceMethods,
+  repeatedReference, validReference,
+} from '../../src/components/payment-values'
 import { catalogs } from '../../src/i18n/catalogs'
 
 test('001 AC-18: validates short witness names', () => {
@@ -39,7 +42,7 @@ test('002 AC-3/14: Bogotá today and locale-aware receipt values', () => {
 test('002 AC-1/11/15 and 003 AC-2/5/8/9/13: RPC payloads bind to the reviewed version and omit text and timestamps', async () => {
   const rpc = vi.fn().mockResolvedValue({ data: 'payment', error: null })
   const api = createApi({ rpc } as unknown as Parameters<typeof createApi>[0])
-  const values = { amount_minor: 11000000, currency: 'COP', date: '2026-12-15', method: 'cash' } as const
+  const values = { amount_minor: 11000000, currency: 'COP', date: '2026-12-15', method: 'cash', reference: null } as const
   await api.record('link', values)
   await api.correct('payment', 'hash', values)
   await api.respond('version', 'hash', 'unrecognized')
@@ -51,6 +54,90 @@ test('002 AC-1/11/15 and 003 AC-2/5/8/9/13: RPC payloads bind to the reviewed ve
   ])
   rpc.mockResolvedValue({ data: null, error: { message: 'payment_changed' } })
   await expect(api.respond('version', 'hash', 'confirm')).rejects.toMatchObject({ message: 'stalePayment' })
+})
+
+test('013 AC-11: record and correct always send a reference key, and the reference errors map to messages', async () => {
+  const rpc = vi.fn().mockResolvedValue({ data: 'payment', error: null })
+  const api = createApi({ rpc } as unknown as Parameters<typeof createApi>[0])
+  const wallet = { amount_minor: 10000000, currency: 'COP', date: '2027-01-09', method: 'wallet' } as const
+  await api.record('link', { ...wallet, reference: '4821' })
+  await api.correct('payment', 'hash', { ...wallet, reference: '4812' })
+  await api.correct('payment', 'hash', { ...wallet, reference: null })
+  // A caller that leaves the reference out (013 T9) still sends the key, as null.
+  await api.record('link', wallet)
+  const recorded = { link_id: 'link', amount_minor: 10000000, currency: 'COP', method: 'wallet', paid_on: '2027-01-09', origin: 'manual' }
+  const corrected = { payment_id: 'payment', current_hash: 'hash', amount_minor: 10000000, currency: 'COP', method: 'wallet', paid_on: '2027-01-09' }
+  expect(rpc.mock.calls).toEqual([
+    ['record_payment', { ...recorded, reference: '4821' }],
+    ['correct_payment', { ...corrected, reference: '4812' }],
+    ['correct_payment', { ...corrected, reference: null }],
+    ['record_payment', { ...recorded, reference: null }],
+  ])
+  for (const [message, key] of [['invalid_reference', 'invalidReference'], ['reference_not_allowed', 'referenceNotAllowed']] as const) {
+    rpc.mockResolvedValueOnce({ data: null, error: { message, code: '22023' } })
+    await expect(api.record('link', { ...wallet, reference: '4821' })).rejects.toMatchObject({ message: key })
+    rpc.mockResolvedValueOnce({ data: null, error: { message, code: '22023' } })
+    await expect(api.correct('payment', 'hash', { ...wallet, reference: '4821' })).rejects.toMatchObject({ message: key })
+    expect(Object.hasOwn(catalogs.en, key)).toBe(true)
+  }
+})
+
+test('013 AC-11: payments are read with each version’s reference', async () => {
+  const selected: string[] = []
+  const query: Record<string, unknown> = {}
+  for (const name of ['eq', 'not', 'order', 'limit', 'maybeSingle']) query[name] = () => query
+  query.select = (columns: string) => { selected.push(columns); return query }
+  query.overrideTypes = () => Promise.resolve({ data: [], error: null })
+  const api = createApi({ from: () => query } as unknown as Parameters<typeof createApi>[0])
+  await api.payments('worker')
+  await api.payment('payment')
+  expect(selected).toHaveLength(2)
+  for (const columns of selected) expect(columns).toMatch(/payment_version\([^)]*\breference\b/)
+})
+
+test('013 AC-2: the field keeps the last 4 ASCII letters or digits, upper-cased, and a saved ending needs a digit', () => {
+  expect(referenceMethods).toEqual(['wallet', 'transfer'])
+  // [typed or pasted, shown in the field, accepted on save]. The inputs are the AC-2 and AC-4 examples.
+  const cases = [
+    ['Ref: m8472-91', '7291', true], ['4821', '4821', true], ['m7k2', 'M7K2', true], [' ab12 ', 'AB12', true],
+    ['12 34', '1234', true], ['', '', true], ['   ', '', true], ['LUIS', 'LUIS', false], ['ABCD', 'ABCD', false],
+    ['ABC', 'ABC', false], ['48', '48', false], ['ABCDE', 'BCDE', false], ['AB-1', 'AB1', false],
+    // Letters and digits outside ASCII are dropped before upper-casing, so "ß" never becomes "SS".
+    ['ÄB12', 'B12', false], ['ß123', '123', false], ['ab1٣', 'AB1', false], ['１２３４', '', true],
+  ] as const
+  for (const [typed, shown, accepted] of cases) {
+    expect(referenceInput(typed), typed).toBe(shown)
+    expect(validReference(shown), typed).toBe(accepted)
+  }
+})
+
+const reviewed = (id: string, display_name: string, versions: Partial<Version>[]): Payment => ({
+  id,
+  link: { id: 'link-' + id, worker_id: 'w', witness_id: 'c-' + id, display_name, status: 'active',
+    created_at: '2026-10-01T00:00:00Z', accepted_at: '2026-10-01T00:00:00Z' },
+  payment_version: versions.map((version, index) => ({
+    id: `${id}-v${index + 1}`, version_number: index + 1, amount_minor: 10000000, currency: 'COP', method: 'wallet',
+    reference: null, payment_date: '2026-12-01', author_id: 'w', created_at: '2026-12-01T12:00:00Z', hash: 'h',
+    confirmation: [], ...version,
+  })),
+})
+
+test('013 AC-5: the repeated-ending check uses the newest loaded payment whose current version has that ending', () => {
+  const payments = [
+    reviewed('older', 'Mrs. Patricia', [{ reference: '4821', payment_date: '2026-11-03' }]),
+    reviewed('newer', 'Doña Luz', [{ reference: '4821', payment_date: '2026-12-20', created_at: '2026-12-20T15:00:00Z' }]),
+    // Same payment date: the one recorded later is the most recent.
+    reviewed('same-day', 'Mr. Luis', [{ reference: '4821', payment_date: '2026-12-20', created_at: '2026-12-20T09:00:00Z' }]),
+    // Only the current version counts: this payment's ending was corrected away from 4821.
+    reviewed('corrected', 'Sofía', [{ reference: '4821', payment_date: '2026-12-30' }, { reference: '4812', payment_date: '2026-12-30' }]),
+    reviewed('cash', 'Elena', [{ method: 'cash', payment_date: '2026-12-31' }]),
+  ]
+  const match = repeatedReference(payments, '4821')
+  expect(match?.payment.id).toBe('newer')
+  expect(match?.version.payment_date).toBe('2026-12-20')
+  expect(repeatedReference(payments, '4812')?.payment.id).toBe('corrected')
+  expect(repeatedReference(payments, '7730')).toBeUndefined()
+  expect(repeatedReference([], '4821')).toBeUndefined()
 })
 
 test('001 AC-1: the fallback follows the backend’s advertised authentication methods', async () => {

@@ -1,8 +1,33 @@
 import type { Locale } from '../i18n/catalogs'
-import type { Currency, Payment, Version } from '../lib/api'
+import type { Currency, Method, Payment, Version } from '../lib/api'
 
 export const currencies = ['COP', 'PEN', 'MXN', 'CLP', 'ARS', 'USD'] as const
 export const methods = ['cash', 'wallet', 'transfer', 'other'] as const
+/** Spec 013 D3: only a wallet or bank movement has a reference to look up. */
+export const referenceMethods = ['wallet', 'transfer'] as const
+
+export function hasReference(method: Method) {
+  return (referenceMethods as readonly Method[]).includes(method)
+}
+
+/** Spec 013 D2. ASCII letters and digits are kept before upper-casing, so "ß" never turns into "SS". */
+export function referenceInput(value: string) {
+  return value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(-4)
+}
+
+/** Empty, or 4 characters with at least one digit: the digit keeps words and first names out. */
+export function validReference(value: string) {
+  return value === '' || (/^[0-9A-Z]{4}$/.test(value) && /[0-9]/.test(value))
+}
+
+/** Spec 013 AC-5: the most recent loaded payment whose current version already has this ending. */
+export function repeatedReference(payments: Payment[], reference: string) {
+  return payments.flatMap(payment => {
+    const version = currentVersion(payment)
+    return version?.reference === reference ? [{ payment, version }] : []
+  }).sort((a, b) => b.version.payment_date.localeCompare(a.version.payment_date)
+    || b.version.created_at.localeCompare(a.version.created_at))[0]
+}
 
 export function validWitness(name: string) {
   const value = name.trim()

@@ -61,7 +61,7 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
     <p>{t['certificate.formIntro']}</p>
     <form noValidate onSubmit={event => {
       event.preventDefault()
-      const selection = { from, to, links: chosen, validity }
+      const selection = { from, to, links: chosen, validity, references: initial?.references ?? false }
       const problem = selectionError(selection, today)
       setInvalid(problem)
       if (!problem) void run(() => prepare(selection))

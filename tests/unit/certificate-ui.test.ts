@@ -52,7 +52,7 @@ test('005 AC-1/18: the validity choice is 7, 30 or 90 days and defaults to 30', 
 })
 
 test('005 AC-1: the client rejects an empty, reversed or longer-than-12-month selection before calling the server', () => {
-  const base = { from: '2026-01-01', to: '2026-12-31', links: ['a'], validity: 30 as const }
+  const base = { from: '2026-01-01', to: '2026-12-31', links: ['a'], validity: 30 as const, references: false }
   expect(selectionError(base, '2026-12-31')).toBeUndefined()
   expect(selectionError({ ...base, links: [] }, '2026-12-31')).toBe('certificate.witnessRequired')
   expect(selectionError({ ...base, from: '2027-01-01' }, '2027-01-02')).toBe('certificate.invalidPeriod')
@@ -131,17 +131,31 @@ test('005 AC-1/12: issuing sends the exact JCS text and its SHA-256 digest with 
     prepare_certificate: { data: certificate },
     issue_certificate: { data: { id: 'c1', token, expires_at: '2027-01-08T15:00:00Z' } },
   })
-  const selection = { from: '2026-10-01', to: '2026-12-09', links: ['a'], validity: 30 as const }
+  const selection = { from: '2026-10-01', to: '2026-12-09', links: ['a'], validity: 30 as const, references: false }
   const snapshot = await api.prepareCertificate(selection)
   const issued = await api.issueCertificate(selection, snapshot)
   const content = canonicalize(certificate)
   expect(issued).toEqual({ id: 'c1', token, expires_at: '2027-01-08T15:00:00Z', digest: await fingerprint(content) })
+  const args = { from_date: '2026-10-01', to_date: '2026-12-09', link_ids: ['a'], validity_days: 30, include_references: false }
   expect(calls).toEqual([
-    { name: 'prepare_certificate', args: { from_date: '2026-10-01', to_date: '2026-12-09', link_ids: ['a'], validity_days: 30 } },
-    { name: 'issue_certificate', args: {
-      from_date: '2026-10-01', to_date: '2026-12-09', link_ids: ['a'], validity_days: 30, content, digest: await fingerprint(content),
-    } },
+    { name: 'prepare_certificate', args },
+    { name: 'issue_certificate', args: { ...args, content, digest: await fingerprint(content) } },
   ])
+})
+
+test('013 AC-11/19: prepare and issue always receive the same include_references value', async () => {
+  const listed = { ...certificate, references: [{ amount_minor: '10000000', currency: 'COP', paid_on: '2026-12-05', reference: '4821' }] }
+  const { api, calls } = fakeClient({
+    prepare_certificate: { data: listed },
+    issue_certificate: { data: { id: 'c1', token, expires_at: '2027-01-08T15:00:00Z' } },
+  })
+  const selection = { from: '2026-10-01', to: '2026-12-09', links: ['a'], validity: 30 as const, references: true }
+  await api.issueCertificate(selection, await api.prepareCertificate(selection))
+  expect(calls.map(call => (call.args as { include_references: unknown }).include_references)).toEqual([true, true])
+  expect(JSON.parse((calls[1].args as { content: string }).content).references).toEqual(listed.references)
+  // A selection built without the flag still sends it, as false.
+  await api.prepareCertificate({ from: '2026-10-01', to: '2026-12-09', links: ['a'], validity: 30 })
+  expect((calls[2].args as { include_references: unknown }).include_references).toBe(false)
 })
 
 test('005 AC-11/12/13: server refusals map to localized messages', async () => {
@@ -154,7 +168,7 @@ test('005 AC-11/12/13: server refusals map to localized messages', async () => {
   }
   for (const [message, key] of Object.entries(cases)) {
     const { api } = fakeClient({ prepare_certificate: { error: { message, code: '22023' } } })
-    await expect(api.prepareCertificate({ from: '2026-10-01', to: '2026-12-09', links: ['a'], validity: 30 })).rejects.toThrow(key)
+    await expect(api.prepareCertificate({ from: '2026-10-01', to: '2026-12-09', links: ['a'], validity: 30, references: false })).rejects.toThrow(key)
     expect(Object.hasOwn(catalogs.en, key)).toBe(true)
   }
   expect(t['verifier.noConfirmed']).toBe('There are no payments confirmed by both parties in this period')

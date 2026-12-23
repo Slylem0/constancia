@@ -122,7 +122,7 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
     if (!date || date > today) return setError('invalidDate')
     if (!version && !active.some(entry => entry.id === link)) return setError('inactiveLink')
     if (version && minor === version.amount_minor && date === version.payment_date) return setError('unchanged')
-    const values: PaymentValues = { amount_minor: minor, currency, date, method,
+    const values: PaymentValues = { amount_minor: minor, currency, date, method, reference: null,
       ...(suggested ? { origin: 'ai_suggested' } : {}) }
     if (!version && payments.some(payment => {
       const latest = currentVersion(payment)
