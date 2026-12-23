@@ -249,3 +249,24 @@ test('AC-16: on the dispute path the payment shows December\'s confirmed total a
     expect(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: plain, dispatch: noop, payment: exercisePayment(plain)! }))).not.toContain('demo-tally')
   }
 })
+
+// Spec 013 AC-30: one static sentence, no state, fixture or seed change.
+test('013 AC-30: Doña Luz\'s review shows the payment-reference line right after the existing hint, and only there', () => {
+  const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;')
+  for (const locale of locales) {
+    const t = catalogs[locale]
+    const hint = `<p class="help">${escape(t['demo.review.hint'].replace('{unrecognised}', t.unrecognised))}</p>`
+    const line = `<p class="help">${escape(t['demo.review.reference'])}</p>`
+    const review = renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay(asked), dispatch: noop }))
+    expect(review).toContain(hint + line)
+    expect(review.split(line)).toHaveLength(2)
+    // Gone once she has answered, and never on Marisol's phone.
+    const confirmed = replay([...asked, { type: 'confirm' }])
+    expect(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: confirmed, dispatch: noop }))).not.toContain(line)
+    const marisol = replay([...asked, { type: 'switchRole', role: 'worker' }, { type: 'openPayment', id: 'tour' }])
+    expect(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: marisol, dispatch: noop,
+      payment: exercisePayment(marisol)! }))).not.toContain(line)
+    // The tour's payments stay cash: the line describes the real app, the demo carries no reference.
+    expect(exercisePayment(replay(asked))?.versions.every(version => version.method === 'cash')).toBe(true)
+  }
+})

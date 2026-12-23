@@ -257,6 +257,7 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
       {worker && <Button secondary onClick={() => dispatch({ type: 'home' })}>{t.back}</Button>}
     </div>
     {canConfirm && !worker && <p className="help">{interpolate(t['demo.review.hint'], { unrecognised: t.unrecognised })}</p>}
+    {canConfirm && !worker && <p className="help">{t['demo.review.reference']}</p>}
     {payment.versions.length > 1 && <History payment={payment} t={t} locale={locale} />}
     <VersionHistory payment={payment} viewer={state.role} t={t} locale={locale} />
   </>
