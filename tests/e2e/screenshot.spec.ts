@@ -89,3 +89,68 @@ for (const locale of ['en', 'es-CO']) {
     })
   })
 }
+
+// Spec 013 AC-25 (with AC-1): a proposal never fills the reference; it keeps what the worker typed, or the field
+// stays empty, unless the proposed method is cash or other.
+test('013 AC-25: screenshot proposals keep the typed reference and clear it only for cash or other', async ({ page }) => {
+  const user = { id: 'worker', email: 'worker@example.test', emailVerified: true }
+  const claims = Buffer.from(JSON.stringify({ sub: user.id, email: user.email, exp: 4102444800 })).toString('base64url')
+  const writes: Record<string, unknown>[] = []
+  await page.route(/\/(auth|rest)\//, async route => {
+    switch (new URL(route.request().url()).pathname.split('/').at(-1)) {
+      case 'get-session': return route.fulfill({ json: { user, session: {
+        id: 'session', userId: user.id, token: 'test-token', expiresAt: '2099-01-01T00:00:00Z',
+      } } })
+      case 'token': return route.fulfill({ json: { token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` } })
+      case 'my_profile': return route.fulfill({ json: [{ user_id: user.id, name: 'Marisol', locale: 'en', time_zone: 'America/Bogota' }] })
+      case 'link': return route.fulfill({ json: [link] })
+      case 'payment': return route.fulfill({ json: [] })
+      case 'record_payment':
+        writes.push(route.request().postDataJSON())
+        return route.fulfill({ json: 'payment' })
+      default: return route.fulfill({ json: {} })
+    }
+  })
+  let method = 'wallet'
+  await page.route('**/api/screenshot', route => route.request().method() === 'GET'
+    ? route.fulfill({ json: { enabled: true } })
+    // The route answers only the four fields (unit AC-25); this checks what the form does with them.
+    : route.fulfill({ json: { amount_minor: 11000000, currency: 'COP', date: '2025-12-05', method } }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Record payment', exact: true }).click()
+  await page.getByRole('button', { name: 'Use screenshot' }).click()
+  const methodField = page.getByLabel('Payment method')
+  const reference = page.getByLabel('Reference (optional)')
+  async function read(proposed: string) {
+    method = proposed
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'Choose a JPG or PNG (up to 5 MB)' }).click()])
+    const answered = page.waitForResponse(response =>
+      response.url().endsWith('/api/screenshot') && response.request().method() === 'POST')
+    await chooser.setFiles('tests/evals/screenshots/nequi-01.png')
+    await answered
+    await expect(page.getByText('Reading screenshot…')).toHaveCount(0)
+    await expect(methodField).toHaveValue(proposed)
+  }
+  await read('wallet')
+  await expect(reference).toHaveValue('')
+  await reference.fill('4821')
+  await read('transfer')
+  await expect(reference).toHaveValue('4821')
+  // Crossing the desktop breakpoint keeps the typed ending, like the other fields.
+  const size = page.viewportSize()!
+  for (const width of [1280, size.width]) {
+    await page.setViewportSize({ width, height: size.height })
+    await expect(reference).toHaveValue('4821')
+  }
+  for (const proposed of ['cash', 'other']) {
+    await read('transfer')
+    await reference.fill('4821')
+    await read(proposed)
+    await expect(reference).toHaveCount(0)
+  }
+  await methodField.selectOption('wallet')
+  await expect(reference).toHaveValue('')
+  await page.getByRole('button', { name: 'Save payment', exact: true }).click()
+  await expect.poll(() => writes).toEqual([expect.objectContaining({ method: 'wallet', reference: null, origin: 'ai_suggested' })])
+})

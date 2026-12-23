@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { mkdirSync, readFileSync } from 'node:fs'
 
 const worker = { id: 'worker', email: 'worker@example.test', emailVerified: true }
 const witness = { id: 'witness', email: 'witness@example.test', emailVerified: true }
@@ -12,7 +13,7 @@ const link = {
 const payment = {
   id: 'payment', link: link, payment_version: [{
     id: 'v1', version_number: 1, amount_minor: 11000000, currency: 'COP', payment_date: '2024-12-01',
-    method: 'cash', author_id: worker.id, created_at: '2024-12-01T12:00:00Z', hash: 'hash-v1',
+    method: 'cash', reference: null as string | null, author_id: worker.id, created_at: '2024-12-01T12:00:00Z', hash: 'hash-v1',
     confirmation: [{ signer_id: worker.id, role: 'worker', decision: 'confirm', created_at: '2024-12-01T12:00:00Z' }],
   }],
 }
@@ -126,6 +127,7 @@ async function mock(page: Page, options: {
         const version = receipt.payment_version.at(-1)!
         receipt.payment_version.push({
           ...version, id: 'v' + (version.version_number + 1), version_number: version.version_number + 1, amount_minor: Number(body?.amount_minor), hash: 'hash-v2', author_id: user!.id,
+          payment_date: String(body?.paid_on), reference: (body?.reference ?? null) as string | null,
           confirmation: [{ signer_id: user!.id, role: user!.id === worker.id ? 'worker' : 'witness', decision: 'confirm', created_at: version.created_at }],
         })
         return reply(null)
@@ -220,6 +222,9 @@ test('003 AC-1/2/4/5/6/10/13: review, correct or confirm the exact receipt', asy
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await screenshot(page, 'review-payment', info.project.name)
   await page.getByRole('button', { name: 'Doesn’t match' }).click()
+  // Cash keeps the correction form and its texts as they were before spec 013.
+  await expect(page.getByText('Change the amount or date. The other party will review the new version.', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Reference (optional)')).toHaveCount(0)
   await page.getByLabel('Amount').fill('120000')
   await screenshot(page, 'correct-payment', info.project.name)
   await page.getByRole('button', { name: 'Save correction' }).click()
@@ -230,6 +235,7 @@ test('003 AC-1/2/4/5/6/10/13: review, correct or confirm the exact receipt', asy
   await screenshot(page, 'version-history', info.project.name)
   expect(writes).toEqual([{ name: 'correct_payment', body: {
     payment_id: 'payment', current_hash: 'hash-v1', amount_minor: 12000000, currency: 'COP', paid_on: '2024-12-01', method: 'cash',
+    reference: null,
   } }])
 })
 
@@ -747,3 +753,192 @@ test('001 AC-29: a Google attempt stays in its tab until sign-out', async ({ pag
   await expect(page).toHaveURL('/')
   await expect.poll(() => pendingCount(page)).toBe(0)
 })
+
+// Spec 013: payment references. The catalogues are read from disk: the e2e runner cannot import JSON modules.
+type Locale = 'en' | 'es-CO'
+const catalogs = Object.fromEntries((['en', 'es-CO'] as const).map(locale =>
+  [locale, JSON.parse(readFileSync(`src/i18n/${locale}.json`, 'utf8')) as Record<string, string>])) as Record<Locale, Record<string, string>>
+const referenced = (values: Partial<(typeof payment.payment_version)[number]> = {}) => ({
+  ...payment, payment_version: [{ ...payment.payment_version[0], method: 'wallet', reference: '4821', ...values }],
+})
+// The form's labelled controls, in order: each label's own text.
+const controls = (page: Page) => page.locator('form label.field').evaluateAll(labels =>
+  labels.filter(label => label.querySelector('input, select')).map(label => label.firstChild?.textContent))
+
+// REF_UI_SCREENSHOTS=1 saves the delivery screenshots at 390 and 1280 px, once (desktop project).
+async function deliveryShots(page: Page, name: string, project: string) {
+  if (!process.env.REF_UI_SCREENSHOTS || project !== 'desktop') return
+  const original = page.viewportSize()!
+  mkdirSync('test-results/ref-ui', { recursive: true })
+  for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    await page.setViewportSize(size)
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({ path: `test-results/ref-ui/${name}-${size.width}.png`, fullPage: true })
+  }
+  await page.setViewportSize(original)
+}
+
+for (const locale of ['en', 'es-CO'] as const) {
+  test(`013 AC-1/2: the reference follows the method, keeps the last 4 letters or numbers, and is saved (${locale})`, async ({ page }, info) => {
+    const t = catalogs[locale]
+    const writes = await mock(page, { signedIn: worker, locale })
+    await page.goto('/')
+    await page.getByRole('button', { name: t.recordPayment, exact: true }).click()
+    const method = page.getByLabel(t.method)
+    const field = page.getByLabel(t.reference)
+    await expect(method).toHaveValue('cash')
+    await expect(field).toHaveCount(0)
+    await page.getByLabel(t.amount, { exact: true }).fill('100000')
+    await page.getByLabel(t.date).fill('2024-12-02')
+    for (const choice of ['other', 'transfer', 'wallet']) {
+      await method.selectOption(choice)
+      await expect(field).toHaveCount(choice === 'other' ? 0 : 1)
+    }
+    expect((await controls(page)).slice(-2)).toEqual([t.method, t.reference])
+    await expect(field).toHaveAccessibleDescription(t.referenceHint)
+    await expect(field).toHaveAttribute('autocomplete', 'off')
+    await expect(field).toHaveAttribute('autocapitalize', 'characters')
+    await expect(field).toHaveAttribute('spellcheck', 'false')
+    await field.fill('Ref: m8472-91')
+    await expect(field).toHaveValue('7291')
+    for (const typed of ['48', 'lu-is']) {
+      await field.fill('')
+      await field.pressSequentially(typed)
+      await page.getByRole('button', { name: t.savePayment, exact: true }).click()
+      await expect(page.getByText(t.invalidReference, { exact: true })).toBeVisible()
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      await expect(field).toHaveAccessibleDescription(`${t.referenceHint} ${t.invalidReference}`)
+    }
+    await expect(field).toHaveValue('LUIS')
+    expect(writes).toEqual([])
+    // Cash drops the ending and its error; choosing Nequi again starts empty.
+    await method.selectOption('cash')
+    await expect(field).toHaveCount(0)
+    await expect(page.getByText(t.invalidReference, { exact: true })).toHaveCount(0)
+    await method.selectOption('wallet')
+    await expect(field).toHaveValue('')
+    await field.pressSequentially('m7k2')
+    await expect(field).toHaveValue('M7K2')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await deliveryShots(page, `form-${locale}`, info.project.name)
+    await page.getByRole('button', { name: t.savePayment, exact: true }).click()
+    await expect.poll(() => writes.map(({ name }) => name)).toEqual(['record_payment'])
+    expect(writes[0].body).toEqual({ link_id: 'link', amount_minor: 10000000, currency: 'COP', method: 'wallet',
+      paid_on: '2024-12-02', origin: 'manual', reference: 'M7K2' })
+  })
+}
+
+test('013 AC-2: an empty reference is saved as null, for wallet, transfer and cash alike', async ({ page }) => {
+  const writes = await mock(page, { signedIn: worker })
+  await page.goto('/')
+  for (const [index, method] of ['transfer', 'cash'].entries()) {
+    await page.getByRole('button', { name: 'Record payment', exact: true }).click()
+    await page.getByLabel('Amount', { exact: true }).fill(String(100000 + index))
+    await page.getByLabel('Payment date').fill('2024-12-02')
+    await page.getByLabel('Payment method').selectOption(method)
+    await page.getByRole('button', { name: 'Save payment', exact: true }).click()
+    await expect.poll(() => writes.length).toBe(index + 1)
+    expect(writes[index].body).toMatchObject({ method, reference: null })
+    await page.getByRole('button', { name: 'My payments', exact: true }).click()
+  }
+})
+
+test('013 AC-5: a repeated ending asks first, sends nothing, and keeps every value', async ({ page }) => {
+  const writes = await mock(page, { signedIn: worker, receipt: referenced() })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Record payment', exact: true }).click()
+  await page.getByLabel('Amount', { exact: true }).fill('110000')
+  await page.getByLabel('Payment date').fill('2024-12-01')
+  await page.getByLabel('Payment method').selectOption('wallet')
+  await page.getByLabel('Reference (optional)').fill('4821')
+  const save = page.getByRole('button', { name: 'Save payment', exact: true })
+  await save.click()
+  // Identical to the loaded payment as well: only the identical-payment warning shows (002 AC-9).
+  await expect(page.getByText('You already recorded an identical payment. Is this another one?')).toBeVisible()
+  await expect(page.getByText(/already has a reference ending in/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Review details' }).click()
+  await page.getByLabel('Amount', { exact: true }).fill('120000')
+  const requests: string[] = []
+  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/rest/')) requests.push(request.url()) })
+  await save.click()
+  const warning = 'Your payment from Mrs. Patricia on Sun, Dec 1, 2024 already has a reference ending in 4821. Each movement has its own reference. Is this one right?'
+  await expect(page.getByText(warning, { exact: true })).toBeVisible()
+  expect(requests).toEqual([])
+  expect(writes).toEqual([])
+  await page.getByRole('button', { name: 'Review details' }).click()
+  await expect(page.getByLabel('Who paid')).toHaveValue('link')
+  await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('120000')
+  await expect(page.getByLabel('Payment date')).toHaveValue('2024-12-01')
+  await expect(page.getByLabel('Payment method')).toHaveValue('wallet')
+  await expect(page.getByLabel('Reference (optional)')).toHaveValue('4821')
+  await save.click()
+  await page.getByRole('button', { name: 'Yes, record it' }).click()
+  await expect.poll(() => writes.map(({ name }) => name)).toEqual(['record_payment'])
+  expect(writes[0].body).toEqual({ link_id: 'link', amount_minor: 12000000, currency: 'COP', method: 'wallet',
+    paid_on: '2024-12-01', origin: 'manual', reference: '4821' })
+})
+
+for (const locale of ['en', 'es-CO'] as const) {
+  test(`013 AC-6: the client sees the ending after the method and the hint above her choices (${locale})`, async ({ page }, info) => {
+    const t = catalogs[locale]
+    await mock(page, { signedIn: witness, locale, receipt: referenced() })
+    await page.goto('/confirm#p=payment')
+    const facts = page.locator('article dl.facts')
+    await expect(facts.locator('dt')).toHaveText([t.witness, t.date, t.method, t.referenceEnding, t.author])
+    await expect(facts.locator('dd').nth(2)).toHaveText(t.wallet)
+    await expect(facts.locator('dd').nth(3)).toHaveText('4821')
+    await expect(facts.locator('dd').nth(3)).toHaveCSS('font-variant-numeric', 'lining-nums tabular-nums')
+    const hint = page.getByText(t.referenceCheck.replace('{action}', t.doesntMatch), { exact: true })
+    await expect(hint).toBeVisible()
+    const top = async (locator: typeof hint) => (await locator.boundingBox())!.y
+    expect(await top(hint)).toBeLessThan(await top(page.getByRole('button', { name: t.confirmPayment })))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await deliveryShots(page, `review-${locale}`, info.project.name)
+  })
+}
+
+test('013 AC-6: the worker, in the list or the desktop pane, gets the hint only while she has to respond', async ({ page }) => {
+  const fromClient = referenced({ id: 'v2', version_number: 2, author_id: witness.id, amount_minor: 12000000, hash: 'hash-v2',
+    confirmation: [{ signer_id: witness.id, role: 'witness', decision: 'confirm', created_at: '2024-12-02T12:00:00Z' }] })
+  await mock(page, { signedIn: worker, receipt: fromClient })
+  await page.goto('/')
+  await page.getByRole('button', { name: /COP 120,000/ }).click()
+  await expect(page.locator('article dl.facts dd').nth(3)).toHaveText('4821')
+  const hint = page.getByText('If your receipt or app shows this reference, check its last 4 characters. If they don’t match, choose “Ask for a correction”.', { exact: true })
+  await expect(hint).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm payment' }).click()
+  await expect(page.locator('.receipt.confirmed')).toBeVisible()
+  await expect(hint).toHaveCount(0)
+  await expect(page.locator('article dl.facts dd').nth(3)).toHaveText('4821')
+})
+
+for (const [typed, saved] of [['4812', '4812'], ['', null]] as const) {
+  test(`013 AC-8: “Doesn’t match” changes only the ending (${saved ?? 'cleared'})`, async ({ page }) => {
+    const writes = await mock(page, { signedIn: witness, receipt: referenced() })
+    await page.goto('/confirm#p=payment')
+    await page.getByRole('button', { name: 'Doesn’t match' }).click()
+    await expect(page.getByText('Change the amount, date or reference. The other party will review the new version.', { exact: true })).toBeVisible()
+    const field = page.getByLabel('Reference (optional)')
+    await expect(field).toHaveValue('4821')
+    expect(await controls(page)).toEqual(['Amount', 'Payment date', 'Reference (optional)'])
+    await page.getByRole('button', { name: 'Save correction' }).click()
+    await expect(page.getByText('Change the amount, date or reference to propose a correction.', { exact: true })).toBeVisible()
+    expect(writes).toEqual([])
+    await field.fill(typed)
+    await page.getByRole('button', { name: 'Save correction' }).click()
+    await expect(page.locator('article').getByText('Version 2', { exact: true })).toBeVisible()
+    expect(writes).toEqual([{ name: 'correct_payment', body: { payment_id: 'payment', current_hash: 'hash-v1',
+      amount_minor: 11000000, currency: 'COP', paid_on: '2024-12-01', method: 'wallet', reference: saved } }])
+    await expect(page.locator('article').getByText('COP 110,000', { exact: true })).toBeVisible()
+    await expect(page.locator('article dl.facts dt')).toHaveText(saved
+      ? ['Who paid', 'Payment date', 'Payment method', 'Reference ends in', 'Recorded by']
+      : ['Who paid', 'Payment date', 'Payment method', 'Recorded by'])
+    await page.getByText('Version history').click()
+    const versions = page.locator('.version-history li.receipt')
+    await expect(versions.nth(0).locator('p').first()).toHaveText('COP 110,000 · Sun, Dec 1, 2024 · Nequi or Daviplata · ends in 4821')
+    await expect(versions.nth(1).locator('p').first()).toHaveText(
+      'COP 110,000 · Sun, Dec 1, 2024 · Nequi or Daviplata' + (saved ? ` · ends in ${saved}` : ''))
+    await expect(versions.nth(1).locator('dd').nth(2)).toHaveText('Reference')
+  })
+}

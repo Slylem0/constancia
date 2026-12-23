@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { referenceVector } from '../unit/reference-fixture'
 
 const token = 'a'.repeat(42) + 'A'
 const path = '/v#t=' + token
@@ -251,5 +253,76 @@ test('006 AC-18: the currency stays with the amount at 390 px', async ({ page },
     if (info.project.name === 'mobile') {
       await page.screenshot({ scale: 'css', path: `test-results/verifier-errors/total-${locale}.png` })
     }
+  }
+})
+
+// Spec 013. The catalogues are read from disk: the e2e runner cannot import JSON modules.
+const catalogs = Object.fromEntries((['en', 'es-CO'] as const).map(locale =>
+  [locale, JSON.parse(readFileSync(`src/i18n/${locale}.json`, 'utf8')) as Record<string, string>])) as Record<'en' | 'es-CO', Record<string, string>>
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+const listed = { status: 'active', content: referenceVector, digest: sha256(referenceVector), chain_intact: true }
+
+test('013 AC-20: a certificate without references shows no reference heading or text in either language', async ({ page }) => {
+  await page.route(rpc, route => route.fulfill({ json: active }))
+  await page.goto(path)
+  await expect(page.getByRole('table').getByText('COP 770,000')).toBeVisible()
+  await expect(page.locator('section.verifier-references')).toHaveCount(0)
+  await expect(page.locator('main')).not.toContainText(/referen/i)
+  await page.getByRole('button', { name: 'Español' }).click()
+  await expect(page.getByRole('table').getByText('$ 770.000', { exact: true })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/referen/i)
+})
+
+const expected = {
+  en: { count: 'Confirmed payments with a reference: 2 of 3', rows: [/^December 5, 2026\s*COP 100,000\s*4821$/, /^January 9, 2027\s*COP 100,000\s*M7K2$/] },
+  'es-CO': { count: 'Pagos confirmados con referencia: 2 de 3', rows: [/^5 de diciembre de 2026\s*\$ 100\.000\s*4821$/, /^9 de enero de 2027\s*\$ 100\.000\s*M7K2$/] },
+} as const
+
+for (const locale of ['en', 'es-CO'] as const) {
+  test(`013 AC-21: verified references follow the clients, in order, with no sideways scroll (${locale})`, async ({ page }, info) => {
+    const t = catalogs[locale]
+    await page.route(rpc, route => route.fulfill({ json: listed }))
+    await page.goto(path)
+    if (locale === 'es-CO') await page.getByRole('button', { name: 'Español' }).click()
+    await expect(page.getByText(locale === 'en' ? 'The content matches code 8436-D92E-CF7C-F26C' : 'El contenido coincide con el código 8436-D92E-CF7C-F26C')).toBeVisible()
+    const section = page.locator('section.verifier-references')
+    await expect(section.getByRole('heading', { name: t['verifier.references'] })).toBeVisible()
+    const clients = page.locator('section.verifier-witnesses')
+    const box = async (locator: typeof section) => (await locator.boundingBox())!
+    expect((await box(section)).y).toBeGreaterThanOrEqual((await box(clients)).y + (await box(clients)).height)
+    expect(await section.evaluate(element => Array.from(element.children, child => child.tagName)))
+      .toEqual(['H2', 'P', 'P', 'P', 'TABLE'])
+    await expect(section.locator(':scope > p')).toHaveText([
+      expected[locale].count,
+      t['verifier.referencesSource'].replace('{worker}', 'Marisol'),
+      t['verifier.referencesCheck'].replace('{worker}', 'Marisol'),
+    ])
+    const table = section.getByRole('table', { name: t['verifier.references'] })
+    await expect(table.locator('thead th')).toHaveText([t['verifier.referenceDate'], t['verifier.referenceAmount'], t['verifier.referenceEnding']])
+    await expect(table.locator('tbody tr')).toHaveText([...expected[locale].rows])
+    await expect(table.locator('tbody td.reference-ending').first()).toHaveCSS('font-variant-numeric', 'lining-nums tabular-nums')
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    if (process.env.REF_UI_SCREENSHOTS && info.project.name === 'desktop') {
+      const original = page.viewportSize()!
+      mkdirSync('test-results/ref-ui', { recursive: true })
+      for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+        await page.setViewportSize(size)
+        await page.evaluate(() => document.fonts.ready)
+        await page.screenshot({ path: `test-results/ref-ui/verifier-${locale}-${size.width}.png`, fullPage: true })
+        await section.screenshot({ path: `test-results/ref-ui/verifier-section-${locale}-${size.width}.png` })
+      }
+      await page.setViewportSize(original)
+    }
+  })
+}
+
+test('013 AC-21: when the digest check fails, nothing from the list shows', async ({ page }) => {
+  await page.route(rpc, route => route.fulfill({ json: { ...listed, content: referenceVector.replace('"4821"', '"4812"') } }))
+  await page.goto(path)
+  await expect(page.getByText('The content does NOT match')).toBeVisible()
+  for (const text of ['4821', '4812', 'M7K2', 'Payment references', 'Confirmed payments with a reference']) {
+    await expect(page.locator('main')).not.toContainText(text)
   }
 })
