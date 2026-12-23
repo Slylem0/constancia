@@ -3,7 +3,7 @@ id: 011
 title: Public landing with a sample certificate
 status: approved   # draft | approved | implemented | rejected
 author: orchestrator (from the 2026-12-09 mock judging)
-date: 2026-12-22
+date: 2026-12-23
 ---
 
 # Public landing with a sample certificate
@@ -34,6 +34,8 @@ date: 2026-12-22
 > Rev. 8 (2026-12-22, from Pablo's live review): on a wide screen, text sometimes slid under a drawing
 > and an outgoing drawing faded over the incoming one. The story now alternates sides scene by scene,
 > and changes are sequenced. AC-21 and AC-22 new; AC-10 amended (the side rule); the others unchanged.
+
+> Rev. 9 (2026-12-23) names both date ranges in the final scene (AC-23).
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -115,10 +117,10 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   are in the server HTML as an ordered list with headings, in reading order; the drawings are
   hidden from assistive technology and the month totals have a text equivalent.
 - **AC-14** (story: call to action) — Given the last scene, then it says "It is not a government
-  or bank document. It is evidence two people agreed on." and offers "Try the demo", "Open a separate six-month sample" (only when
+  or bank document. It is evidence two people agreed on." and offers "Try the demo", "Open the June–November sample" (only when
   the demo URL is configured, as AC-2) and the sign-in link to `/sign-in`, in that order. (Changed in
   rev. 5: "Try the demo" added first.)
-  Label the final card "Three-month illustration" even without a sample URL. In both English and
+  Label the final card "Illustration · October–December" even without a sample URL. In both English and
   es-CO, assert that the card names three months and the separate sample link names six months.
   Only alongside the sample link, explain that the card illustrates three months and the sample
   certificate is a separate six-month example.
@@ -155,6 +157,9 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   less room. Changes are sequenced: an outgoing drawing has faded before the incoming one appears. The
   object that carries the story (the slip, then the stack, then the certificate) crosses through the
   empty middle column between the two text columns.
+
+- **AC-23** — In English and es-CO the final illustration names October through December,
+  even without a sample URL. When configured, the sample link names June through November.
 
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check

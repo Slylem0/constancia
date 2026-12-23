@@ -1,3 +1,4 @@
+import { catalogs } from '../../src/i18n/catalogs'
 import { confirmedTotals } from '../../src/lib/verifier/totals'
 import { describe, expect, it } from 'vitest'
 import type { Certificate } from '../../src/lib/verifier/certificate'
@@ -53,4 +54,11 @@ it('013 AC-21/22: the summary comes from verified content: list length, monthly 
   expect(referenceSummary(repeats).repeated).toEqual(['7730', '4821'])
   expect(referenceSummary(repeats).count).toBe(6n)
   expect(referenceSummary(withoutReferences())).toEqual({ entries: [], count: 0n, total: 3n, repeated: [] })
+})
+
+it('006 AC-19: states the scope of a code match in both languages', () => {
+  expect(catalogs.en['verifier.matchLimits']).toBe('The code matches this record. Identity and source of funds are not checked.')
+  expect(catalogs['es-CO']['verifier.matchLimits']).toBe('El código coincide con este registro. No se verifican la identidad ni el origen del dinero.')
+  expect(catalogs.en['verifier.referencesCheck']).toContain('their bank or wallet app, or in their statement')
+  expect(catalogs['es-CO']['verifier.referencesCheck']).toContain('su banco o billetera, o en su extracto')
 })

@@ -23,7 +23,7 @@ test('006 AC-7 and AC-11: static shell omits the fragment from the document requ
   await expect(page.getByText('Certificate not found')).toBeVisible()
 })
 
-test('005 AC-19 and 006 AC-1/2/3/4/9/12/14: active view, paper comparison and locale switch', async ({ page }, info) => {
+test('005 AC-19 and 006 AC-1/2/3/4/9/12/14/19: active view, paper comparison and locale switch', async ({ page }, info) => {
   let calls = 0
   await page.route(rpc, async route => {
     calls++
@@ -34,9 +34,12 @@ test('005 AC-19 and 006 AC-1/2/3/4/9/12/14: active view, paper comparison and lo
   await page.goto(path)
   await expect(page.getByRole('heading', { name: 'Constancia: payments confirmed by both parties' })).toBeVisible()
   await expect(page.getByRole('table').getByText('COP 770,000')).toBeVisible()
+  const summary = page.locator('.verifier-seal[role="status"] + p')
+  await expect(summary).toBeVisible()
+  await expect(summary).toHaveText('The code matches this record. Identity and source of funds are not checked.')
   await expect(page.locator('.verifier-total')).toHaveText('7 confirmed payments · COP 770,000')
   await expect(page.getByText('Marisol', { exact: true })).toBeVisible()
-  await expect(page.getByText("Every payment counted here was recorded by Marisol and confirmed, with the same amount and date, by her client's account.")).toBeVisible()
+  await expect(page.getByText("Every payment counted here was recorded by Marisol and confirmed, with the same amount and date, by their client's account.")).toBeVisible()
   await expect(page.getByText('New account: created less than 30 days before its first confirmation')).toBeVisible()
   await expect(page.getByText('Former client (account closed on January 1, 2027)')).toBeVisible()
   await expect(page.getByText('What it doesn’t mean', { exact: true })).toBeVisible()
@@ -62,6 +65,7 @@ test('005 AC-19 and 006 AC-1/2/3/4/9/12/14: active view, paper comparison and lo
   await paper.blur()
   await expect(page.getByText('Does not match the paper')).toBeVisible()
   await page.getByRole('button', { name: 'Español' }).click()
+  await expect(summary).toHaveText('El código coincide con este registro. No se verifican la identidad ni el origen del dinero.')
   await expect(page.getByRole('table').getByText('$ 770.000', { exact: true })).toBeVisible()
   await expect(page.getByText('El contenido coincide con el código', { exact: false })).toBeVisible()
   await expect(page.getByText('1 pago está en desacuerdo y no se cuenta.', { exact: true })).toBeVisible()

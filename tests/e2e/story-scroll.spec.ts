@@ -132,8 +132,8 @@ test('011 AC-9: the story is a made-up example, uses the sample certificate\'s a
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(scenes(page).nth(2)).toContainText('Por ejemplo, $ 100.000 el 14 de octubre.')
   const last = scenes(page).last()
-  await expect(last.getByText('Ilustración de tres meses', { exact: true })).toBeVisible()
-  const sample = last.getByRole('link', { name: 'Abrir otro ejemplo de seis meses' })
+  await expect(last.getByText('Ilustración · octubre–diciembre', { exact: true })).toBeVisible()
+  const sample = last.getByRole('link', { name: 'Abrir la muestra de junio a noviembre' })
   if (demoUrl) await expect(sample).toHaveAttribute('href', demoUrl)
   else await expect(sample).toHaveCount(0)
   await expect(scenes(page).nth(1)).toContainText('el 54,5 % de las personas ocupadas')
@@ -145,8 +145,8 @@ test('011 AC-14: the last scene links to the sample certificate and to sign-in',
   const last = scenes(page).last()
   await expect(last).toContainText('It is evidence two people agreed on.')
   await expect(last.getByRole('link', { name: 'Sign in or create an account' })).toHaveAttribute('href', '/sign-in')
-  await expect(last.getByText('Three-month illustration', { exact: true })).toBeVisible()
-  const sample = last.getByRole('link', { name: 'Open a separate six-month sample' })
+  await expect(last.getByText('Illustration · October–December', { exact: true })).toBeVisible()
+  const sample = last.getByRole('link', { name: 'Open the June–November sample' })
   if (!demoUrl) {
     await expect(sample).toHaveCount(0)
     return

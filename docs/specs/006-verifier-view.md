@@ -3,10 +3,12 @@ id: 006
 title: Public verifier view
 status: approved   # draft | approved | implemented | rejected
 author: product-manager
-date: 2026-12-22
+date: 2026-12-23
 ---
 
 # Public verifier view
+
+> Rev. 9 (2026-12-23) explains the limits beside a successful match (AC-19).
 
 > Rev. 8 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): a "Payment references" section appears only when the verified content carries `references`; every other certificate renders as before, and AC-2 is unchanged.
 
@@ -132,6 +134,10 @@ Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartm
   Sum confirmed payment counts and minor units solely from the verified monthly rows, with
   one localized line per currency and the declared-only and disputed exclusion counts alongside.
   If verification fails, show no overall totals.
+
+- **AC-19:** In both languages, immediately after the successful code match and before totals
+  and the table, a secondary line with AA contrast says the code matches this record and neither
+  identity nor source of funds is checked. Keep the full limits section.
 
 ## Design and technical notes
 - No login. The page is static (CDN) and calls, as `anon`, a single function,

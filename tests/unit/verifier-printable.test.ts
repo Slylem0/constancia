@@ -61,7 +61,7 @@ const referenceStrings = [
 const box = {
   en: {
     'verifier.meansTitle': 'What this means',
-    'verifier.means': "Every payment counted here was recorded by {worker} and confirmed, with the same amount and date, by her client's account.",
+    'verifier.means': "Every payment counted here was recorded by {worker} and confirmed, with the same amount and date, by their client's account.",
     'verifier.limitsTitle': 'What it doesn’t mean',
     'verifier.limits': 'We do not verify legal identities or the origin of the money, and we cannot stop two people from agreeing to declare a fake payment. It is not an employment certificate, an income certification or an official document. Use it as supporting evidence.',
   },

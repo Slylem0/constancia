@@ -130,6 +130,8 @@ const heroButtons = (page: Page) => page.getByRole('group', { name: 'Choose a st
 test('hero: it cycles through the three steps, and picking a step stops the cycle', async ({ page }) => {
   await signedOut(page)
   await page.goto('/')
+  // With the sample link on mobile, the hero starts below the fold and pauses until visible.
+  await page.locator('.hero-demo').scrollIntoViewIfNeeded()
   const buttons = heroButtons(page)
   await expect(buttons).toHaveText(['Record', 'Confirm', 'Share'])
   await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'true')

@@ -113,14 +113,14 @@ test('AC-14: the last scene offers the sample certificate and sign-in; without a
     const last = render(locale).split('<li class="story-scene"').at(-1)!
     expect(text(last)).toContain(t['landing.story.s7.title'])
     expect(last).toContain(`href="${demo}"`)
-    const label = locale === 'en' ? 'Three-month illustration' : 'Ilustración de tres meses'
-    const link = locale === 'en' ? 'Open a separate six-month sample' : 'Abrir otro ejemplo de seis meses'
+    const label = locale === 'en' ? 'Illustration · October–December' : 'Ilustración · octubre–diciembre'
+    const link = locale === 'en' ? 'Open the June–November sample' : 'Abrir la muestra de junio a noviembre'
     expect(text(last)).toContain(label)
     expect(last).toContain(`href="${demo}">${link}</a>`)
     expect(last.indexOf('href="/demo"')).toBeGreaterThan(-1)
     expect(last.indexOf('href="/demo"')).toBeLessThan(last.indexOf(link))
     expect(last.indexOf(link)).toBeLessThan(last.indexOf('href="/sign-in"'))
-    const periods = locale === 'en' ? /three months.*separate.*six months/i : /tres meses.*otro ejemplo.*seis meses/i
+    const periods = locale === 'en' ? /three months.*separate sample.*six months/i : /tres meses.*otro ejemplo de seis meses/i
     expect(text(last)).toMatch(periods)
     expect(last).toContain('href="/sign-in"')
     expect(text(last)).toContain(t['landing.signIn'])

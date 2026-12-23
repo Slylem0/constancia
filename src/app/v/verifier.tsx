@@ -117,6 +117,7 @@ function CertificateResult({ token, pendingHydration, locale, endpoint, publisha
           <p className="verifier-seal" role="status">
             <span aria-hidden="true">✓ </span>{t('match', { code: shortCode(verification.digest) })}
           </p>
+          <p>{t('matchLimits')}</p>
           <h1>{t('title')}</h1>
           <ConfirmedTotal certificate={verification.certificate} locale={locale} />
           <CertificateDetails certificate={verification.certificate} locale={locale} />
