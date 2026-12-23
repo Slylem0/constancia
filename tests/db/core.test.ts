@@ -11,7 +11,7 @@ test('AC-001-3/15/17/20 profile authorization and settings are explicit', () => 
     .toEqual([{ consent: 'private.consent' }])
 })
 
-test('AC-004-3/4/10 canonical version hashes match independent UTF-8 vectors', () => {
+test('013 AC-12: AC-004-3/4/10 canonical version hashes match independent UTF-8 vectors', () => {
   let previous = 'GENESIS'
   const firstPayment = '10000000-0000-4000-8000-000000000001'
   const secondPayment = '10000000-0000-4000-8000-000000000002'
@@ -31,12 +31,12 @@ test('AC-004-3/4/10 canonical version hashes match independent UTF-8 vectors', (
     expect(query(`select private.hash_version(row(
       null, '${payload.payment_id}', null, ${number}, null, ${amount}, 'COP', '2027-01-09',
       'cash', 'manual', $author$${author}$author$, '2027-01-09 18:00:00.123456-05',
-      '${previous}', null)::public.payment_version) as hash`)).toEqual([{ hash: expected }])
+      '${previous}', null, null)::public.payment_version) as hash`)).toEqual([{ hash: expected }])
     previous = expected
   }
 })
 
-test('AC-004-4 hashes UTF-8 and escaped bytes in the previous hash field', () => {
+test('013 AC-12: AC-004-4 hashes UTF-8 and escaped bytes in the previous hash field', () => {
   const previousHash = 'ñ漢"\\\n'
   const expected = '719dacce417011b6bf04a97fa87218313ffacf08042c186ebbe2cf8236616fdf'
   const payload = {
@@ -49,7 +49,7 @@ test('AC-004-4 hashes UTF-8 and escaped bytes in the previous hash field', () =>
   expect(query(`select private.hash_version(row(
     null, '${payload.payment_id}', null, 1, null, 45000, 'COP', '2027-01-09',
     'cash', 'manual', 'worker', '2027-01-09 18:00:00.123456-05',
-    $previous$${previousHash}$previous$, null)::public.payment_version) as hash`)).toEqual([{ hash: expected }])
+    $previous$${previousHash}$previous$, null, null)::public.payment_version) as hash`)).toEqual([{ hash: expected }])
 })
 
 test('AC-004-1/2 app roles have read-only ledger access and owner triggers enforce immutability', () => {
@@ -62,7 +62,7 @@ test('AC-004-1/2 app roles have read-only ledger access and owner triggers enfor
       .toEqual([{ writable: 'f', guarded: 't' }])
   }
   expect(query(`select has_function_privilege('service_role',
-    'public.record_payment(uuid,numeric,text,date,text,text)', 'EXECUTE') as callable`))
+    'public.record_payment(uuid,numeric,text,date,text,text,text)', 'EXECUTE') as callable`))
     .toEqual([{ callable: 'f' }])
 })
 
@@ -260,4 +260,124 @@ test('AC-002-1/2/3/4/5/7/8/9/10/11/12/13 and AC-003-1/2/3/4/5/6/7/8/9/10/11/12 l
   end;
   $test$;
   rollback;`)
+})
+
+test('013 AC-13: canonical vectors A, A0, B, C and D', () => {
+  const a = '66c9e96803b9941abc62e7a4ace42371b474f1a32f505e841ea7564fafe8f07c'
+  const b = '59e2872bdf9760096cb66ed8c5c9c9f0e2cb4aca34d4c61a08b4f95c04b34531'
+  for (const [number, reference, prev_hash, expected] of [
+    ['1', '4821', 'GENESIS', a],
+    ['1', null, 'GENESIS', '50bab1a075bcbf81fed01218b962928c6e8e3a956f6f4ce453a0a9b15edf1d3c'],
+    ['2', '4812', a, b],
+    ['3', null, b, '22b3eda3217548021fcf254dc32230ae37c6dda2762d3c92b9f10750f147ea89'],
+    ['1', 'M7K2', 'GENESIS', 'f827cfa39264656b1fc0536281115607530d240ad4a8130b3315037640fed082'],
+  ] as const) {
+    const author_id = number === '2' ? 'witness' : 'worker'
+    const method = reference === 'M7K2' ? 'transfer' : 'wallet'
+    const payment_id = '10000000-0000-4000-8000-00000000000' + (method === 'wallet' ? 3 : 4)
+    const canonical = JSON.stringify({
+      amount_minor: '10000000', author_id, created_at: '2027-01-09T23:00:00.123456Z',
+      currency: 'COP', method, number, paid_on: '2027-01-09', payment_id, prev_hash,
+      reference: reference ?? undefined, v: 'constancia/payment_version/' + (reference ? 2 : 1),
+    })
+    expect(createHash('sha256').update(canonical).digest('hex')).toBe(expected)
+    expect(query(`select private.hash_version(row(null, '${payment_id}', null, ${number}, null,
+      10000000, 'COP', '2027-01-09', '${method}', 'manual', '${author_id}',
+      '2027-01-09 18:00:00.123456-05', '${prev_hash}', null,
+      ${reference ? "'"+reference+"'" : 'null'})::public.payment_version) as hash`)).toEqual([{ hash: expected }])
+  }
+})
+
+test('013 AC-3/4/7/8/9: validation, confirmation and reference-only corrections', () => {
+  const versions = query(`begin;
+  do $test$
+  declare
+    l uuid;
+    p uuid;
+    v public.payment_version;
+    control public.payment_version;
+    day date := (now() at time zone 'America/Bogota')::date;
+    r text;
+    m text;
+    expected text;
+  begin
+    insert into public.profile(user_id,name) values ('ref-worker','Worker'), ('ref-client','Client');
+    insert into public.link(worker_id,witness_id,display_name,status,accepted_at)
+      values ('ref-worker','ref-client','Client','active',now()) returning id into l;
+    perform set_config('request.jwt.claims','{"sub":"ref-worker"}',true);
+    p := public.record_payment(l,10000,'COP',day,'wallet',reference => '4821');
+    v := private.current_version_for_payment(p);
+    assert v.reference = '4821' and v.hash = private.hash_version(v);
+    assert (select reference from public.payment_status where version_id=v.id) = '4821';
+    assert exists(select from public.confirmation where version_id=v.id and seen_hash=v.hash);
+    foreach m in array array['wallet','transfer','cash','other'] loop
+      expected := case when m in ('wallet','transfer') then 'invalid_reference' else 'reference_not_allowed' end;
+      foreach r in array array['ABC','ABCDE','AB-1','12 34','ABCD','ÄB12','ß123','ab1٣','4821X'] loop
+        begin
+          perform public.record_payment(l,10000,'COP',day,m,reference => r);
+          raise exception 'accepted invalid record';
+        exception when invalid_parameter_value then assert sqlerrm = expected;
+        end;
+        begin
+          perform public.correct_payment(p,v.hash,10000,'COP',day,m,reference => r);
+          raise exception 'accepted invalid correction';
+        exception when invalid_parameter_value then assert sqlerrm = expected;
+        end;
+      end loop;
+    end loop;
+    assert (select used_count from private.quota_usage where user_id='ref-worker' and action='payment_version') = 1;
+    assert (select count(*) from public.payment where link_id=l) = 1;
+    assert (select count(*) from public.payment_version where link_id=l) = 1;
+    foreach r in array array['ab12','4821X','','ABCD','AB12'] loop
+      begin
+        insert into public.payment_version(payment_id,link_id,number,amount_minor,currency,paid_on,method,author_id,reference)
+          values(p,l,2,10000,'COP',day,case when r='AB12' then 'cash' else 'wallet' end,'worker',r);
+        raise exception 'accepted invalid insert';
+      exception when check_violation then assert sqlerrm like '%payment_version_reference%';
+      end;
+    end loop;
+    control := v;
+    control.reference := null;
+    perform set_config('request.jwt.claims','{"sub":"ref-client"}',true);
+    begin
+      perform public.respond_to_version(v.id,private.hash_version(control),'confirm');
+      raise exception 'accepted downgrade';
+    exception when sqlstate 'PT409' then assert sqlerrm='payment_changed';
+    end;
+    assert (select count(*) from public.confirmation where version_id=v.id)=1;
+    perform public.respond_to_version(v.id,v.hash,'confirm');
+    assert (select count(*) from public.confirmation where version_id=v.id and seen_hash=v.hash)=2;
+    foreach r in array array['4812',null,' ab12 ','','   '] loop
+      perform public.correct_payment(p,v.hash,10000,'COP',day,'wallet',reference => r);
+      assert (select status from public.payment_status where version_id=v.id)='superseded';
+      v := private.current_version_for_payment(p);
+      assert v.reference is not distinct from nullif(upper(trim(r)),'');
+      assert v.author_id='witness' and v.amount_minor=10000 and v.paid_on=day;
+      assert (select status from public.payment_status where version_id=v.id)='declared';
+      perform set_config('request.jwt.claims','{"sub":"ref-worker"}',true);
+      perform public.respond_to_version(v.id,v.hash,'confirm');
+      assert (select status from public.payment_status where version_id=v.id)='confirmed';
+      p := public.record_payment(l,10000,'COP',day,'transfer',reference => r);
+      assert (private.current_version_for_payment(p)).reference is not distinct from v.reference;
+      p := v.payment_id;
+      perform set_config('request.jwt.claims','{"sub":"ref-client"}',true);
+    end loop;
+  end;
+  $test$;
+  select v.amount_minor, v.author_id,
+    to_char(v.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at,
+    v.currency, v.method, v.number, v.paid_on, v.payment_id, v.prev_hash, v.reference, v.hash
+    from public.payment_version v join public.link l on l.id=v.link_id
+    where l.worker_id='ref-worker' order by v.seq;
+  rollback;`)
+  expect(versions).toHaveLength(11)
+  for (const row of versions) {
+    const { amount_minor, author_id, created_at, currency, method, number,
+      paid_on, payment_id, prev_hash, reference } = row
+    const canonical = JSON.stringify({
+      amount_minor, author_id, created_at, currency, method, number, paid_on, payment_id, prev_hash,
+      reference: reference ?? undefined, v: 'constancia/payment_version/' + (reference ? 2 : 1),
+    })
+    expect(createHash('sha256').update(canonical).digest('hex')).toBe(row.hash)
+  }
 })

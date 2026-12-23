@@ -20,7 +20,7 @@ test('006 AC-7: missing and malformed tokens use the same response', () => {
   ])
 })
 
-test('005 AC-1–5, AC-7–13, AC-15–17 and 006 AC-5/6/13: selective issuance and lifecycle', () => {
+test('013 AC-14/15/16/17/20: 005 AC-1–5, AC-7–13, AC-15–17 and 006 AC-5/6/13: selective issuance and lifecycle', () => {
   query(`begin;
   do $test$
   declare
@@ -30,6 +30,9 @@ test('005 AC-1–5, AC-7–13, AC-15–17 and 006 AC-5/6/13: selective issuance 
     version_key uuid;
     version_hash text;
     snapshot jsonb;
+    enriched jsonb;
+    candidate jsonb;
+    ending text;
     bytes text;
     digest text;
     issued jsonb;
@@ -63,7 +66,7 @@ test('005 AC-1–5, AC-7–13, AC-15–17 and 006 AC-5/6/13: selective issuance 
     for n in 1..4 loop
       perform set_config('request.jwt.claims', '{"sub":"certificate-worker"}', true);
       payment_key := public.record_payment(witness_link, case when n = 1 then 77000000 else 100 end,
-        case when n = 2 then 'USD' else 'COP' end, from_day, 'cash');
+        case when n = 2 then 'USD' else 'COP' end, from_day, 'wallet', reference => case when n=2 then '1234' else '4821' end);
       if n = 1 then confirmed_payment := payment_key; end if;
       select id, hash into version_key, version_hash from public.payment_version where payment_id = payment_key;
       perform set_config('request.jwt.claims', '{"sub":"certificate-witness"}', true);
@@ -78,6 +81,29 @@ test('005 AC-1–5, AC-7–13, AC-15–17 and 006 AC-5/6/13: selective issuance 
     end;
     perform set_config('request.jwt.claims', '{"sub":"certificate-worker"}', true);
     snapshot := public.prepare_certificate(from_day, to_day, array[witness_link], 7);
+    assert array(select jsonb_object_keys(snapshot) order by 1) = array[
+      'declared_count','disputed_count','expires_on','from_date','issued_on','months',
+      'to_date','witness_count','witnesses','worker_name'];
+    assert array(select jsonb_object_keys(snapshot->'months'->0) order by 1) =
+      array['confirmed_count','month','totals_minor'];
+    assert snapshot = public.prepare_certificate(from_day,to_day,array[witness_link],7,false);
+    enriched := public.prepare_certificate(from_day,to_day,array[witness_link],7,true);
+    assert enriched - 'references' = snapshot;
+    assert enriched->'references' = jsonb_build_array(
+      jsonb_build_object('amount_minor','100','currency','USD','paid_on',from_day,'reference','1234'),
+      jsonb_build_object('amount_minor','77000000','currency','COP','paid_on',from_day,'reference','4821'));
+    foreach candidate in array array[snapshot, enriched, enriched #- '{references,0}',
+      jsonb_set(enriched,'{references}',jsonb_build_array(enriched#>'{references,1}',enriched#>'{references,0}')),
+      jsonb_set(enriched,'{references}',(enriched->'references') || (enriched->'references'))] loop
+      bytes := private.certificate_jcs(candidate);
+      begin
+        perform public.issue_certificate(from_day,to_day,array[witness_link],7,bytes,
+          encode(sha256(convert_to(bytes,'UTF8')),'hex'),candidate <> enriched);
+        raise exception 'accepted mismatched list';
+      exception when invalid_parameter_value then assert sqlerrm='certificate_content_mismatch';
+      end;
+    end loop;
+    assert not exists(select from public.certificate where worker_id='certificate-worker');
     assert snapshot->'months'->0->'totals_minor' = '{"COP":"77000000","USD":"100"}';
     assert snapshot->>'declared_count' = '1' and snapshot->>'disputed_count' = '1';
     assert snapshot->'witnesses'->0->>'new_account' = 'true';
@@ -113,6 +139,17 @@ test('005 AC-1–5, AC-7–13, AC-15–17 and 006 AC-5/6/13: selective issuance 
       raise exception 'allowed direct purge';
     exception when insufficient_privilege then null;
     end;
+    foreach ending in array array[null,'9999'] loop
+      begin
+        alter table public.payment_version disable trigger prevent_changes;
+        update public.payment_version set reference=ending where payment_id=confirmed_payment;
+        assert exists(select from private.verify_chain(witness_link)
+          where status='broken' and seq=1 and cardinality(invalid_confirmations)=2);
+        assert public.verify_certificate(issued->>'token')->>'chain_intact'='false';
+        raise exception 'undo tamper';
+      exception when raise_exception then assert sqlerrm='undo tamper';
+      end;
+    end loop;
     update public.link set last_hash = 'broken' where id = witness_link;
     assert public.verify_certificate(issued->>'token')->>'chain_intact' = 'false';
     update public.link set last_hash = version_hash where id = witness_link;
@@ -143,6 +180,7 @@ test('005 AC-1–5, AC-7–13, AC-15–17 and 006 AC-5/6/13: selective issuance 
     perform public.respond_to_version(version_key, version_hash, 'confirm');
     perform set_config('request.jwt.claims', '{"sub":"certificate-worker"}', true);
     perform public.record_payment(witness_link, 100, 'COP', from_day, 'cash');
+    assert jsonb_array_length(public.prepare_certificate(from_day,to_day,array[witness_link],7,true)->'references') = 1;
     assert public.verify_certificate(issued->>'token')->>'content' = bytes;
     assert public.verify_certificate(issued->>'token')->>'digest' = digest;
     perform set_config('request.jwt.claims', '{"sub":"certificate-witness"}', true);
@@ -192,4 +230,16 @@ test('005 AC-1/9/12: SQL and TypeScript agree on a non-ASCII JCS vector', () => 
   const expected = createHash('sha256').update(jcs).digest('hex')
   expect(query(`select encode(sha256(convert_to(private.certificate_jcs(
     $vector$${JSON.stringify(payload)}$vector$::jsonb), 'UTF8')), 'hex') as digest`)).toEqual([{ digest: expected }])
+})
+
+test('013 AC-18: SQL canonical certificate bytes with and without references', () => {
+  const vector = '{"declared_count":"0","disputed_count":"0","expires_on":"2027-02-08","from_date":"2026-12-01","issued_on":"2027-01-09","months":[{"confirmed_count":"2","month":"2026-12","totals_minor":{"COP":"20000000"}},{"confirmed_count":"1","month":"2027-01","totals_minor":{"COP":"10000000"}}],"references":[{"amount_minor":"10000000","currency":"COP","paid_on":"2026-12-05","reference":"4821"},{"amount_minor":"10000000","currency":"COP","paid_on":"2027-01-09","reference":"M7K2"}],"to_date":"2027-01-09","witness_count":"1","witnesses":[{"display_name":"Doña Luz","new_account":"false","signed_up_on":"2026-11-02"}],"worker_name":"Marisol"}'
+  const { references, ...legacy } = JSON.parse(vector)
+  expect(references).toHaveLength(2)
+  expect(query(`select canonical, encode(sha256(convert_to(canonical,'UTF8')),'hex') as digest
+    from (select private.certificate_jcs(value) canonical
+      from jsonb_array_elements('[${vector},${JSON.stringify(legacy)}]'::jsonb)) vectors`)).toEqual([
+    { canonical: vector, digest: '8436d92ecf7cf26cf1c05d6f3f4276e681b212b6c9ccc5351e799fe3667eee71' },
+    { canonical: JSON.stringify(legacy), digest: '8a362e300a59a5a646ef23ddb5ac8832efd21b6f64dd5737ec4279f753d45e2b' },
+  ])
 })

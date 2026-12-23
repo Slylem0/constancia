@@ -282,6 +282,12 @@ A `BEFORE INSERT` trigger on `payment_version` computes the hash in the database
 hash = hex(sha256(utf8(payload)))
 ```
 
+A null `payment_version.reference` uses the v1 bytes above, including for existing rows.
+For a stored ending, insert `"reference":"4821"` (using the actual ending) between
+`prev_hash` and `v`, and set `v` to `constancia/payment_version/2`. Only the stored
+value selects the format. A correction can switch formats while retaining the previous
+hash in the same chain. See [spec 013](specs/013-payment-reference.md) for fixed vectors.
+
 - `created_at` is formatted in UTC with microseconds: `to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.
 
 **Concurrency (spec 004, AC-8).** The trigger uses `select … from link where id = new.link_id for update`, reads `last_seq` and `last_hash`, assigns `seq = last_seq + 1` and `prev_hash = last_hash`, calculates `hash`, and updates the link. The row lock serializes writes to the same link. `unique (link_id, seq)` and `unique (link_id, prev_hash)` protect that invariant even if the trigger is bypassed.

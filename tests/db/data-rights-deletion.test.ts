@@ -123,7 +123,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       declared_payment := public.record_payment(surviving, 900,'COP',(now() at time zone 'America/Bogota')::date,'cash');
       declared_version := private.current_version_for_payment(declared_payment);
       assert (select s.status = 'declared' from public.payment_status s where s.payment_id = declared_payment);
-      pay := public.record_payment(surviving, 1200,'COP',(now() at time zone 'America/Bogota')::date,'cash');
+      pay := public.record_payment(surviving, 1200,'COP',(now() at time zone 'America/Bogota')::date,'transfer',reference => 'A1B2');
       version := private.current_version_for_payment(pay);
       insert into private.pilot_event values ('confirmacion_abierta',version.id,now());
       perform set_config('request.jwt.claims','{"sub":"erasure-mixed"}',true);
@@ -131,15 +131,17 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       owned_payment := public.record_payment(owned, 2400,'COP',(now() at time zone 'America/Bogota')::date,'cash');
       perform public.invite_witness('Erased Pending Invitation');
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7));
+      snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7,true));
       certificate := public.issue_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7,snapshot,
-        encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
+        encode(sha256(convert_to(snapshot,'UTF8')),'hex'),true);
       independent_payment := public.record_payment(independent, 3200,'COP',(now() at time zone 'America/Bogota')::date,'cash');
       version := private.current_version_for_payment(independent_payment);
       perform set_config('request.jwt.claims','{"sub":"erasure-independent"}',true);
       perform public.respond_to_version(version.id,version.hash,'confirm');
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
       snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[independent],7));
+      assert snapshot = private.certificate_jcs(public.prepare_certificate(
+        (now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[independent],7,true));
       unaffected := public.issue_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[independent],7,snapshot,
         encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
       version := private.current_version_for_payment(pay);
@@ -186,12 +188,14 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       assert public.verify_certificate(certificate->>'token')->>'status' = 'withdrawn';
       assert public.verify_certificate(certificate->>'token')->'content' is null;
       assert public.verify_certificate(unaffected->>'token')->>'status' = 'active';
+      assert public.verify_certificate(unaffected->>'token')->>'chain_intact' = 'true';
       perform set_config('request.jwt.claims','{"sub":"erasure-worker"}',true);
-      snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7));
+      snapshot := private.certificate_jcs(public.prepare_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7,true));
+      assert snapshot::jsonb#>>'{references,0,reference}' = 'A1B2';
       -- Rev. 7: the fixture witness joined seconds before confirming, so the flag survives.
       assert snapshot::jsonb->'witnesses' = '[{"former_witness":"true","new_account":"true"}]';
       replacement := public.issue_certificate((now() at time zone 'America/Bogota')::date,(now() at time zone 'America/Bogota')::date,array[surviving],7,snapshot,
-        encode(sha256(convert_to(snapshot,'UTF8')),'hex'));
+        encode(sha256(convert_to(snapshot,'UTF8')),'hex'),true);
       assert public.verify_certificate(replacement->>'token')->>'chain_intact' = 'true';
       assert (public.verify_certificate(replacement->>'token')->>'content')::jsonb->'witnesses'
         = '[{"former_witness":"true","new_account":"true"}]';
@@ -210,6 +214,7 @@ test('AC-6/8/9/11/13–18/24–26: mixed-role erasure preserves the survivor cha
       assert public.consume_account_notices() = '{"witness_deleted":false,"worker_deleted":false}';
       perform private.erase_account_data('erasure-worker');
       assert not exists (select from public.payment_version v where v.link_id = surviving);
+      assert (select content is null from public.certificate where id = (replacement->>'id')::uuid);
       assert (select worker_id is null and content is null from public.certificate
         where id = (unaffected->>'id')::uuid);
     end;
@@ -397,7 +402,7 @@ function scanIdentityResidue(id: string, email: string, name: string, allowLock:
 }
 
 test.each(['worker first', 'witness first'] as const)(
-  'AC-24/25: scan every application column after erasure with %s',
+  '013 AC-28: AC-24/25: scan every application column after erasure with %s',
   async (order) => {
     const { endpoint } = localSettings()
     const admin = createServerAdmin({ baseUrl: `${endpoint}/auth` })
@@ -433,7 +438,7 @@ test.each(['worker first', 'witness first'] as const)(
           ('${worker.id}', 'letter', current_date), ('${witness.id}', 'letter', current_date);
       `)
       // Separate transactions give each link its own server timestamps.
-      seedConfirmedLink(worker.id, witness.id, firstLink, firstLabel, 4300, 1)
+      seedConfirmedLink(worker.id, witness.id, firstLink, firstLabel, 4300, 1, true)
       seedConfirmedLink(survivor.id, witness.id, secondLink, secondLabel, 6800, 3)
 
       const letters: { id: string; worker_id: string }[] = query(`
@@ -471,6 +476,8 @@ test.each(['worker first', 'witness first'] as const)(
           expect(linkColumnMatches(firstLink, secondLink)).toEqual([])
         }
         workerDeleted ||= deleted === worker
+        expect(query(`select reference from public.payment_version where link_id='${firstLink}'`))
+          .toEqual(workerDeleted ? [] : [{ reference: 'A1B2' }, { reference: 'A1B2' }])
         expect(query(`select id from public.link where id in ('${firstLink}', '${secondLink}') order by id`))
           .toEqual((workerDeleted ? [secondLink] : [firstLink, secondLink].sort()).map(id => ({ id })))
         expect(query(`
@@ -491,7 +498,8 @@ test.each(['worker first', 'witness first'] as const)(
   45_000,
 )
 
-function seedConfirmedLink(worker: string, witness: string, link: string, label: string, amount: number, day: number) {
+function seedConfirmedLink(worker: string, witness: string, link: string, label: string, amount: number, day: number, referenced = false) {
+  const method = referenced ? "'transfer', 'manual', 'A1B2'" : "'cash'"
   query(`do $$
     declare
       paid date := (now() at time zone 'America/Bogota')::date - ${day};
@@ -504,7 +512,7 @@ function seedConfirmedLink(worker: string, witness: string, link: string, label:
       insert into private.consent(user_id, consent_type, notice_version, link_id)
         values ('${witness}', 'witness_link', '2026-12-07', '${link}');
       perform set_config('request.jwt.claims', jsonb_build_object('sub', '${worker}')::text, true);
-      payment_id := public.record_payment('${link}', ${amount}, 'COP', paid, 'cash');
+      payment_id := public.record_payment('${link}', ${amount}, 'COP', paid, ${method});
       version := private.current_version_for_payment(payment_id);
       perform set_config('request.jwt.claims', jsonb_build_object('sub', '${witness}')::text, true);
       perform public.confirmacion_abierta(version.id);
@@ -513,13 +521,13 @@ function seedConfirmedLink(worker: string, witness: string, link: string, label:
         assert (select count(*) = 1 from private.pilot_event e where e.version_id = version.id);
       end if;
       perform public.respond_to_version(version.id, version.hash, 'confirm');
-      perform public.correct_payment(payment_id, version.hash, ${amount + 100}, 'COP', paid, 'cash');
+      perform public.correct_payment(payment_id, version.hash, ${amount + 100}, 'COP', paid, ${method});
       version := private.current_version_for_payment(payment_id);
       perform set_config('request.jwt.claims', jsonb_build_object('sub', '${worker}')::text, true);
       perform public.respond_to_version(version.id, version.hash, 'confirm');
-      payload := private.certificate_jcs(public.prepare_certificate(paid, paid, array['${link}'::uuid], 7));
+      payload := private.certificate_jcs(public.prepare_certificate(paid, paid, array['${link}'::uuid], 7, true));
       perform public.issue_certificate(paid, paid, array['${link}'::uuid], 7, payload,
-        encode(sha256(convert_to(payload, 'UTF8')), 'hex'));
+        encode(sha256(convert_to(payload, 'UTF8')), 'hex'), true);
     end;
     $$;`)
 }
@@ -562,6 +570,7 @@ function linkColumnMatches(first: string, second: string) {
         ('payment_version', 'author_id', '"witness"'),
         ('payment_version', 'prev_hash', '"GENESIS"'),
         ('payment_version', 'currency', '"COP"'),
+        ('payment_version', 'reference', null),
         ('payment_version', 'method', '"cash"'),
         ('payment_version', 'origin', '"manual"'),
         ('payment_version', 'seq', '1'),

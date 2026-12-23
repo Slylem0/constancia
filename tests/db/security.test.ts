@@ -176,3 +176,23 @@ test('consent validation rejects an unpublished notice identifier', () => {
     end;
     $test$;`)).toEqual([])
 })
+
+test('013 AC-29: unique RPC signatures and restricted execution', () => {
+  expect(query(`select p.proname, p.oid::regprocedure::text as signature,
+      has_function_privilege('authenticated',p.oid,'execute')
+        and not has_function_privilege('anon',p.oid,'execute')
+        and not has_function_privilege('service_role',p.oid,'execute') as allowed
+    from pg_proc p where p.pronamespace='public'::regnamespace
+      and p.proname in ('record_payment','correct_payment','prepare_certificate','issue_certificate')
+    order by p.proname`).map((row: { signature: string; allowed: string }) => row.allowed === 't' && row.signature))
+    .toEqual([
+      'correct_payment(uuid,text,numeric,text,date,text,text,text)',
+      'issue_certificate(date,date,uuid[],integer,text,text,boolean)',
+      'prepare_certificate(date,date,uuid[],integer,boolean)',
+      'record_payment(uuid,numeric,text,date,text,text,text)',
+    ])
+  expect(query(`select proname from pg_proc p, unnest(array['anon','authenticated','service_role']) r
+    where pronamespace='private'::regnamespace and proname in
+      ('normalize_reference','insert_version','certificate_references','certificate_content')
+      and has_function_privilege(r,p.oid,'execute')`)).toEqual([])
+})

@@ -3,7 +3,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { expect, test } from 'vitest'
 import { deleteUser, localSettings, query, signIn } from './local'
 
-test('AC-19/20 exports own consent and complete related history without unrelated identities', async () => {
+test('013 AC-27: AC-19/20 exports own consent and complete related history without unrelated identities', async () => {
   const { endpoint, mail } = localSettings()
   const accounts = ['worker', 'witness', 'outsider'].map(role => ({
     client: createClient(endpoint, 'hpk_v1.local'),
@@ -33,9 +33,16 @@ test('AC-19/20 exports own consent and complete related history without unrelate
 
     expect((await witness.client.rpc('correct_payment', {
       payment_id: payment, current_hash: version.data!.hash, amount_minor: 4500,
-      currency: 'COP', paid_on: '2026-01-02', method: 'transfer',
+      currency: 'COP', paid_on: '2026-01-02', method: 'transfer', reference: 'A1B2',
     })).error).toBeNull()
 
+    expect((await witness.client.rpc('export_my_data')).data).toMatchObject({
+      links: expect.arrayContaining([expect.objectContaining({
+        payments: [expect.objectContaining({
+          versions: [expect.objectContaining({ reference: null }), expect.objectContaining({ reference: 'A1B2' })],
+        })],
+      })]),
+    })
     const exported = await worker.client.rpc('export_my_data')
     expect(exported.error).toBeNull()
     expect(exported.data).toMatchObject({
@@ -43,11 +50,11 @@ test('AC-19/20 exports own consent and complete related history without unrelate
       consents: [{ notice_version: '2026-12-07' }],
       links: [{ display_name: 'My Witness', role: 'worker', payments: [{
         status: 'declared', versions: [{
-          author: 'you', amount_minor: '4000', version_number: 1, status: 'superseded',
+          author: 'you', amount_minor: '4000', version_number: 1, reference: null, status: 'superseded',
           confirmations: expect.arrayContaining([{ author: 'My Witness', role: 'witness',
             decision: 'confirm', created_at: expect.any(String) }]),
         }, {
-          author: 'My Witness', amount_minor: '4500', version_number: 2, status: 'declared',
+          author: 'My Witness', amount_minor: '4500', version_number: 2, reference: 'A1B2', status: 'declared',
         }],
       }] }],
     })

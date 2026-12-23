@@ -246,6 +246,7 @@ export type Database = {
           paid_on: string
           payment_id: string
           prev_hash: string
+          reference: string | null
           seq: number
         }
         Insert: {
@@ -262,6 +263,7 @@ export type Database = {
           paid_on: string
           payment_id: string
           prev_hash: string
+          reference?: string | null
           seq: number
         }
         Update: {
@@ -278,6 +280,7 @@ export type Database = {
           paid_on?: string
           payment_id?: string
           prev_hash?: string
+          reference?: string | null
           seq?: number
         }
         Relationships: [
@@ -353,6 +356,7 @@ export type Database = {
           paid_on: string | null
           payment_id: string | null
           recorded_at: string | null
+          reference: string | null
           seq: number | null
           status: string | null
           version_id: string | null
@@ -397,6 +401,7 @@ export type Database = {
           origin?: string
           paid_on: string
           payment_id: string
+          reference?: string
         }
         Returns: string
       }
@@ -445,6 +450,7 @@ export type Database = {
           content: string
           digest: string
           from_date: string
+          include_references?: boolean
           link_ids: string[]
           to_date: string
           validity_days: number
@@ -482,6 +488,7 @@ export type Database = {
       prepare_certificate: {
         Args: {
           from_date: string
+          include_references?: boolean
           link_ids: string[]
           to_date: string
           validity_days: number
@@ -504,6 +511,7 @@ export type Database = {
           method: string
           origin?: string
           paid_on: string
+          reference?: string
         }
         Returns: string
       }

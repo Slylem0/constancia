@@ -35,9 +35,14 @@ leaves.
 | `respond_to_version` | `version_id: uuid`, `seen_hash: string`, `decision: 'confirm' \| 'unrecognized'` | Confirmation UUID. An identical retry against the current version returns the same UUID | The other party on the active link. The witness can choose `unrecognized` |
 
 Payment fields are `amount_minor: number`, `currency: string`, `paid_on: string`, `method: string`
-and optional `origin: string = 'manual'`. Methods are `cash`, `wallet`,
+followed by optional `origin: string = 'manual'` and `reference: string | null = null`. Methods are `cash`, `wallet`,
 `transfer` and `other`. The source field also accepts `ai_suggested`. Registration and
 correction share a limit of 60 versions per author per Bogotá calendar day.
+
+For wallet and transfer, send only the last four ASCII letters or digits, including at least
+one digit. The database trims spaces, validates, then uppercases. Blank or omitted values
+become null, including on correction. Cash and other reject nonempty references.
+Both `payment_status` and each exported version include the nullable `reference`.
 
 | Currency | Maximum in whole units | Minor units per whole unit |
 |---|---:|---:|
@@ -84,7 +89,7 @@ arguments and missing grants. Refresh the current payment on `payment_changed`.
 | `preview_invitation`, `accept_invitation` | `22023` | `invalid_invitation` for a missing, expired or consumed token; acceptance also uses `invalid_notice_version` |
 | `preview_invitation`, `accept_invitation` | `42501` | `self_witness`, `verified_email_required` |
 | `leave_link` | `42501` | `active_witness_link_required` |
-| `record_payment`, `correct_payment` | `22023` | `invalid_amount`, `invalid_currency`, `invalid_payment_date`, `invalid_method`, `invalid_origin` |
+| `record_payment`, `correct_payment` | `22023` | `invalid_amount`, `invalid_currency`, `invalid_payment_date`, `invalid_method`, `invalid_origin`, `invalid_reference`, `reference_not_allowed` |
 | `record_payment`, `correct_payment` | `PT429` | `payment_daily_limit` |
 | `record_payment` | `42501` | `active_worker_link_required` |
 | `respond_to_version`, `correct_payment` | `42501` | `active_party_link_required`; response also uses `other_party_required` |
@@ -112,6 +117,13 @@ arguments and missing grants. Refresh the current payment on `payment_changed`.
 | `list_certificates` | None | Array of the caller's certificates with `id`, `status`, `short_code`, `from_date`, `to_date`, `witnesses`, `expires_at` and `witness_withdrawal` | Signed-in owner |
 | `revoke_certificate` | `id: uuid` | Server timestamp. An identical retry returns the original timestamp | Signed-in owner of the certificate |
 | `verify_certificate` | `token: string` | Public response object described below | Anonymous client with the publishable key |
+
+Both certificate RPCs accept a final `include_references: boolean = false` after
+`validity_days` on prepare and after `digest` on issue. Use the same choice for both.
+Only an opted-in snapshot with qualifying payments includes `references`. Each entry
+contains four strings from a current confirmed version in the selection, ordered by
+`paid_on` (ISO date), `reference` and `currency` (C collation), then numeric `amount_minor`.
+The list participates in the digest and the public verifier returns it with the signed-off content.
 
 The period uses inclusive dates and covers at most 12 calendar month buckets. The selected
 links determine the current, non-superseded versions counted in the snapshot. Months include
