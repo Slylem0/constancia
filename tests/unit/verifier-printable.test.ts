@@ -49,6 +49,45 @@ test('005 AC-19 and 006 AC-15: verifier catalogues pass the versioned vocabulary
   }
 })
 
+// Spec 013 "UI strings": every new string, plus the one it changes.
+const referenceStrings = [
+  'reference', 'referenceHint', 'invalidReference', 'referenceNotAllowed', 'duplicateReference', 'keepReference',
+  'referenceEnding', 'referenceCheck', 'referenceShort', 'referenceInline', 'correctionHelpReference',
+  'unchangedReference', 'certificate.includeReferences', 'certificate.includeReferencesHint',
+  'certificate.noReferences', 'verifier.references', 'verifier.referencesCount', 'verifier.referencesSource',
+  'verifier.referencesCheck', 'verifier.referenceDate', 'verifier.referenceAmount', 'verifier.referenceEnding',
+  'verifier.referencesRepeated', 'demo.review.reference',
+] as const
+const box = {
+  en: {
+    'verifier.meansTitle': 'What this means',
+    'verifier.means': "Every payment counted here was recorded by {worker} and confirmed, with the same amount and date, by her client's account.",
+    'verifier.limitsTitle': 'What it doesn’t mean',
+    'verifier.limits': 'We do not verify legal identities or the origin of the money, and we cannot stop two people from agreeing to declare a fake payment. It is not an employment certificate, an income certification or an official document. Use it as supporting evidence.',
+  },
+  'es-CO': {
+    'verifier.meansTitle': 'Qué significa',
+    'verifier.means': 'Cada pago contado aquí lo registró {worker} y lo confirmó, con el mismo valor y la misma fecha, la cuenta de su cliente.',
+    'verifier.limitsTitle': 'Qué no significa',
+    'verifier.limits': 'No verificamos identidades legales ni el origen del dinero, y no podemos impedir que dos personas se pongan de acuerdo para declarar un pago falso. No es una certificación laboral, ni una certificación de ingresos, ni un documento oficial. Úsela como evidencia complementaria.',
+  },
+} as const
+
+test('013 AC-24: reference strings pass the vocabulary list, never claim a check, and leave the 006 AC-2 box verbatim', () => {
+  for (const locale of ['en', 'es-CO'] as const) {
+    for (const key of [...referenceStrings, 'certificate.intro'] as const) {
+      const text = catalogs[locale][key]
+      for (const term of forbiddenTerms[locale]) {
+        const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        expect(text, `${locale} ${key}: ${term}`).not.toMatch(new RegExp(`(?<![\\p{L}\\p{N}])${literal}(?![\\p{L}\\p{N}])`, 'iu'))
+      }
+      // The changed intro keeps the word "certificate" it already had; new strings never say it.
+      if (key !== 'certificate.intro') expect(text, `${locale} ${key}`).not.toMatch(/verif|certif|guarant|garantiz/i)
+    }
+    for (const [key, text] of Object.entries(box[locale])) expect(catalogs[locale][key as keyof typeof box.en], key).toBe(text)
+  }
+})
+
 test('judge-polish: disputed and declared-only counts are explained in both languages', () => {
   const render = (locale: 'en' | 'es-CO', counts: { declared_count: string; disputed_count: string }) =>
     renderToStaticMarkup(createElement(PrintableCertificate,
