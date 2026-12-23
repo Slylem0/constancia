@@ -43,12 +43,17 @@ Review the Amplify Gen 3 plan usage page for metered build compute and backend B
 
 ## Keep-alive workflow
 
-Set these GitHub repository variables under Settings → Secrets and variables → Actions → Variables. Both are public configuration values.
+Set these GitHub repository variables under Settings → Secrets and variables → Actions → Variables. All three are public configuration values.
 
 - `AMPLIFY_BACKEND_URL`: production backend endpoint from `aws amplifygen3 backend info --app constancia --env production --region us-east-1`.
 - `AMPLIFY_BACKEND_PUBLISHABLE_KEY`: production publishable key from the same command.
+- `CONSTANCIA_APP_URL`: production site origin (`https://constancia.amplify.app`).
 
-The daily workflow calls only anonymous `heartbeat()`. That call also runs the idempotent expired-invitation purge.
+At 12:17 UTC daily, the five-minute job posts anonymously to `/rest/rpc/heartbeat`
+on the backend. This purges expired invitations and must return a 2xx JSON timestamp.
+Even if that fails, the job posts to `/api/account/finish-deletions` on the app to
+retry pending account deletions. Both requests allow 20 seconds per attempt and two
+retries for transient failures. A successful sweep cannot mask a failed heartbeat.
 
 ## Gradual rollout on Pro or Pro Plus
 

@@ -28,6 +28,8 @@ date: 2026-12-07
 > Rev. 7 (2026-12-21): sign-in returns to a clean URL (AC-23 and AC-29).
 >
 > Rev. 8 (2026-12-21): each sign-in resumes its own destination (AC-29).
+>
+> Rev. 9 (2026-12-22): bounded sign-in startup and recovery (AC-30).
 
 ## Problem
 A co-signature is only worth something if **another account**, different from the worker's,
@@ -199,6 +201,10 @@ with the worker.
   and clear all attempts on sign-out or direct sign-in from home or `/sign-in`. If storage is
   unavailable or the email opens in another browser, the visitor stays signed in at home and
   reopens the original link. The six-digit code still works in place.
+
+- **AC-30 (rev. 9):** Bound session lookup and sign-in method discovery to eight seconds each.
+  On timeout or rejection, ignore late results and offer localized Retry and Try the demo
+  (`/demo`) actions on sign-in screens. Keep the public landing visible during lookup.
 
 ## Design and technical notes
 - Platform: ADR-001 and ADR-002 (both accepted). Passwordless auth in `production`: `emailOtp`

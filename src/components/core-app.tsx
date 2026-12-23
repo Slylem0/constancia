@@ -25,6 +25,14 @@ type Screen = 'loading' | 'signIn' | 'setupProfile' | 'myPayments' | 'myWitnesse
 
 const localeKey = 'constancia.locale'
 
+export function authDeadline<T>(request: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const fail = () => reject(new Error('sessionUnavailable'))
+    const timer = setTimeout(fail, 8_000)
+    void request.then(resolve, fail).finally(() => clearTimeout(timer))
+  })
+}
+
 function chosenLocale(): Locale {
   try {
     const saved = localStorage.getItem(localeKey)
@@ -75,6 +83,8 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   const [error, setError] = useState<MessageKey>()
   const [busy, setBusy] = useState(false)
   const [offline, setOffline] = useState(false)
+  const [methodAttempt, setMethodAttempt] = useState(0)
+  const [methodsFailed, setMethodsFailed] = useState(false)
   const [signInMethods, setSignInMethods] = useState({ magicLink: false, google: false })
   const [animate, setAnimate] = useState(false)
   const lock = useRef(false)
@@ -153,7 +163,7 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
 
   const restore = useCallback(async (language: Locale) => {
     const client = getApi(language)
-    const user = await client.session()
+    const user = await authDeadline(client.session())
     if (entry === 'home' && window.location.pathname === '/') {
       const url = new URL(window.location.href)
       const ids = url.searchParams.getAll('resume')
@@ -176,7 +186,7 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
       setScreen('signIn')
       return
     }
-    const next = await client.profile()
+    const next = await authDeadline(client.profile())
     if (!next) {
       setScreen('setupProfile')
       return
@@ -204,13 +214,16 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
   }, [config, entry, restore, run])
 
   useEffect(() => {
-    if (screen !== 'signIn' || !config.key || !config.url) return
+    if (screen !== 'signIn' || entry === 'home' || !config.key || !config.url) return
     let active = true
-    void getApi(locale).signInMethods()
-      .catch(() => ({ magicLink: false, google: false }))
-      .then(methods => { if (active) setSignInMethods(methods) })
+    void authDeadline(getApi(locale).signInMethods()).then(methods => {
+      if (active) {
+        setMethodsFailed(false)
+        setSignInMethods(methods)
+      }
+    }, () => { if (active) setMethodsFailed(true) })
     return () => { active = false }
-  }, [config, getApi, locale, screen])
+  }, [config, entry, getApi, locale, methodAttempt, screen])
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -393,6 +406,15 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
       </> : <>
         {offline && <Notice>{t.offline}</Notice>}
         {deletionError}
+        {screen === 'signIn' && methodsFailed && <>
+          <Notice error>{t.sessionUnavailable}</Notice>
+          <Button disabled={busy} onClick={() => {
+            apiRef.current = null
+            setMethodsFailed(false)
+            setMethodAttempt(attempt => attempt + 1)
+          }}>{t['verifier.retry']}</Button>
+          <Link className="action secondary" href="/demo">{t['landing.demo']}</Link>
+        </>}
         {feedback && <Notice>{t[feedback]}</Notice>}
         {profile && entry === 'home' && !inShell && <nav aria-label={t.navigation} className="core-nav">
           <button disabled={busy} aria-current={screen === 'myPayments' ? 'page' : undefined} onClick={showPayments}>{t.myPayments}</button>
@@ -495,7 +517,16 @@ function CoreSession({ config, entry }: { config: BackendConfig; entry: Entry })
         /> : <Notice error>{t.paymentUnavailable}</Notice>)}
         {(screen === 'loading' || screen === 'unavailable') && (!error
           ? <Notice>{t.loading}</Notice>
-          : <Button disabled={busy} onClick={() => { if (retry.current) void run(retry.current) }}>{t.retry}</Button>)}
+          : <>
+            <Button disabled={busy} onClick={() => {
+              // The SDK can share an in-flight lookup. Retry with a fresh client.
+              if (error === 'sessionUnavailable') apiRef.current = null
+              if (retry.current) void run(retry.current)
+            }}>
+              {error === 'sessionUnavailable' ? t['verifier.retry'] : t.retry}
+            </Button>
+            {error === 'sessionUnavailable' && <Link className="action secondary" href="/demo">{t['landing.demo']}</Link>}
+          </>)}
         {(profile || screen === 'setupProfile') && screen !== 'accepted' && !inShell && <footer className="core-footer">
           <Button secondary disabled={busy} onClick={signOut}>{t.signOut}</Button>
         </footer>}

@@ -517,8 +517,8 @@ Integration: `aws amplifygen3 integration connect bedrock --name constancia-ia -
 ### 7.2 Mitigation
 
 1. **Daily heartbeat (keep-alive), as built.** The scheduled GitHub Actions workflow `.github/workflows/keep-alive.yml` runs at 12:17 UTC every day (and on manual dispatch). It has two steps:
-   - `POST <backend>/rest/v1/rpc/heartbeat` as `anon` with the publishable key, both read from repository variables. It fails the job on any non-2xx response.
-   - `POST <app>/api/account/finish-deletions`, which finishes pending auth-user deletions (§5.3).
+   - `POST <backend>/rest/rpc/heartbeat` as `anon` with the publishable key, both read from repository variables. The job requires a 2xx response containing a JSON timestamp.
+   - Even after heartbeat failure, call `POST <app>/api/account/finish-deletions`, which finishes pending auth-user deletions (§5.3).
 
    The workflow has `contents: read` permission only and holds no AWS credentials. The repository defines no Lambda, EventBridge Scheduler, SAM template or CloudWatch alarm for it. This replaces the Lambda canary of the 2026-12-07 proposal, which was not built.
 

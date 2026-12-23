@@ -236,6 +236,7 @@
   "accessDenied": "Este pago o acción no está disponible para tu cuenta.",
   "paymentUnavailable": "Este pago no está disponible. Revisa el enlace o pregunta a quien lo compartió.",
   "offline": "No tienes conexión. Vuelve a conectarte e inténtalo de nuevo.",
+  "sessionUnavailable": "No pudimos iniciar sesión.",
   "requestFailed": "No pudimos completar la acción. Inténtalo de nuevo.",
   "backendUnavailable": "El servicio no está disponible. Inténtalo más tarde.",
   "loading": "Cargando…",

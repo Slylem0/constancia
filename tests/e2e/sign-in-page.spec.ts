@@ -301,3 +301,13 @@ test('screenshots of the email and code steps at 390 and 1280 px', async ({ page
     await page.screenshot({ path: `${dir}/signin-code-${width}.png` })
   }
 })
+
+test('001 AC-30: stalled session offers recovery', async ({ page }) => {
+  await mock(page)
+  await page.route('**/get-session*', () => {}, { times: 1 })
+  await page.goto('/join#i=abc')
+  await expect(page.getByText('We couldn’t start sign-in.')).toBeVisible({ timeout: 12000 })
+  await expect(page.getByRole('link', { name: 'Try the demo' })).toHaveAttribute('href', '/demo')
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(email(page)).toBeVisible()
+})

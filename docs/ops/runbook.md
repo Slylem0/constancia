@@ -75,3 +75,48 @@ paused for inactivity, run
 `aws amplifygen3 backend resume --app constancia-spike --region us-east-1`
 and poll `app get` for `READY`. An exhausted allowance needs its monthly reset
 before a Basic backend can resume.
+
+## Judging window (Jan 16–Feb 12, 2027)
+
+Record a baseline Jan 3, repeat Jan 15 and complete this checklist weekly through Feb 12.
+Record UTC time, readings, remaining allowance and owner for each action. Keep account
+identifiers and notification addresses private.
+
+- [ ] In GitHub Actions, verify the last successful **scheduled** keep-alive is under
+  36 hours old. Inspect both steps and compare backend Last used with the run time.
+  Configure a missing-success alert at 36 hours and test delivery to the on-call owner.
+  Anonymous traffic may not reset inactivity.
+- [ ] Open the live sample from the deployed site in a private window and verify the
+  certificate renders. Check the independent 30-minute static site monitor and existing
+  backend error metrics. Avoid frequent database probes.
+- [ ] In Amplify Basic usage, record consumption and projected month-end headroom for
+  backend (100 BCU-hours), builds plus server compute (5 vCPU-hours or 400 GB-hours),
+  CDN (1M requests or 100 GB), database (2 GB-month per account and 1 GiB per branch)
+  and shared auth email (about 100/day). Confirm one BCU maximum and paid overage off.
+  Apply the following actions to each meter.
+  - At 50%, review the daily trend and remove unnecessary traffic and preview builds.
+  - At 80%, notify Pablo and check daily. **Freeze builds** when either shared compute
+    meter reaches 80%. Defer releases until reset. Limit optional work on affected services.
+  - At 100%, stop affected work, report the outage and verify the reset or restored
+    capacity before resuming. Check static delivery before suggesting the demo.
+    CDN exhaustion can affect the demo too. Never enable paid overage as recovery.
+- [ ] Verify 14-day retention on each CloudWatch log group and review ingestion against
+  the 5 GB monthly planning allowance. Review model usage including screenshot tokens.
+  Confirm USD 1 and USD 5 actual-spend budget recipients and delivery. Alerts cannot cap
+  spending. Disable AI for zero incremental spend and use manual entry and standard letters.
+
+### Recovery
+
+In Actions, select **Keep production backend awake** and choose **Enable workflow**
+if disabled. Verify the default branch schedule and all three [variables](deploy.md#keep-alive-workflow).
+Inspect failed step logs and confirm both steps on the next scheduled run.
+For an inactivity pause, follow [Resume an inactive backend](deploy.md#resume-an-inactive-backend),
+wait for READY and repeat the live sample check. A heartbeat cannot resume a paused backend.
+For depleted BCU-hours, wait until the first day of the next UTC month before resuming.
+
+### Daily app limits
+
+At midnight in Bogotá (America/Bogota), each user's allowances reset for five
+certificates, ten screenshot reads, three AI letters and twenty new letter rows.
+Existing links and saved letters remain usable. At midnight UTC, the shared pool
+of 100 model slots for screenshots and letters resets.

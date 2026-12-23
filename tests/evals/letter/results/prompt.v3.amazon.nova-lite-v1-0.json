@@ -2,7 +2,7 @@
   "mode": "mock",
   "model_id": "amazon.nova-lite-v1:0",
   "prompt_version": "v3",
-  "fingerprint": "9ed7ad5d5ba3f8023e86ecc068d1d2eb908e15636f3c3ab54f3dfd2a5db5144a",
+  "fingerprint": "d2e8fa6ac5e2bedc03da2a5d34dc33cf226eed46d4adac38f3a786ad042383ff",
   "cases": 32,
   "samples": 96,
   "calls": 96,
