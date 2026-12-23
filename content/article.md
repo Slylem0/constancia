@@ -17,7 +17,9 @@ Category: `#social-good` · [Live app](https://constancia.amplify.app) · [Code]
 
 ## Summary of what we built
 
-Constancia is a bilingual (English and Spanish es-CO) web app for people paid by recurring clients who have no pay slips. The worker records a payment. The person who paid signs into a separate account and confirms it, disputes it or corrects it. The worker then issues an expiring, revocable certificate with monthly totals of payments both parties confirmed. A landlord opens it from a QR link without an account and can compare a 16-character code on the paper copy with the live record. The verifier never receives individual payments.
+Constancia is a bilingual (English and Spanish es-CO) web app for people paid by recurring clients who have no pay slips. The worker records a payment. The person who paid signs into a separate account and confirms it, disputes it or corrects it. The worker then issues an expiring, revocable certificate with monthly totals of payments both parties confirmed. A landlord opens it from a QR link without an account and can compare a 16-character code on the paper copy with the live record.
+
+For digital payments, the worker can add the last 4 characters of the transaction reference, and the payer confirms them with the amount. If the worker includes references in the certificate, a landlord can look for each payment in her own app or statement.
 
 Amazon Bedrock Nova Lite has two jobs. It drafts the wording of a reference letter from an issued certificate, and it reads a Nequi, Daviplata or Bancolombia screenshot to pre-fill the payment form. The worker reviews both. A fixed template writes the letter whenever the model is off, over quota or fails.
 

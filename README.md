@@ -56,7 +56,9 @@ Our pilot scenario is a caregiver paid by several households who needs to explai
 
 ## Solution
 
-The worker records a payment and shares a request with the client. The client signs in with their own account and confirms, disputes or proposes a correction. Only the current version confirmed by both parties counts. A correction starts a new version and needs the other party's confirmation again. The worker chooses a period and clients, then issues an expiring, revocable certificate with monthly aggregates, a QR link and a digest. A verifier can inspect the certificate without signing in and without seeing individual payments. A reference letter can be drafted from that certificate, and the worker reviews it before sharing. The worker can also upload a payment screenshot and get the form pre-filled for review. Constancia does not verify legal identity, the movement of money or a rental decision.
+The worker records a payment and shares a request with the client. The client signs in with their own account and confirms, disputes or proposes a correction. Only the current version confirmed by both parties counts. A correction starts a new version and needs the other party's confirmation again. The worker chooses a period and clients, then issues an expiring, revocable certificate with monthly aggregates, a QR link and a digest. A verifier can inspect the certificate without signing in. A reference letter can be drafted from that certificate, and the worker reviews it before sharing. The worker can also upload a payment screenshot and get the form pre-filled for review. Constancia does not verify legal identity, the movement of money or a rental decision.
+
+For digital payments, the worker can add the last 4 characters of the transaction reference, and the payer confirms them with the amount. If the worker includes references in the certificate, a landlord can look for each payment in her own app or statement.
 
 ## Try it
 
@@ -77,6 +79,7 @@ The demo certificate was seeded with the [demo runbook](docs/ops/demo.md), is la
 - Both Bedrock uses go through Amplify Gen 3's first-party Bedrock integration, pinned to one Nova Lite model ARN with a scoped invocation policy. Each has a per-user daily limit, they share a global cap of 100 calls a day, and a switch (`AI_ENABLED`) turns both off.
   - **Reference letter.** The model writes the wording and code inserts every number. Prompt v3 passed the live eval against Nova Lite with 96/96 letters clean on the first try and 0 unsafe responses accepted. A deterministic template letter covers quota, errors and timeouts.
   - **Screenshot reading (spec 007).** The model reads the amount, date, currency and method from a Nequi, Daviplata or Bancolombia screenshot and the form is pre-filled for the worker to review. Nothing is saved until she submits, and the image is not stored. Prompt v2 scored 10/10 on amount, date, currency and method in a live run over our 10 synthetic screenshots. Prompt v1 had scored 0/10 (the model wrapped its JSON in Markdown fences), then 3/10 on amounts (its own conversion to cents was off by 10x or 100x), before prompt v2 and the code-side conversion (commit `1bf33ae`).
+- Payment versions with a reference use the v2 hash format, which includes the reference. Versions without one keep the original format, preserving existing confirmations.
 - [HTML routes](next.config.ts) use `Cache-Control: no-cache`. Hashed Next.js assets keep immutable caching.
 - A scheduled GitHub Actions workflow ([`keep-alive.yml`](.github/workflows/keep-alive.yml)) calls the Data API `heartbeat` function daily to avoid the Basic backend's inactivity pause, then finishes pending auth deletions. It is **not** a Lambda/EventBridge deployment, and a real pause and resume has not been exercised.
 
@@ -133,7 +136,7 @@ Live on <https://constancia.amplify.app>, deployed from `main`:
 
 [Availability evidence](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/docs/ops/evidence/availability.md) records a successful live certificate check on December 20 and 11 failed scheduled keep-alive runs. A manual run succeeded on December 21 after the endpoint was fixed. We have not yet recorded a week of scheduled successes. [Branch deployments and logging](#why-amplify-gen-3) were enabled on December 16.
 
-The [feature specifications](docs/specs/) cover 001–012: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010), the public landing (011) and the guided demo (012).
+The [feature specifications](docs/specs/) cover 001–013: accounts, payments, correction, integrity, certificates, verifier, assisted screenshot reading (007), reference letter with template fallback (008), data rights and two-step deletion (009, revision 7), pilot instrumentation with isolated demo accounts (010), the public landing (011), the guided demo (012) and [digital payment references (013)](docs/specs/013-payment-reference.md).
 
 What was measured:
 

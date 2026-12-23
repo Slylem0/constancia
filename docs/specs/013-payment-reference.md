@@ -1,7 +1,7 @@
 ---
 id: 013
 title: Payment reference for digital payments
-status: approved   # draft | approved | implemented | rejected
+status: implemented   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-22
 ---

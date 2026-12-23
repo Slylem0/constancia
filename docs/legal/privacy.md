@@ -44,9 +44,9 @@ One account can be a worker in one place and a witness in another.
 | Your name (as you want it shown) | You | So the other person knows who you are. |
 | Language and time zone | You | To show the app in your language and with the right dates. |
 | The witness's chosen or approved display name (for example "Mrs. Patricia") | The witness, after authorization **[requires spec 001 amendment]** | To show who confirmed. |
-| Payments: amount, currency, date and method (cash, digital wallet, transfer or other); no free-text note | The worker or the witness | This is the record itself. |
+| Payments: amount, currency, date and method (cash, digital wallet, transfer or other), plus the last 4 characters of a payment reference (optional, digital payments only). No free-text note | The worker or the witness | This is the record itself. |
 | Confirmations: who confirmed, or said "doesn't match", and when | The witness or the worker | This is what makes a payment "confirmed by both parties". |
-| Shared summaries (certificates): months, number of confirmed payments, totals, witness names and the date each witness joined | Made by the app when the worker asks | So a verifier can check it. |
+| Shared summaries (certificates): months, number of confirmed payments, totals, witness names and the date each witness joined, plus optional payment details listed in section 4 | Made by the app when the worker asks | So a verifier can check it. |
 | Reference letters written with AI | Made by the app when the worker asks | So the worker can attach a letter. |
 | Your consent: what you accepted and when | Made by the app | We must be able to prove you agreed. |
 | Technical data: sign-in sessions, browser type, IP address, page requests | Your phone sends it | To keep your account safe and the service working. |
@@ -63,17 +63,22 @@ payer's name or phone, so crop those out before uploading. Do not upload a third
 identifying details without an appropriate basis. This optional feature must remain off for
 the real pilot until that risk is resolved.
 
+We never read payment references from screenshots. You enter the last 4 characters yourself.
+We erase them under the same rules as amounts and dates (section 10).
+
 ## 4. Who can see what
 
 | | Worker | Witness | Verifier (with a link) | Us (the operator) |
 |---|---|---|---|---|
 | Your email | Only her own | Only her own | Never | Yes |
-| Each payment | Yes, hers | Only payments made by her | **Never** | Yes |
+| Each payment | Yes, hers | Only payments made by her | Only the details shared below | Yes |
 | A shared summary | Yes | No | Only while the link is valid | Yes |
 
 - A witness **only** sees the payments that involve them, never the worker's other clients.
-- A verifier **only** sees totals per month, how many payments were confirmed, and the witness
-  names. Never single payments, notes or emails.
+- A verifier sees totals per month, how many payments were confirmed, and the witness
+  names. If the worker includes references, the verifier also sees the amount, currency, date
+  and last 4 reference characters for each confirmed payment with a reference in the summary.
+  The list does not identify who paid each amount. Notes and emails stay private.
 - Anyone who has a summary link or QR can open it until it expires or the worker cancels it.
   Share it only with the person who needs it.
 

@@ -18,6 +18,13 @@
 | Task | Participant | Result (success/assisted/fail) | Max assist level | Time | Worst severity |
 |---|---|---|---|---|---|
 
+### Digital payment references (spec 013)
+
+1. Do the payer and the receiver see the same reference for Nequi to Nequi, Daviplata,
+   Bancolombia and Bre-B transfers?
+2. Does each provider's statement show the reference of a movement?
+3. Can a worker find and type the reference within the 30 seconds of spec 002?
+
 ## 3. Observations (what we saw)
 - "[P1, P-T1] …"
 
