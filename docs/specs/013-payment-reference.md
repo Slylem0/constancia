@@ -1,14 +1,14 @@
 ---
 id: 013
 title: Payment reference for digital payments
-status: draft   # draft | approved | implemented | rejected
+status: approved   # draft | approved | implemented | rejected
 author: product-manager
 date: 2026-12-22
 ---
 
 # Payment reference for digital payments
 
-> Draft for Pablo's approval. Pablo made the product decision on 2026-12-22
+> Approved 2026-12-22 by the orchestrator under Pablo's decision ("option B, do it"). Pablo made the product decision on 2026-12-22
 > ([brief](../team/briefs/2026-12-22-payment-reference-spec.md)). This spec settles the details
 > inside that decision and reviews each choice as a security architect (see "Threat analysis").
 > It amends specs 002, 003, 004, 005, 006, 007, 008, 009 and 012 through one-line revision
