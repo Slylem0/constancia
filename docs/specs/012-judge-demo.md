@@ -19,6 +19,8 @@ Revision 2026-12-22 b — AC-13 to AC-16 added from the [December 22 mock review
 (ranks 1, 3, 5 and 8). They change wording, emphasis and one derived panel; no new behaviour in the ledger,
 no request and no storage. AC-8's ending is refined by AC-14.
 
+Revision 2026-12-22 c — [spec 013](013-payment-reference.md), effective once 013 is approved: one static line on Doña Luz's review screen mentions payment references (013 AC-30); no fixture, reducer, seed or sample change.
+
 ## Problem
 
 In the December 20 live walkthrough, a signed-out judge could inspect five payments over

@@ -8,6 +8,8 @@ date: 2026-12-22
 
 # Public verifier view
 
+> Rev. 8 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): a "Payment references" section appears only when the verified content carries `references`; every other certificate renders as before, and AC-2 is unchanged.
+
 > Rev. 7 (2026-12-22) distinguishes connection failures from pauses and adds recovery actions.
 
 > Rev. 6 (2026-12-22) adds confirmed totals by currency in AC-18.

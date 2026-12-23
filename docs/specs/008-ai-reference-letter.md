@@ -18,6 +18,8 @@ date: 2026-12-07
 > (withdrawn status), AC-7 changed (forbidden-terms list extended). New: AC-22 (template passes the
 > same checks), AC-23 (letters of a withdrawn certificate). The fixed box of AC-11 now carries the
 > extra sentence of spec 006 AC-2 automatically. Nothing is built yet.
+>
+> Rev. 5 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): letters ignore a certificate's opt-in `references` list, which AC-12 already keeps out of the model request.
 
 ## Problem
 A landlord asking for "an employment letter" expects a letter, not only a link. Marisol has no

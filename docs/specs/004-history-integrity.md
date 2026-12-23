@@ -34,6 +34,8 @@ date: 2026-12-09
 > - AC-2, AC-4 and AC-13 adjusted to match.
 > - Already built: the core ledger migration hashes `auth.uid()`. It must be changed and the
 >   vectors regenerated before real data (demo data only today).
+>
+> Rev. 6 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): a version with a payment reference hashes in the v2 canonical form (`constancia/payment_version/2`); versions without one keep the v1 bytes, so AC-3 and AC-4 gain v2 vectors and no existing hash changes.
 
 ## Problem
 A history anyone can silently edit is useless as evidence. Codex's critique, and ours: a hash

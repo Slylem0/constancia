@@ -12,6 +12,8 @@ date: 2026-12-07
 > name, phone and sometimes account digits, which are the witness's data. New: AC-10 (extract
 > only amount, currency, date and method; anything else is discarded), AC-11 (crop tip), AC-12
 > (no screenshot content in logs). Nothing is built yet.
+>
+> Rev. 5 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): screenshot reading never proposes a payment reference; AC-10's four fields stay the only output.
 
 > **D4 (ADR-002) resolved by Pablo: both AI uses are built.** The AI reference letter (spec 008,
 > to be written) is core MVP; this spec comes **after the core**. It is built only once specs

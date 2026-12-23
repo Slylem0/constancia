@@ -19,6 +19,8 @@ date: 2026-12-09
 > Rev. 5 (2026-12-09), matching spec 009 rev. 5, **amended per Pablo 2026-12-09**: AC-15 changed
 > (a deleting worker's certificates also lose their owner reference). AC-17 changed (the label
 > no longer shows the date the account closed: "Former witness (account deleted)").
+>
+> Rev. 6 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): an opt-in `references` list (date, amount, currency and reference ending of each confirmed payment that has one) is the only exception to AC-9's "no individual payments"; certificates issued without it are byte-identical to today's.
 
 ## Problem
 The history only opens doors if the worker can show it to a third party **without exposing

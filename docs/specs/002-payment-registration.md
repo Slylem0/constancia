@@ -18,6 +18,8 @@ date: 2026-12-07
 > be deleted. Removing it is simpler and stronger than the salted-commitment design in risks.md
 > §3.3, and the product works without it. AC-1 changed, AC-6 removed, AC-15 new. Nothing is built
 > yet.
+>
+> Rev. 5 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): `wallet` and `transfer` payments may carry the last 4 characters of their reference, a structured field (not free text, so AC-15 holds).
 
 ## Problem
 The worker has no record of what she is paid. For a payment to be confirmed, it must first exist

@@ -14,6 +14,8 @@ date: 2026-12-07
 > 002. AC-1 changed (no note), AC-8 changed (no optional reason), AC-13 new. "I don't recognise
 > this payment" is itself the reason; a correction carries its reason in the new values. Nothing
 > is built yet.
+>
+> Rev. 5 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): AC-1 also shows the reference ending, AC-5's correction may change or remove it, and AC-10 lists it among the changed fields.
 
 ## Problem
 What sets Constancia apart is that **two people acknowledge the same payment**. The witness must

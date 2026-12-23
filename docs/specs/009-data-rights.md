@@ -10,6 +10,8 @@ date: 2026-12-09
 
 > New in rev. 4 (2026-12-07). Source: `docs/legal/risks.md` R3, R15, R17 and §3 (deletion design).
 >
+> **Rev. 8 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): the export includes each version's `reference`; erasure treats it like amount and date, and AC-25 counts a null reference as a constant.**
+>
 > **Rev. 7 (2026-12-09): AC-17 keeps the "new account" flag after witness deletion
 > (`witness_was_new`), approved by Pablo after the security review.**
 >
