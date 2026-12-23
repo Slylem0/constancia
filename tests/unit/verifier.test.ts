@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Certificate } from '../../src/lib/verifier/certificate'
 import { canonicalize, fingerprint, matchesPaper, readToken, shortCode, verificationPath } from '../../src/lib/verifier/integrity'
 import { referenceSummary } from '../../src/lib/verifier/references'
+import { referenceVector as vector, withoutReferences } from './reference-fixture'
 
 describe('certificate integrity', () => {
   it('005 AC-1, AC-9 and 006 AC-3: uses JCS and a fixed SHA-256 vector', async () => {
@@ -31,9 +32,6 @@ it('006 AC-18: counts each month once and sums exact minor units separately', ()
   ])).toEqual({ count: 20n, amounts: new Map([['COP', 200000000n], ['USD', 9007199254740993n]]) })
 })
 
-// Spec 013 "Certificate content": three confirmed payments, two of them with a reference (631 bytes).
-const vector = '{"declared_count":"0","disputed_count":"0","expires_on":"2027-02-08","from_date":"2026-12-01","issued_on":"2027-01-09","months":[{"confirmed_count":"2","month":"2026-12","totals_minor":{"COP":"20000000"}},{"confirmed_count":"1","month":"2027-01","totals_minor":{"COP":"10000000"}}],"references":[{"amount_minor":"10000000","currency":"COP","paid_on":"2026-12-05","reference":"4821"},{"amount_minor":"10000000","currency":"COP","paid_on":"2027-01-09","reference":"M7K2"}],"to_date":"2027-01-09","witness_count":"1","witnesses":[{"display_name":"Doña Luz","new_account":"false","signed_up_on":"2026-11-02"}],"worker_name":"Marisol"}'
-
 it('013 AC-18: the browser serializes the certificate vector byte for byte, with and without references', async () => {
   const certificate = JSON.parse(vector) as Certificate
   const canonical = canonicalize(certificate)
@@ -42,9 +40,8 @@ it('013 AC-18: the browser serializes the certificate vector byte for byte, with
   const digest = await fingerprint(canonical)
   expect(digest).toBe('8436d92ecf7cf26cf1c05d6f3f4276e681b212b6c9ccc5351e799fe3667eee71')
   expect(shortCode(digest)).toBe('8436-D92E-CF7C-F26C')
-  const { references, ...without } = certificate
-  expect(references).toHaveLength(2)
-  expect(await fingerprint(canonicalize(without))).toBe('8a362e300a59a5a646ef23ddb5ac8832efd21b6f64dd5737ec4279f753d45e2b')
+  expect(certificate.references).toHaveLength(2)
+  expect(await fingerprint(canonicalize(withoutReferences()))).toBe('8a362e300a59a5a646ef23ddb5ac8832efd21b6f64dd5737ec4279f753d45e2b')
 })
 
 it('013 AC-21/22: the summary comes from verified content: list length, monthly confirmed counts, repeated endings', () => {
@@ -55,7 +52,5 @@ it('013 AC-21/22: the summary comes from verified content: list length, monthly 
   // Each repeated ending once, in order of first appearance.
   expect(referenceSummary(repeats).repeated).toEqual(['7730', '4821'])
   expect(referenceSummary(repeats).count).toBe(6n)
-  const plain: Certificate = { ...certificate }
-  delete plain.references
-  expect(referenceSummary(plain)).toEqual({ entries: [], count: 0n, total: 3n, repeated: [] })
+  expect(referenceSummary(withoutReferences())).toEqual({ entries: [], count: 0n, total: 3n, repeated: [] })
 })

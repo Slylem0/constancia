@@ -3,6 +3,7 @@ import { catalogs, type Locale } from '../../src/i18n/catalogs'
 import { letterText, template } from '../../src/lib/letter/render'
 import { validate } from '../../src/lib/letter/validate'
 import { snapshot } from './letter-fixture'
+import { withoutReferences, withReferences } from './reference-fixture'
 
 const languages = ['en', 'es-CO'] as const
 const digitRuns = (text: string) => text.match(/\p{Nd}+/gu) ?? []
@@ -91,4 +92,17 @@ it('renders the Spanish period and agrees with the confirmed-payment count', () 
   expect(render('1')).toContain('del período de enero a diciembre de 2026')
   expect(render('1')).toContain('1 pago confirmado por ambas partes')
   expect(render('2')).toContain('2 pagos confirmados por ambas partes')
+})
+
+it('013 AC-26: the opt-in reference list changes no letter, and no ending reaches its text', () => {
+  const digest = 'b234'.repeat(16)
+  for (const language of languages) {
+    for (const origin of ['template', 'ai'] as const) {
+      const without = letterText(withoutReferences(), digest, language, template(language), origin)
+      const listed = letterText(withReferences(), digest, language, template(language), origin)
+      expect(listed).toBe(without)
+      expect(listed).toContain('Marisol')
+      expect(listed).not.toMatch(/4821|M7K2/)
+    }
+  }
 })

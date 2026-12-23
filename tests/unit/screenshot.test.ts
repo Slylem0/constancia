@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import sharp from 'sharp'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { proposalSchema } from '../../src/lib/screenshot/proposal'
 import { prepareImage, readUpload } from '../../src/lib/screenshot/upload'
 import { parseModelProposal, screenshotBody } from '../../src/lib/screenshot/model'
@@ -76,4 +76,53 @@ it('AC-1 code converts the amount as shown to minor units; the model never does'
     .toEqual({ reason: 'schema' })
   expect(parseModelProposal(JSON.stringify({ amount_minor: 127500000, currency: 'COP', date: '2025-01-31', method: 'wallet' })))
     .toEqual({ reason: 'schema' })
+})
+
+it('013 AC-25: the route returns only the four fields and logs none of the reference-like values the model adds', async () => {
+  const decoys = { reference: 'M84729163', referencia: '9163', last4: '0000', account: '•••• 0000' }
+  const modelPath = '../../src/lib/screenshot/model'
+  vi.resetModules()
+  vi.doMock('@aws-amplifygen3/backend-client-js', () => ({
+    createClient: () => ({ rpc: (name: string) => ({ abortSignal: async () => name === 'my_profile'
+      ? { data: [{ user_id: 'worker' }], error: null, status: 200 }
+      : { data: true, error: null, status: 200 } }) }),
+  }))
+  vi.doMock('@aws-sdk/credential-providers', () => ({
+    fromNodeProviderChain: () => async () => ({ accessKeyId: 'unit-test', secretAccessKey: 'unit-test' }),
+  }))
+  vi.doMock(modelPath, async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/lib/screenshot/model')>(),
+    readWithBedrock: async () => ({ inputTokens: 12, outputTokens: 34,
+      text: JSON.stringify({ amount: '110000', currency: 'COP', date: '2025-12-05', method: 'wallet', ...decoys }) }),
+  }))
+  vi.stubEnv('AI_ENABLED', 'true')
+  vi.stubEnv('NEXT_PUBLIC_AMPLIFY_BACKEND_URL', 'http://backend.test')
+  vi.stubEnv('NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY', 'hpk_v1.local')
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+  try {
+    const { POST } = await import('../../src/app/api/screenshot/route')
+    const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#ffffff' } }).png().toBuffer()
+    const response = await POST(new Request('http://localhost/api/screenshot', {
+      method: 'POST', body: new Uint8Array(png), headers: {
+        authorization: 'Bearer unit-test', 'x-payment-link': '8d86d15a-9855-4106-91fe-6dabd6dcf641',
+        'content-type': 'image/png', 'content-length': String(png.length),
+      },
+    }))
+    expect(response.status).toBe(200)
+    const proposal = await response.json()
+    expect(Object.keys(proposal).sort()).toEqual(['amount_minor', 'currency', 'date', 'method'])
+    expect(proposal).toEqual({ amount_minor: 11000000, currency: 'COP', date: '2025-12-05', method: 'wallet' })
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(Object.keys(info.mock.calls[0][0]).sort()).toEqual(['input_tokens', 'latency_ms', 'output_tokens', 'schema_failure', 'status'])
+    const logged = JSON.stringify(info.mock.calls)
+    for (const value of Object.values(decoys)) expect(logged).not.toContain(value)
+    // Spec 013 D5: the prompt still asks for the four fields and never for a reference.
+    const { screenshotBody: body } = await import(modelPath)
+    expect(body({ format: 'jpeg', bytes: Buffer.from([1]) }).system[0].text).not.toMatch(/referen|last 4|últim/i)
+  } finally {
+    info.mockRestore()
+    vi.unstubAllEnvs()
+    for (const path of ['@aws-amplifygen3/backend-client-js', '@aws-sdk/credential-providers', modelPath]) vi.doUnmock(path)
+    vi.resetModules()
+  }
 })
