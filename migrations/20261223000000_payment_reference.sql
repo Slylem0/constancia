@@ -206,13 +206,14 @@ language sql security invoker set search_path = '' as $$
 $$;
 
 -- Both stable reads share the statement snapshot used for monthly totals.
-create function private.certificate_references(link_ids uuid[], from_date date, to_date date)
+create function private.certificate_references(actor text, link_ids uuid[], from_date date, to_date date)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_agg(jsonb_build_object(
     'amount_minor', p.amount_minor::text, 'currency', p.currency,
     'paid_on', to_char(p.paid_on, 'YYYY-MM-DD'), 'reference', p.reference
   ) order by p.paid_on, p.reference collate pg_catalog."C", p.currency collate pg_catalog."C", p.amount_minor)
   from public.payment_status p
+  join public.link l on l.id = p.link_id and l.worker_id = actor
   where p.link_id = any(link_ids) and p.paid_on between from_date and to_date
     and p.status = 'confirmed' and p.reference is not null
 $$;
@@ -225,7 +226,7 @@ declare
   entries jsonb;
 begin
   if include_references is true then
-    entries := private.certificate_references(link_ids, from_date, to_date);
+    entries := private.certificate_references(actor, link_ids, from_date, to_date);
     if entries is not null then
       return snapshot || jsonb_build_object('references', entries);
     end if;
@@ -284,7 +285,7 @@ $$;
 
 revoke execute on function private.normalize_reference(text,text),
   private.insert_version(uuid,public.link,int,text,bigint,text,date,text,text,text),
-  private.certificate_references(uuid[],date,date),
+  private.certificate_references(text,uuid[],date,date),
   private.certificate_content(text,date,date,uuid[],int,boolean),
   public.record_payment(uuid,numeric,text,date,text,text,text),
   public.correct_payment(uuid,text,numeric,text,date,text,text,text),
