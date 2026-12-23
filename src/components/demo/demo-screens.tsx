@@ -1,20 +1,22 @@
+import { useEffect, useRef } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import { currentVersion, roleOf, statusOf, versionHistory, type Payment, type Version } from '../../lib/demo/ledger'
 import { sampleLetter, type SampleLetter } from '../../lib/demo/letter'
 import { groupByMonth, type Month } from '../../lib/demo/months'
 import { exercise, exerciseId } from '../../lib/demo/sample'
-import { actorFor, consequence, disputeAmountMinor, exercisePayment, type Action, type TourState } from '../../lib/demo/tour'
+import { actorFor, consequence, disputeAmountMinor, exercisePayment, type TourState } from '../../lib/demo/tour'
 import { displayDate } from '../../lib/verifier/certificate'
 import { Button, interpolate, Notice, ScreenTitle, type Messages } from '../core-controls'
 import { StatusStamp } from '../payment-status'
 import { money, paymentDate } from '../payment-values'
+import { canTryOldAmount, type ReplayAction } from './replay'
 import { nameOf, roleName } from './demo-parts'
 
 // The tour's screens. They use the product's own markup and classes (receipts, status stamps, facts, notices)
 // and its wording, but not its components that talk to the API client, so no screen here can make a request.
 // Mirrored from src/components/payments.tsx: PaymentList, PaymentDetail and VersionHistory.
 
-type Dispatch = (action: Action) => void
+type Dispatch = (action: ReplayAction) => void
 type Props = { t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }
 
 const zone = 'America/Bogota'
@@ -172,11 +174,34 @@ function Counts({ payment, viewer, t }: { payment: Payment; viewer: TourState['r
   return <div><dt>{t['demo.counts.label']}</dt><dd>{value}</dd></div>
 }
 
+function OldAmount({ t, locale, state, dispatch }: Props) {
+  const result = useRef<HTMLParagraphElement>(null)
+  const rejected = state.error === 'stale'
+  useEffect(() => {
+    if (rejected) result.current?.focus()
+  }, [rejected])
+
+  return <div className="demo-replay">
+    <p className="demo-tally-label">{t['demo.stale.simulation']}</p>
+    {!rejected && <Button secondary onClick={() => dispatch({ type: 'tryOldAmount' })}>
+      {t['demo.stale.action']}
+    </Button>}
+    <p role="status" ref={result} tabIndex={-1}>
+      {rejected && <><strong>{interpolate(t['demo.stale.result'], { amount: cop(exercise.amount_minor, locale) })}</strong> {t['demo.stale.reason']}</>}
+    </p>
+    {rejected && <a target="_blank" rel="noopener"
+      href="https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232">
+      {t['demo.stale.test']}
+    </a>}
+  </div>
+}
+
 /**
  * 012 AC-16: on the "Doesn't match" path, what the correction changes (the exercise month's confirmed total)
  * and what it does not (the sample period behind the live certificate). Every figure comes from the tour state.
  */
-function Tally({ t, locale, state }: Pick<Props, 't' | 'locale' | 'state'>) {
+function Tally(props: Props) {
+  const { t, locale, state } = props
   const shown = consequence(state)
   if (!shown) return null
   const { period } = shown
@@ -188,6 +213,7 @@ function Tally({ t, locale, state }: Pick<Props, 't' | 'locale' | 'state'>) {
     <p className="help">{interpolate(t['demo.consequence.unchanged'], {
       from: monthName(period.from, locale, false), to: monthName(period.to, locale, false),
       count: period.count, total: cop(period.total_minor, locale) })}</p>
+    {canTryOldAmount(state) && <OldAmount {...props} />}
   </section>
 }
 
@@ -232,7 +258,7 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
   const notice = state.notice && notices[state.notice]
   return <>
     <ScreenTitle>{worker ? t.paymentDetails : t.reviewPayment}</ScreenTitle>
-    {tour && <Tally t={t} locale={locale} state={state} />}
+    {tour && <Tally dispatch={dispatch} t={t} locale={locale} state={state} />}
     <article className={`receipt featured ${status}${state.notice === 'confirmed' && status === 'confirmed' ? ' just-confirmed' : ''}`}>
       <strong className="amount">{cop(version.amount_minor, locale)}</strong>
       <StatusStamp status={status} t={t} />

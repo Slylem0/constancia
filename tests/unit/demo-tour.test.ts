@@ -1,3 +1,4 @@
+import { replayReducer } from '../../src/components/demo/replay'
 import { expect, test } from 'vitest'
 import { currentVersion, statusOf, versionHistory } from '../../src/lib/demo/ledger'
 import { correctedId, exerciseId, periodTo } from '../../src/lib/demo/sample'
@@ -261,4 +262,18 @@ test('012 AC-16: December\'s confirmed total goes from zero to COP 90,000; the J
   expect(consequence(pending)).toEqual({ month: '2026-12', confirmed_minor: 0, period })
   const counted = run([{ type: 'switchRole', role: 'worker' }, { type: 'openPayment', id: exerciseId }, { type: 'confirm' }], pending)
   expect(consequence(counted)).toEqual({ month: '2026-12', confirmed_minor: disputeAmountMinor, period })
+})
+
+test('012 AC-18: rejecting version 1 preserves the counted payment and navigation clears the result', () => {
+  const pending = run([...happy.slice(0, 4), { type: 'startMismatch' }, { type: 'mismatch' },
+    { type: 'switchRole', role: 'worker' }, { type: 'openPayment', id: exerciseId }])
+  const attempt = { type: 'tryOldAmount' } as const
+  expect(replayReducer(pending, attempt)).toBe(pending)
+  const counted = tourReducer(pending, { type: 'confirm' })
+  const rejected = replayReducer(counted, attempt)
+  expect(rejected.error).toBe('stale')
+  expect(rejected.payments).toBe(counted.payments)
+  expect(consequence(rejected)?.confirmed_minor).toBe(9000000)
+  expect(replayReducer(rejected, { type: 'back' })).toEqual(tourReducer(counted, { type: 'back' }))
+  expect(replayReducer(rejected, { type: 'reset' })).toEqual(initialState())
 })

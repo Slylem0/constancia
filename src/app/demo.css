@@ -118,6 +118,9 @@ html:has(.demo) { scroll-padding-block-start: 8rem; }
 .demo-tally-label { color: var(--ink-2); font-size: var(--text-s); font-weight: 700; }
 .demo-tally-total { color: var(--ink); font: 600 var(--text-xl) / 1.15 var(--font-display); font-variant-numeric: tabular-nums; }
 .demo-tally .help { margin-block-start: var(--space-1); }
+.demo-replay { margin-block-start: var(--space-3); padding-block-start: var(--space-3); border-top: 1px dashed var(--ink-2); }
+.demo-replay .demo-tally-label { margin-block-end: var(--space-2); }
+.demo-replay a { display: inline-flex; align-items: center; min-height: var(--tap-min); font-size: var(--text-s); color: var(--carbon); }
 
 .demo-letter { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-s); line-height: 1.55; }
 .demo-separate { margin-block: var(--space-5); }

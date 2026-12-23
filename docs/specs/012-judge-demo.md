@@ -21,6 +21,10 @@ no request and no storage. AC-8's ending is refined by AC-14.
 
 Revision 2026-12-22 c — [spec 013](013-payment-reference.md), effective once 013 is approved: one static line on Doña Luz's review screen mentions payment references (013 AC-30); no fixture, reducer, seed or sample change.
 
+Revision 2026-12-23 — AC-17 and AC-18 approved by the orchestrator 2026-12-23 from judging 2026-12-22b
+(ranks 4 and 9). The optional local replay makes the version rule testable and keeps the landlord story
+separate from December without adding backend work.
+
 ## Problem
 
 In the December 20 live walkthrough, a signed-out judge could inspect five payments over
@@ -173,6 +177,15 @@ outputs where available. If generation would add spend, use the template pending
   Marisol confirms it — and beneath it “June–November certificate unchanged: 20 payments, COP 2,000,000”,
   also computed from the tour state (the confirmed payments inside the sample period). No figure in this
   panel is written into the view.
+
+- **AC-17** — The counted guide ends with “December is outside the sample. See what a landlord receives.”
+  Use natural es-CO and keep the sample history guide distinct.
+- **AC-18** — Once Marisol confirms version 2, offer “Try confirming the old amount” as a secondary
+  action beside the December total. Simulate the server rule locally, label the simulation, and focus
+  a status explaining why version 1 (COP 100,000) is rejected. Only the agreed version counts.
+  Keep December at COP 90,000 and link to the [server test](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232)
+  in a new tab with noopener. Back and Reset clear the result. The tour can finish without the attempt.
+  Check both locales by keyboard at 390 and 1280 px with AC-4 and AC-10 intact.
 
 ## Clarifications from the tour build (2026-12-21)
 

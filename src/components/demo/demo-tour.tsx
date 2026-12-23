@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { useEffect, useReducer, useRef } from 'react'
 import { catalogs } from '../../i18n/catalogs'
 import { LanguageSwitch } from '../../i18n/language-switch'
-import { guide, initialState, tourReducer } from '../../lib/demo/tour'
+import { guide, initialState } from '../../lib/demo/tour'
 import { currentVersion } from '../../lib/demo/ledger'
 import { interpolate } from '../core-controls'
 import { DemoBar, Guide, roleName, RoleSwitch } from './demo-parts'
 import { ClientScreen, LetterScreen, PaymentScreen, RecordScreen, WorkerHome } from './demo-screens'
+import { replayReducer } from './replay'
 import { useDemoLocale } from './use-locale'
 
 // Spec 012: the judge tour at `/demo`. A local simulation, in memory only: no request, no storage of the
@@ -17,7 +18,7 @@ import { useDemoLocale } from './use-locale'
 
 export function DemoTour({ demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL ?? '' }: { demoUrl?: string }) {
   const [locale, chooseLocale] = useDemoLocale()
-  const [state, dispatch] = useReducer(tourReducer, undefined, initialState)
+  const [state, dispatch] = useReducer(replayReducer, undefined, initialState)
   const t = catalogs[locale]
   const props = { t, locale, state, dispatch }
   const { step } = guide(state)

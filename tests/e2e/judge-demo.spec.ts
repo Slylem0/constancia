@@ -347,6 +347,50 @@ for (const locale of locales) {
     expect(attempts).toEqual([])
   })
 
+  test(`012 AC-17/18: December stays outside the sample and a stale confirmation is rejected (${locale})`, async ({ context, page }, info) => {
+    const width = info.project.name === 'mobile' ? 390 : 1280
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+    const { requests, attempts } = await watch(context)
+    await enter(page, locale)
+    await recordAndAsk(page, t)
+    await page.locator('.demo-choices button').nth(1).click()
+    await press(page, t['demo.mismatch.send'])
+    await press(page, t['demo.switchTo'].replace('{name}', 'Marisol'))
+    await press(page, t['demo.openExercise'])
+    const action = locale === 'en' ? 'Try confirming the old amount' : 'Intentar confirmar el valor anterior'
+    await expect(page.getByRole('button', { name: action })).toHaveCount(0)
+    await press(page, t.confirmPayment)
+    await expect(step(page)).toContainText(locale === 'en'
+      ? 'December is outside the sample. See what a landlord receives.'
+      : 'Diciembre no está en la muestra. Mira lo que recibe un arrendador.')
+    const tally = page.locator('.demo-tally')
+    const total = tally.locator('.demo-tally-total')
+    await expect(total).toHaveText(cop('90,000'))
+    const before = requests.length
+    await press(page, action)
+    const result = tally.getByRole('status')
+    await expect(result).toBeFocused()
+    await expect(result).toContainText(cop('100,000'))
+    await expect(result).toContainText(t['demo.stale.reason'])
+    await expect(tally).toContainText(t['demo.stale.simulation'])
+    await expect(total).toHaveText(cop('90,000'))
+    const link = tally.getByRole('link')
+    await expect(link).toHaveAttribute('href', 'https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232')
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', 'noopener')
+    await accessible(page)
+    expect(requests.slice(before)).toEqual([])
+    expect(attempts).toEqual([])
+    if (process.env.DEMO_STALE_SHOTS) {
+      await page.evaluate(() => window.scrollTo({ top: 0 }))
+      await page.screenshot({ path: `${process.env.DEMO_STALE_SHOTS}/${locale}-${width}.png`, fullPage: true })
+    }
+    await press(page, t.back)
+    await expect(result).toHaveCount(0)
+    await press(page, t['demo.viewLetter'])
+    await expect(step(page)).toHaveAttribute('data-step', 'done')
+  })
+
   test(`012 AC-12: screenshots of the "Doesn't match" path (${locale})`, async ({ context, page }, info) => {
     test.skip(!disputeShots || info.project.name !== 'desktop', 'Set DEMO_DISPUTE_SHOTS=1; desktop project only')
     await watch(context)
