@@ -132,6 +132,10 @@
 
 .verifier-total strong { white-space: nowrap; }
 
+/* A payment reference ending (spec 013): the interface face with tabular figures, never monospace, which is
+   kept for the fingerprint. The app loads this file too (certificates.tsx), so its receipts use the same rule. */
+.reference-ending { font-variant-numeric: lining-nums tabular-nums; }
+
 .site-header > a.wordmark {
   min-height: var(--tap-min);
   text-decoration: none;
