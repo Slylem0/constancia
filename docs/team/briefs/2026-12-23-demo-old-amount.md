@@ -1,4 +1,4 @@
-# Brief: demo-old-amount — frontend + design (Kiro)
+# Brief: demo-old-amount — frontend + design (Codex; reassigned from Kiro, monthly limit reached)
 
 Preamble: read and adopt `docs/team/roles/frontend-engineer.md`. Read `AGENTS.md` and `docs/specs/012-judge-demo.md` first.
 
@@ -11,7 +11,7 @@ The judge demo (`/demo`) shows the correction rule: a payer corrects 100,000 to 
 
 ## Process
 
-Spec first: add a rev entry and ACs (one for each change) to `docs/specs/012-judge-demo.md`, marked "approved by the orchestrator 2026-12-23 from judging 2026-12-22b". Then TDD: failing tests in `tests/unit/demo-tour.test.ts` (state machine: stale attempt rejected, total unchanged, reset restores) and `tests/e2e/judge-demo.spec.ts` (both locales, 390 and 1280), then the code. After any catalog change run `node scripts/letter-evals --record-mock`. Commit atomically with conventional messages.
+Spec first: add a rev entry and ACs (one for each change) to `docs/specs/012-judge-demo.md`, marked "approved by the orchestrator 2026-12-23 from judging 2026-12-22b". Then TDD: failing tests in `tests/unit/demo-tour.test.ts` (state machine: stale attempt rejected, total unchanged, reset restores) and `tests/e2e/judge-demo.spec.ts` (both locales, 390 and 1280), then the code. After any catalog change run `node scripts/letter-evals --record-mock`. Codex cannot commit: leave changes uncommitted.
 
 ## Files you may edit
 
@@ -27,4 +27,4 @@ Everything else: landing, verifier, story, migrations, README, article. No deplo
 
 ## Delivery
 
-"Delivery" block from AGENTS.md, with the commit list.
+"Delivery" block from AGENTS.md.
