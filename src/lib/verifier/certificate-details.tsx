@@ -1,6 +1,8 @@
+import { useId } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import { certificateWitnessLabel, displayAmount, displayDate, type Certificate, type CertificateWitness } from './certificate'
 import { verifierMessages } from './messages'
+import { referenceSummary } from './references'
 
 export function displayWitnessLabel(witness: CertificateWitness, locale: Locale) {
   // Older signed snapshots distinguish a dated closure from account deletion.
@@ -12,6 +14,8 @@ export function displayWitnessLabel(witness: CertificateWitness, locale: Locale)
 
 export function CertificateDetails({ certificate, locale }: { certificate: Certificate; locale: Locale }) {
   const t = verifierMessages(locale)
+  const referencesHeading = useId()
+  const references = referenceSummary(certificate)
   const date = (value: string) => displayDate(value, locale)
   const count = (value: string) => new Intl.NumberFormat(locale).format(BigInt(value))
   // Disputed and declared-only payments never enter the totals; say so next to their counts.
@@ -73,6 +77,32 @@ export function CertificateDetails({ certificate, locale }: { certificate: Certi
           ))}
         </ul>
       </section>
+      {/* Spec 013: last, so the verifier, the issue preview and the printable stay identical above it. */}
+      {references.entries.length > 0 && (
+        <section className="verifier-references">
+          <h2 id={referencesHeading}>{t('references')}</h2>
+          <p>{t('referencesCount', { count: count(String(references.count)), total: count(String(references.total)) })}</p>
+          <p>{t('referencesSource', { worker: certificate.worker_name })}</p>
+          <p>{t('referencesCheck', { worker: certificate.worker_name })}</p>
+          {references.repeated.length > 0 && <p>{t('referencesRepeated', {
+            endings: new Intl.ListFormat(locale, { type: 'conjunction' }).format(references.repeated),
+          })}</p>}
+          <table aria-labelledby={referencesHeading}>
+            <thead><tr>
+              <th scope="col">{t('referenceDate')}</th><th scope="col">{t('referenceAmount')}</th><th scope="col">{t('referenceEnding')}</th>
+            </tr></thead>
+            <tbody>
+              {references.entries.map((entry, index) => (
+                <tr key={index}>
+                  <th scope="row">{date(entry.paid_on)}</th>
+                  <td>{displayAmount(entry.amount_minor, entry.currency, locale)}</td>
+                  <td className="reference-ending">{entry.reference}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </>
   )
 }

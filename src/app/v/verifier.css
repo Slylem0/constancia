@@ -86,7 +86,8 @@
   margin-block: var(--space-5);
 }
 
-.verifier-months {
+.verifier-months,
+.verifier-references table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
@@ -98,12 +99,17 @@
 }
 
 .verifier-months th,
-.verifier-months td {
+.verifier-months td,
+.verifier-references th,
+.verifier-references td {
   text-align: start;
   vertical-align: top;
   padding: var(--space-2) var(--space-1);
   border-bottom: 1px solid var(--rule);
 }
+
+/* Spec 013: the currency stays with its figures; the date and the headings wrap instead, so 360 px never scrolls. */
+.verifier-references td:nth-child(2) { white-space: nowrap; }
 
 .verifier-witnesses li {
   margin-block: var(--space-3);

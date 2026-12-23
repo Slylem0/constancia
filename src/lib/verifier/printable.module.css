@@ -23,6 +23,7 @@
   width: 100%;
   border-collapse: collapse;
   text-align: start;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .document td,

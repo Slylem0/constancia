@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { PrintableCertificate, defaultValidityDays, verificationQr } from '../../src/lib/verifier/printable'
-import type { Certificate } from '../../src/lib/verifier/certificate'
+import { displayAmount, displayDate, type Certificate } from '../../src/lib/verifier/certificate'
 import { catalogs } from '../../src/i18n/catalogs'
 import forbiddenTerms from '../../src/lib/verifier/forbidden-terms.json'
 
@@ -110,5 +110,82 @@ test('judge-polish: disputed and declared-only counts are explained in both lang
     const disputedOnly = render(locale, { declared_count: '0', disputed_count: '1' })
     expect(disputedOnly).toContain(expected[locale].one[0])
     expect(disputedOnly).not.toContain(expected[locale].one[1])
+  }
+})
+
+// Spec 013: the opt-in list. 4821 repeats on purpose (AC-22).
+const listed: Certificate = {
+  ...certificate,
+  references: [
+    { amount_minor: '10000000', currency: 'COP', paid_on: '2027-01-05', reference: '4821' },
+    { amount_minor: '11000000', currency: 'COP', paid_on: '2027-01-12', reference: 'M7K2' },
+    { amount_minor: '10000000', currency: 'COP', paid_on: '2027-01-19', reference: '4821' },
+  ],
+}
+const render = (content: Certificate, locale: 'en' | 'es-CO') =>
+  renderToStaticMarkup(createElement(PrintableCertificate, { certificate: content, locale, token, origin, digest }))
+const readable = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").replace(/[\u00a0\u202f]/g, ' ')
+const sectionOf = (html: string) => html.match(/<section class="verifier-references">[\s\S]*?<\/section>/)?.[0]
+
+test('013 AC-20: without references nothing changes; with them, one section after the clients and the rest byte-identical', () => {
+  for (const locale of ['en', 'es-CO'] as const) {
+    const plain = render(certificate, locale)
+    expect(sectionOf(plain)).toBeUndefined()
+    for (const key of ['verifier.references', 'verifier.referenceEnding', 'verifier.referencesCheck'] as const) {
+      expect(readable(plain)).not.toContain(catalogs[locale][key].split('{')[0])
+    }
+    const html = render(listed, locale)
+    const section = sectionOf(html)!
+    expect(html.replace(section, '')).toBe(plain)
+    const clients = html.indexOf('</section>', html.indexOf('class="verifier-witnesses"')) + '</section>'.length
+    expect(html.indexOf(section)).toBe(clients)
+  }
+})
+
+test('013 AC-21/23: the section prints in the document language: count, source, check, then one row per entry', () => {
+  const endings: string[][] = []
+  for (const locale of ['en', 'es-CO'] as const) {
+    const t = catalogs[locale]
+    const section = sectionOf(render(listed, locale))!
+    const lines = [
+      `<h2 id="`, `>${t['verifier.references']}</h2>`,
+      `<p>${t['verifier.referencesCount'].replace('{count}', '3').replace('{total}', '7')}</p>`,
+      `<p>${t['verifier.referencesSource'].replace('{worker}', 'Doña Patricia Núñez')}</p>`,
+      `<p>${t['verifier.referencesCheck'].replace('{worker}', 'Doña Patricia Núñez')}</p>`,
+      `<table aria-labelledby="`,
+      `<th scope="col">${t['verifier.referenceDate']}</th><th scope="col">${t['verifier.referenceAmount']}</th><th scope="col">${t['verifier.referenceEnding']}</th>`,
+    ]
+    const positions = lines.map(line => section.indexOf(line))
+    expect(positions.every(position => position >= 0), String(positions)).toBe(true)
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+    // The table is named by the section heading.
+    const id = section.match(/<h2 id="([^"]+)"/)![1]
+    expect(section).toContain(`<table aria-labelledby="${id}">`)
+    const rows = [...section.matchAll(/<tr><th scope="row">(.*?)<\/th><td>(.*?)<\/td><td class="reference-ending">(.*?)<\/td><\/tr>/g)]
+      .map(match => match.slice(1).map(readable))
+    expect(rows).toEqual(listed.references!.map(entry =>
+      [displayDate(entry.paid_on, locale), displayAmount(entry.amount_minor, entry.currency, locale).replace(/[\u00a0\u202f]/g, ' '), entry.reference]))
+    expect(rows[0].slice(0, 2)).toEqual(locale === 'en' ? ['January 5, 2027', 'COP 100,000'] : ['5 de enero de 2027', '$ 100.000'])
+    endings.push(rows.map(row => row[2]))
+  }
+  expect(endings[0]).toEqual(endings[1])
+  expect(endings[0]).toEqual(['4821', 'M7K2', '4821'])
+})
+
+test('013 AC-22: repeated endings are listed once each, in order of first appearance, with the page language list format', () => {
+  const entry = (reference: string, day: string) => ({ amount_minor: '10000000', currency: 'COP', paid_on: `2027-01-${day}`, reference })
+  const twice = { ...listed, references: [entry('4821', '05'), entry('7730', '06'), entry('M7K2', '07'), entry('7730', '08'), entry('4821', '09')] }
+  const expected = { en: '4821 and 7730', 'es-CO': '4821 y 7730' } as const
+  for (const locale of ['en', 'es-CO'] as const) {
+    const t = catalogs[locale]['verifier.referencesRepeated']
+    const section = sectionOf(render(twice, locale))!
+    const line = `<p>${t.replace('{endings}', expected[locale])}</p>`
+    expect(section).toContain(line)
+    // After the check instruction and before the table.
+    expect(section.indexOf(catalogs[locale]['verifier.referencesCheck'].split('{')[0])).toBeLessThan(section.indexOf(line))
+    expect(section.indexOf(line)).toBeLessThan(section.indexOf('<table'))
+    expect(sectionOf(render(listed, locale))).toContain(`<p>${t.replace('{endings}', '4821')}</p>`)
+    const single = { ...listed, references: [entry('4821', '05'), entry('M7K2', '06'), entry('7730', '07')] }
+    expect(sectionOf(render(single, locale))).not.toContain(t.split('{endings}')[0])
   }
 })
