@@ -16,7 +16,7 @@ Check Marisol’s December total before you accept the correction. The payment c
 
 What if Marisol still has the first amount open in another tab? Postgres checks the version and its hash when she confirms. It rejects a reply to the old version, so her click can’t approve a figure she never saw.
 
-Marisol can share a dated summary of confirmed payments with a rental reviewer. The reviewer scans a QR code to open the certificate without an account. Marisol can revoke the link before it expires. For digital payments, Marisol can include the last 4 characters of each transaction reference so the reviewer can look up the payment in her own app or statement. The certificate shows what two accounts agreed on. It cannot establish that cash changed hands.
+Marisol can share a dated summary of confirmed payments with a rental reviewer. The reviewer scans a QR code to open the certificate without an account. Marisol can revoke the link before it expires. For digital payments, Marisol can include the last 4 characters of each transaction reference so the reviewer can ask Marisol to show the matching movement in her app or statement. The certificate shows what two accounts agreed on. It cannot establish that cash changed hands.
 
 The demo uses fictional people and saves nothing. We have yet to test whether rental agencies will accept this record.
 

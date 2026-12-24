@@ -3,7 +3,7 @@
 
 # A changed amount should not keep its old confirmation
 
-[Open the guided demo](https://constancia.amplify.app/demo), choose **Try a correction** on December 5 and watch COP 90,000 count once. It takes about a minute, needs no account and saves nothing.
+[Open the guided demo](https://constancia.amplify.app/demo), choose **Try a correction** on December 5 and watch COP 90,000 count once, then press **Try confirming the old amount** and see COP 100,000 rejected while December stays at 90,000. It takes about a minute, needs no account and saves nothing.
 
 You play both people. As Marisol, a caregiver, you record a COP 100,000 cash payment from Doña Luz and ask her to confirm it. On Doña Luz's phone you choose Try a correction (the app's Doesn't match), because in this tour she paid COP 90,000. Her amount becomes version 2 and counts as her confirmation. Version 1 stops counting. Back on Marisol's phone, December shows no confirmed payment while version 2 waits. When Marisol confirms it, December counts COP 90,000, once.
 
@@ -19,7 +19,7 @@ Category: `#social-good` · [Live app](https://constancia.amplify.app) · [Code]
 
 Constancia is a bilingual (English and Spanish es-CO) web app for people paid by recurring clients who have no pay slips. The worker records a payment. The person who paid signs into a separate account and confirms it, disputes it or corrects it. The worker then issues an expiring, revocable certificate with monthly totals of payments both parties confirmed. A landlord opens it from a QR link without an account and can compare a 16-character code on the paper copy with the live record.
 
-For digital payments, the worker can add the last 4 characters of the transaction reference, and the payer confirms them with the amount. If the worker includes references in the certificate, a landlord can look for each payment in her own app or statement.
+For digital payments, the worker can add the last 4 characters of the transaction reference, and the payer confirms them with the amount. If the worker includes references in the certificate, a landlord can ask the worker to show the matching movement in the worker's app or statement.
 
 Amazon Bedrock Nova Lite has two jobs. It drafts the wording of a reference letter from an issued certificate, and it reads a Nequi, Daviplata or Bancolombia screenshot to pre-fill the payment form. The worker reviews both. A fixed template writes the letter whenever the model is off, over quota or fails.
 

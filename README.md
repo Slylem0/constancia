@@ -10,6 +10,7 @@ A payment history for people paid in cash, where every payment is confirmed by b
 2. Pick up Doña Luz's phone and choose **Try a correction** (the Doesn't match path). In this tour she paid COP 90,000, so her amount becomes version 2.
 3. Back on Marisol's phone, December has no confirmed payment. Version 1 no longer counts and version 2 is waiting for Marisol.
 4. Marisol confirms version 2. December now counts COP 90,000, once.
+5. Press **Try confirming the old amount**. The demo simulates the server's answer: COP 100,000 is rejected because version 1 was replaced, and December stays at COP 90,000. The screen links to the database test that enforces this rule.
 
 The database tests [verify that Postgres rejects confirmations of old versions](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232) and [check version hashes against independent test vectors](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L14).
 
@@ -58,7 +59,7 @@ Our pilot scenario is a caregiver paid by several households who needs to explai
 
 The worker records a payment and shares a request with the client. The client signs in with their own account and confirms, disputes or proposes a correction. Only the current version confirmed by both parties counts. A correction starts a new version and needs the other party's confirmation again. The worker chooses a period and clients, then issues an expiring, revocable certificate with monthly aggregates, a QR link and a digest. A verifier can inspect the certificate without signing in. A reference letter can be drafted from that certificate, and the worker reviews it before sharing. The worker can also upload a payment screenshot and get the form pre-filled for review. Constancia does not verify legal identity, the movement of money or a rental decision.
 
-For digital payments, the worker can add the last 4 characters of the transaction reference, and the payer confirms them with the amount. If the worker includes references in the certificate, a landlord can look for each payment in her own app or statement.
+For digital payments, the worker can add the last 4 characters of the transaction reference, and the payer confirms them with the amount. If the worker includes references in the certificate, a landlord can ask the worker to show the matching movement in the worker's app or statement.
 
 ## Try it
 
