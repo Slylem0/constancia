@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
 import { money } from '../payment-values'
-import { qrPath } from './qr'
+import { Banknote, ConfirmPhone, ScanPhone } from './device'
 import { plainSpaces, sample, upper } from './sample'
 import { CertificateFace, CheckMark, SlipFace } from './sheet'
 
@@ -45,7 +45,7 @@ function Drawing({ n, t, locale }: { n: number; t: Messages; locale: Locale }) {
       {Array.from({ length: 7 }, (_, i) => <span key={i} className={`cs-day${i < 5 && i % 2 === 0 ? ' marked' : ''}`}>
         <span>{utc({ weekday: 'short' }).format(at(sample.firstMonth, 12 + i))}</span><b>{12 + i}</b>
         {i < 5 && i % 2 === 0 && <span className={`cs-note ${arrive}`} style={after(150 + i * 70)}>
-          <svg viewBox="0 0 64 36"><rect x="1.5" y="1.5" width="61" height="33" rx="3" /><circle cx="32" cy="18" r="8" /></svg>
+          <Banknote />
         </span>}
       </span>)}
     </span>
@@ -53,7 +53,7 @@ function Drawing({ n, t, locale }: { n: number; t: Messages; locale: Locale }) {
 
   if (n === 2) return <div className="cs-form">
     <span className="cs-form-title">{t['landing.story.v.form']}</span>
-    <span className="cs-filled"><i /><i /></span>
+    <span className="cs-filled"><i>{t['demo.name.marisol']}</i><i /></span>
     <span className="cs-form-label">{t['landing.story.v.payslip']}</span>
     <span className="cs-field">
       <span className={`cs-missing ${arrive}`} style={after(150)} />
@@ -69,20 +69,16 @@ function Drawing({ n, t, locale }: { n: number; t: Messages; locale: Locale }) {
   </>
 
   if (n === 4) return <>
+    <div className="cs-phone sv-p sv-rise">
+      <ConfirmPhone t={t} locale={locale} date={date} amount={amount}
+        marks={{ touch: 'arrive', press: 'arrive', done: 'arrive', edge: 'leave', copy: 'arrive' }} />
+    </div>
     <div className="cs-slip">
       <SlipFace t={t} date={date} amount={amount} marks={{ marisol: 1, luz: 'arrive', edge: 'leave', copy: 'arrive' }} />
     </div>
-    <div className="sv-below">
-      <div className="sv-stamps">
-        <Stamp kind="declared" leaves>{t['landing.hero.state1']}</Stamp>
-        <Stamp kind="confirmed">{t['landing.step2.state']}</Stamp>
-      </div>
-      <div className="cs-phone">
-        <span className="cs-screen">
-          <span className="cs-mini"><b>{amount}</b></span>
-          <span className="cs-button"><span>{t['landing.hero.step2']}</span><span className={`done ${arrive}`}><CheckMark /></span></span>
-        </span>
-      </div>
+    <div className="sv-stamps">
+      <Stamp kind="declared" leaves>{t['landing.hero.state1']}</Stamp>
+      <Stamp kind="confirmed">{t['landing.step2.state']}</Stamp>
     </div>
   </>
 
@@ -100,13 +96,7 @@ function Drawing({ n, t, locale }: { n: number; t: Messages; locale: Locale }) {
   if (n === 7) return <>
     {certificate(0)}
     <div className="cs-phone cs-landlord">
-      <span className="cs-screen">
-        <span className="cs-qr">
-          <svg viewBox="0 0 15 15"><path d={qrPath} /></svg>
-          <span className={`cs-scan ${arrive}`}><svg viewBox="0 0 100 100"><path d="M2 18V2h16M82 2h16v16M98 82v16H82M18 98H2V82" /></svg></span>
-        </span>
-        <span className={`cs-matches ${arrive}`} style={after(450)}><CheckMark />{t['landing.step3.state']}</span>
-      </span>
+      <ScanPhone t={t} locale={locale} period={period} total={total} marks={{ aim: 'arrive', lock: 'arrive', result: 'arrive' }} />
     </div>
   </>
   return certificate('arrive')

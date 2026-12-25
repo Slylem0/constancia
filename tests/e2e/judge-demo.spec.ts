@@ -505,6 +505,13 @@ for (const locale of locales) {
       expect(await note.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
         await actions.evaluate(el => el.getBoundingClientRect().top))
     } else await expect(note).toHaveCount(0)
+    // The jump here plays the drawings on the way: contrast is measured once they have all come to rest.
+    const story = page.locator('.landing-story')
+    await expect.poll(async () => {
+      const first = await story.innerHTML()
+      await page.waitForTimeout(120)
+      return first === await story.innerHTML()
+    }, { timeout: 10_000, intervals: [0] }).toBe(true)
     await accessible(page)
   })
 }

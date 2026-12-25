@@ -48,7 +48,7 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
         <p className="landing-note">{t['landing.demoNote']}</p>
         {demoUrl && <p className="landing-note">{t['landing.sampleNote']}</p>}
       </div>
-      <HeroIllustration t={t} amount={amount} date={date} />
+      <HeroIllustration t={t} locale={locale} amount={amount} date={date} />
     </section>
 
     <StoryScroll t={t} locale={locale} demoUrl={demoUrl} />

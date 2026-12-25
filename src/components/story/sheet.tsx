@@ -46,7 +46,7 @@ export function useCorrection(beat: MotionValue<number>): Correction {
 
 const smooth = (value: number) => value * value * (3 - 2 * value)
 
-const shown = (value: Value, className = '') => typeof value === 'string'
+export const shown = (value: Value, className = '') => typeof value === 'string'
   ? { className: `${className} sv-p sv-${value}`.trim() }
   : { className, style: { opacity: value } }
 
@@ -54,14 +54,14 @@ export function CheckMark() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4,13 10,19 20,6" /></svg>
 }
 
-function Copy({ slide }: { slide: Value }) {
+export function Copy({ slide, by = 14 }: { slide: Value; by?: number }) {
   if (typeof slide === 'string') return <span className={`cs-copy sv-p sv-copy sv-${slide}`} />
   // Slides out from behind the sheet. A plain number is a finished drawing.
-  if (typeof slide === 'number') return <span className="cs-copy" style={{ transform: `translate(${slide * 14}px, ${slide * 14}px)`, opacity: slide }} />
-  return <MovingCopy slide={slide} />
+  if (typeof slide === 'number') return <span className="cs-copy" style={{ transform: `translate(${slide * by}px, ${slide * by}px)`, opacity: slide }} />
+  return <MovingCopy slide={slide} distance={by} />
 }
-function MovingCopy({ slide }: { slide: MotionValue<number> }) {
-  const by = useTransform(slide, value => smooth(value) * 14)
+function MovingCopy({ slide, distance }: { slide: MotionValue<number>; distance: number }) {
+  const by = useTransform(slide, value => smooth(value) * distance)
   const opacity = useTransform(slide, value => Math.min(1, value * 4))
   return <motion.span className="cs-copy" style={{ x: by, y: by, opacity }} />
 }
@@ -71,7 +71,7 @@ function Written({ by, className, children }: { by: MotionValue<number>; classNa
   return <motion.span className={className} style={{ clipPath }}>{children}</motion.span>
 }
 
-function Signer({ name, on }: { name: string; on: Value }) {
+export function Signer({ name, on }: { name: string; on: Value }) {
   return <span className="cs-signer">
     <span className="cs-check">
       <motion.span {...shown(on, 'cs-tick')}><CheckMark /></motion.span>

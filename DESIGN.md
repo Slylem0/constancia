@@ -182,6 +182,10 @@ The public landing and `/demo` may go further (spec 011 AC-10, AC-24 to AC-27), 
 material: paper, its carbon copy, ink. Motion there shows a payment changing state. No glows, gradients,
 parallax decoration, bounce, or generic fade-and-rise on every section.
 
+Drawn objects on the landing (the phone, sheets, banknotes) may be shaded as materials: a metal rail, a
+soft cast shadow from one light at the top left (spec 011 AC-28 to AC-30). This is for drawings only.
+Interface surfaces, buttons and backgrounds stay flat, and `--shadow-paper` remains the app's one shadow.
+
 ---
 
 ## 5. Brand

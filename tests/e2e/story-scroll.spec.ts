@@ -418,6 +418,51 @@ test.describe('wide screen (880 px and up)', () => {
     })
   }
 
+  test('011 AC-28: Doña Luz presses the app\'s own confirm button, and the slip is signed after it answers', async ({ page }) => {
+    await reachScene(page, 3)
+    const phone = object(page, 'phone')
+    await expect(phone.locator('.ph-camera')).toHaveCount(1)
+    await expect(phone.locator('.pc-title')).toHaveText('Review payment')
+    await expect(phone.locator('.pc-ask')).toHaveText('Confirm payment')
+    expect(await alpha(phone.locator('.pc-done'))).toBeLessThan(0.03)
+    await reachScene(page, 4)
+    await expect.poll(() => alpha(phone.locator('.pc-done'))).toBeGreaterThan(0.97)
+    await expect(phone.locator('.pc-done')).toHaveText('Payment confirmed.')
+    expect(await alpha(phone.locator('.pc-touch')), 'the finger has left').toBeLessThan(0.03)
+  })
+
+  test('011 AC-29: the camera sees the certificate and the result slides up', async ({ page }) => {
+    await reachScene(page, 7)
+    const scan = object(page, 'scan')
+    await expect(scan.locator('.ph-camera')).toHaveCount(1)
+    await expect(scan.locator('.sc-paper .cs-qr')).toHaveCount(1)
+    await expect(scan.locator('.sc-result')).toContainText('Matches the record')
+    await expect(scan.locator('.sc-result')).toContainText(/COP\s290,000/)
+    await expect.poll(async () => {
+      const screen = (await scan.locator('.ph-screen').boundingBox())!
+      const result = (await scan.locator('.sc-result').boundingBox())!
+      return result.y + result.height <= screen.y + screen.height + 12
+    }).toBe(true)
+  })
+
+  test('011 AC-30: December enters the focal scene as solid paper', async ({ page }) => {
+    await reachScene(page, 4)
+    const from = await page.evaluate(() => window.scrollY)
+    let seen = 0
+    for (let y = from; y < from + 760; y += 40) {
+      await page.evaluate(value => window.scrollTo(0, value), y)
+      await settled(page)
+      const slip = await object(page, 'december').evaluate(node => {
+        const box = node.getBoundingClientRect()
+        return { share: (window.innerHeight - box.top) / box.height, opacity: Number(getComputedStyle(node).opacity) }
+      })
+      if (slip.share < 0.25) continue
+      seen++
+      expect(slip.opacity, `y=${y}, ${slip.share.toFixed(2)} in view`).toBeGreaterThan(0.97)
+    }
+    expect(seen).toBeGreaterThan(5)
+  })
+
   test('011 AC-12: the page does not shift while the story plays, and axe finds nothing', async ({ page }) => {
     await watchShifts(page)
     for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) await reachScene(page, n)
@@ -458,6 +503,30 @@ test.describe('phone', () => {
         await expect(scenes(page).nth(4).locator(part)).toBeInViewport({ ratio: 0.99 })
       }
     }
+  })
+
+  test('011 AC-28/29: on a phone the device hides nothing that matters', async ({ page }) => {
+    for (const width of [360, 390, 600]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const n of [4, 7]) {
+        await figure(page, n).scrollIntoViewIfNeeded()
+        await expect(figure(page, n)).toHaveAttribute('data-scene', String(n))
+      }
+      await page.waitForTimeout(1800)
+      const at = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+        return {
+          phone4: box('.sv-4 .cs-phone'), slip: box('.sv-4 .cs-slip'), button: box('.sv-4 .pc-button'), figure4: box('.sv-4'),
+          phone7: box('.sv-7 .cs-phone'), total: box('.sv-7 .cs-total'), figure7: box('.sv-7'),
+        }
+      })
+      expect(at.button.bottom, `${width}: the button is above the slip`).toBeLessThan(at.slip.top)
+      expect(at.phone4.bottom, `${width}: the phone ends behind the slip`).toBeLessThan(at.slip.bottom)
+      expect(at.phone7.top, `${width}: the phone is below the total`).toBeGreaterThanOrEqual(at.total.bottom - 1)
+      expect(at.phone7.bottom, `${width}: the whole phone is drawn`).toBeLessThanOrEqual(at.figure7.bottom + 8)
+    }
+    await expect(figure(page, 4).locator('.pc-done')).toHaveCSS('opacity', '1')
+    await expect(figure(page, 7).locator('.sc-result')).toContainText('Matches the record')
   })
 
   test('011 AC-12: no layout shift while the drawings arrive; no horizontal scroll from 360 to 1920 px; axe is clean', async ({ page }) => {

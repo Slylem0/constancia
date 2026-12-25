@@ -42,6 +42,11 @@ date: 2026-12-25
 > original idea. The story gains one focal scene that acts the rule out. AC-24 to AC-27 new. They
 > supersede earlier criteria where they differ: eight scenes instead of seven (AC-8, AC-11), the disputed
 > slip leaves the "months add up" scene, and the focal scene is exempt from AC-20 (length) and AC-22 (sides).
+>
+> Rev. 11 (2026-12-25, Pablo likes how the story is told and asked for better drawings, above all the
+> phone, that also work well on a phone): the phone was a flat slab with placeholder blocks, sheets
+> faded in see-through, and two drawings hid parts of each other. Scenes, order and copy do not change.
+> AC-28 to AC-30 new; they allow soft material shading on the phone and the paper (DESIGN.md, Motion).
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -182,6 +187,17 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   sheet, copy and certificate moving as objects instead of cross-fading, and keeps its controls, pause
   behavior and reduced-motion state. In `/demo`, a confirmation slides the carbon copy out, a correction
   withdraws it, and the month total changes visibly; no motion delays an action or hides an instruction.
+- **AC-28** (new, rev. 11: the phone) — Given the hero and scenes 4 and 7, then all draw the same device (rail,
+  bezel, camera, status bar), never cut by an empty edge: whatever is not visible lies behind paper. In
+  scene 4 it shows the app's own confirmation (`reviewPayment`, the amount, `confirmPayment`); a touch
+  presses the button, the button answers with `confirmedMessage`, and only then the slip is signed and
+  its copy slides out. Every word on the screen comes from the i18n files.
+- **AC-29** (new, rev. 11: the scan) — Given scene 7, then the phone's camera sees the certificate, the
+  brackets settle on its QR code, and a result slides up with `landing.step3.state` and the total. On a
+  phone layout the press and the scan wait until they are in view, and the device covers none of the certificate's months or amounts, from 360 px up.
+- **AC-30** (new, rev. 11: solid paper) — Given the wide story, when December's slip enters the focal
+  scene, then it is opaque by the time more than a quarter of it is in the window: no text shows through
+  a sheet. Paper and phone share one light, from the top left.
 
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check

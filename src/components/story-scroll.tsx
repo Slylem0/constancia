@@ -51,22 +51,32 @@ function useWide() {
 function Figure({ n, t, locale }: { n: Scene; t: Messages; locale: Locale }) {
   const node = useRef<HTMLDivElement>(null)
   const [arrived, setArrived] = useState(true)
+  const [scanned, setScanned] = useState(true)
 
   useLayoutEffect(() => {
     const figure = node.current
     if (!figure || typeof IntersectionObserver === 'undefined' || window.matchMedia(reducedMotion).matches) return
     if (figure.getBoundingClientRect().top < window.innerHeight * 0.8) return
-    setArrived(false)
-    const watcher = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      setArrived(true)
-      watcher.disconnect()
-    }, { threshold: 0.4, rootMargin: '0px 0px -8% 0px' })
-    watcher.observe(figure)
-    return () => watcher.disconnect()
+    const when = (target: Element, threshold: number, set: (value: boolean) => void) => {
+      set(false)
+      const watcher = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return
+        set(true)
+        watcher.disconnect()
+      }, { threshold, rootMargin: '0px 0px -8% 0px' })
+      watcher.observe(target)
+      return watcher
+    }
+    // The phone's drawings are tall: the press waits for its button, and the scan for its screen, so
+    // neither plays below the edge of the visitor's own screen (AC-28, AC-29).
+    const button = figure.querySelector('.pc-button')
+    const scan = figure.querySelector('.cs-landlord')
+    const watchers = [when(button ?? figure, button ? 1 : 0.4, setArrived)]
+    if (scan) watchers.push(when(scan, 0.6, setScanned))
+    return () => watchers.forEach(watcher => watcher.disconnect())
   }, [])
 
-  return <div className="story-figure" data-waiting={arrived ? undefined : ''} aria-hidden="true" ref={node}>
+  return <div className="story-figure" data-waiting={arrived ? undefined : ''} data-scanning={scanned ? undefined : ''} aria-hidden="true" ref={node}>
     <StoryVisual n={n} arrived={arrived} t={t} locale={locale} />
   </div>
 }

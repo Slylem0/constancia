@@ -6,8 +6,8 @@ import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
 import { money } from '../payment-values'
 import { beatAt, fitFrames, keyed, poseAt, sceneAt, WORLD, type Composition, type Fit, type Key, type Placement, type Stop, type Track } from './choreography'
-import { qrPath } from './qr'
-import { CertificateFace, CheckMark, confirmedMarks, Counter, DecemberFace, SlipFace, useCorrection } from './sheet'
+import { Banknote, ConfirmPhone, ScanPhone } from './device'
+import { CertificateFace, confirmedMarks, Counter, DecemberFace, SlipFace, useCorrection } from './sheet'
 import { plainSpaces, sample, upper } from './sample'
 
 // The wide layout of the landing's scroll story (spec 011 AC-10, AC-21, AC-22, AC-24, AC-26): one sticky
@@ -35,15 +35,15 @@ const compositions: Composition[] = [
   { cx: 900, cy: 360, half: 175 }, // 1 week, right
   { cx: 300, cy: 360, half: 200 }, // 2 form, left
   { cx: 900, cy: 364, half: 188 }, // 3 slip and its stamp, right
-  { cx: 300, cy: 360, half: 200 }, // 4 phone and slip, left
+  { cx: 300, cy: 360, half: 216 }, // 4 phone and slip, left
   { cx: 830, cy: 366, half: 316 }, // 5 the correction, right
   { cx: 300, cy: 360, half: 212 }, // 6 slips and months, left
-  { cx: 900, cy: 360, half: 200 }, // 7 certificate and the landlord's phone, right
+  { cx: 900, cy: 360, half: 232 }, // 7 certificate and the landlord's phone, right
   { cx: 300, cy: 360, half: 294 }, // 8 certificate, left
 ]
 const gutter = 600 // the middle column, between the two text columns
 // Scene 8's text column is wider (its actions sit on one row), so the certificate crosses left of center.
-const narrowGutter = 574
+const narrowGutter = 558
 const small = 0.42 // a slip small enough for the gutter
 
 // The slips together: behind December in scene 5, through the gutter, then filed one below the other.
@@ -58,7 +58,7 @@ const together = (i: number): Stop[] => {
     { at: 6.12, frame: 6, x: 200, y: 257 + i * 103, scale: 0.56 },
     { at: 6.3, frame: 6, x: gutter, y, scale: small, rotate },
     { at: 6.56, frame: 7, x: gutter, y, scale: small, rotate, ease: 'linear' },
-    { at: 6.68, frame: 7, x: 755, y: 360, scale: 0.38 },
+    { at: 6.68, frame: 7, x: 751, y: 360, scale: 0.38 },
   ]
 }
 const inFocus = [
@@ -69,7 +69,8 @@ const inFocus = [
 const filed: Key[] = [[6.58, 1], [6.67, 0]]
 const waiting = (i: number): Spec => ({
   stops: [{ at: 4.2, frame: 5, ...inFocus[i] }, ...together(i)],
-  opacity: [[4.12, 0], [4.32, 1], ...filed],
+  // Solid paper (AC-30): it is opaque while only its top edge is in the window, then rides in with the page.
+  opacity: [[4.02, 0], [4.1, 1], ...filed],
 })
 const still = (frame: number, x: number, y: number, opacity: Key[]): Spec => ({ stops: [{ at: frame, frame, x, y }], opacity })
 
@@ -83,8 +84,8 @@ const specs = {
       { at: 3.13, frame: 3, x: 900, y: 342, scale: 0.86, rotate: -1.5 },
       { at: 3.32, frame: 3, x: gutter, y: 342, scale: small },
       { at: 3.66, frame: 4, x: gutter, y: 330, scale: small, ease: 'linear' },
-      { at: 3.85, frame: 4, x: 400, y: 330, scale: 0.56 },
-      { at: 4.13, frame: 4, x: 400, y: 330, scale: 0.56 },
+      { at: 3.85, frame: 4, x: 420, y: 330, scale: 0.56 },
+      { at: 4.13, frame: 4, x: 420, y: 330, scale: 0.56 },
       { at: 4.32, frame: 4, x: gutter, y: 330, scale: small },
       { at: 4.6, frame: 5, x: gutter, y: 222, scale: small, ease: 'linear' },
       { at: 4.84, frame: 5, ...inFocus[0] },
@@ -94,17 +95,24 @@ const specs = {
   },
   nov: waiting(1),
   dec: waiting(2),
-  phone: still(4, 102, 360, [[3.3, 0], [3.5, 1], [4.4, 1], [4.6, 0]]),
+  // Both phones are raised into place, the way a hand brings one up, and stay slightly tilted.
+  phone: {
+    stops: [{ at: 3.36, frame: 4, x: 108, y: 420, rotate: -9 }, { at: 3.72, frame: 4, x: 108, y: 360, rotate: -2.5 }],
+    opacity: [[3.32, 0], [3.42, 1], [4.4, 1], [4.55, 0]],
+  },
   counter: still(5, 830, 612, [[4.3, 0], [4.5, 1], [5.06, 1], [5.2, 0]]),
   months: still(6, 505, 360, [[5.5, 0], [5.66, 1], [6.12, 1], [6.3, 0]]),
-  scan: still(7, 1105, 360, [[6.35, 0], [6.5, 1], [7.4, 1], [7.55, 0]]),
+  scan: {
+    stops: [{ at: 6.4, frame: 7, x: 1062, y: 420, rotate: 10 }, { at: 6.74, frame: 7, x: 1080, y: 360, rotate: 3 }],
+    opacity: [[6.35, 0], [6.46, 1], [7.4, 1], [7.55, 0]],
+  },
   cert: {
     stops: [
-      { at: 6.66, frame: 7, x: 755, y: 380, scale: 0.6 },
-      { at: 6.84, frame: 7, x: 755, y: 360, scale: 0.68 },
-      { at: 7.13, frame: 7, x: 755, y: 360, scale: 0.68 },
-      { at: 7.3, frame: 7, x: narrowGutter, y: 360, scale: 0.5 },
-      { at: 7.68, frame: 8, x: narrowGutter, y: 360, scale: 0.5, ease: 'linear' },
+      { at: 6.66, frame: 7, x: 751, y: 380, scale: 0.6 },
+      { at: 6.84, frame: 7, x: 751, y: 360, scale: 0.68 },
+      { at: 7.13, frame: 7, x: 751, y: 360, scale: 0.68 },
+      { at: 7.3, frame: 7, x: narrowGutter, y: 360, scale: 0.46 },
+      { at: 7.68, frame: 8, x: narrowGutter, y: 360, scale: 0.46, ease: 'linear' },
       { at: 7.88, frame: 8, x: 300, y: 360, scale: 1 },
     ],
     opacity: [[6.66, 0], [6.78, 1]],
@@ -119,16 +127,19 @@ const inner = {
   written: ramp(2.62, 2.88, 0, 1), // she writes the amount
   marisol: ramp(2.84, 2.92, 0, 1),
   declared: [[2.88, 0], [2.96, 1], [3.1, 1], [3.16, 0]] as Key[],
-  pressed: ramp(3.78, 3.86, 0, 1), // Doña Luz presses confirm
-  luz: ramp(3.84, 3.9, 0, 1),
-  edge: ramp(3.84, 3.92, 1, 0),
-  copy: ramp(3.88, 3.98, 0, 1), // and the carbon copy slides out from behind the slip
+  touch: [[3.68, 0], [3.75, 1], [3.82, 1], [3.88, 0]] as Key[], // Doña Luz's finger
+  press: [[3.75, 0], [3.79, 1], [3.82, 1], [3.86, 0]] as Key[], // the button goes down and up
+  pressed: ramp(3.8, 3.86, 0, 1), // the app answers
+  luz: ramp(3.86, 3.91, 0, 1),
+  edge: ramp(3.86, 3.93, 1, 0),
+  copy: ramp(3.89, 3.98, 0, 1), // and the carbon copy slides out from behind the slip
   confirmed: [[3.92, 0], [3.98, 1], [4.1, 1], [4.16, 0]] as Key[],
   fills: [0, 1, 2].map(i => ramp(5.74 + i * 0.06, 5.84 + i * 0.06, 0, 1)),
   total: ramp(5.9, 5.98, 0, 1),
   rows: [0, 1, 2].map(i => ramp(6.72 + i * 0.03, 6.8 + i * 0.03, 0, 1)),
-  scan: ramp(6.8, 6.88, 0, 1),
-  matches: ramp(6.88, 6.96, 0, 1),
+  aim: ramp(6.62, 6.84, 0, 1), // the camera finds the code
+  scan: ramp(6.8, 6.85, 0, 1),
+  matches: ramp(6.88, 6.98, 0, 1),
   certCopy: ramp(6.84, 6.96, 0, 1),
   footer: ramp(7.8, 7.94, 0, 1),
 }
@@ -177,7 +188,7 @@ function Box({ layer, w, h, name, visual, z, className, children }: {
 function Note({ clock, i, day }: { clock: Clock; i: number; day: number }) {
   const layer = useLayer(clock, note(i, day))
   return <motion.div className="cs-obj cs-note" data-object="cash" data-visual="week" style={{ ...layer, width: 92, height: 54, marginLeft: -46, marginTop: -27, zIndex: 2 }}>
-    <svg viewBox="0 0 64 36" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="33" rx="3" /><circle cx="32" cy="18" r="8" /></svg>
+    <Banknote />
   </motion.div>
 }
 
@@ -236,6 +247,11 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
   const certCopy = useTrack(clock, inner.certCopy)
   const rows = [useTrack(clock, inner.rows[0]), useTrack(clock, inner.rows[1]), useTrack(clock, inner.rows[2])]
   const matches = useTrack(clock, inner.matches)
+  const touch = useTrack(clock, inner.touch)
+  const press = useTrack(clock, inner.press)
+  const pressed = useTrack(clock, inner.pressed)
+  const aim = useTrack(clock, inner.aim)
+  const lock = useTrack(clock, inner.scan)
   const footer = useTrack(clock, inner.footer)
 
   // Fit the world to the stage, find where each scene's text is centered, and fit each frame between
@@ -315,7 +331,7 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
 
       <Box layer={form} w={580} h={390} name="form" visual="form" z={1} className="cs-form">
         <span className="cs-form-title">{t['landing.story.v.form']}</span>
-        <span className="cs-filled"><i /><i /></span>
+        <span className="cs-filled"><i>{t['demo.name.marisol']}</i><i /></span>
         <span className="cs-form-label">{t['landing.story.v.payslip']}</span>
         <span className="cs-field">
           <Part clock={clock} keys={inner.missing} className="cs-missing" />
@@ -336,35 +352,20 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
         <Counter t={t} count={now.count} amounts={[amount, none, corrected]} />
       </Box>
 
-      <Box layer={phone} w={185} h={390} name="phone" visual="phone" z={4} className="cs-phone">
-        <span className="cs-screen">
-          <span className="cs-mini"><b>{amount}</b></span>
-          <span className="cs-line" /><span className="cs-line short" />
-          <span className="cs-button">
-            <span>{t['landing.hero.step2']}</span>
-            <Part clock={clock} keys={inner.pressed} className="done"><CheckMark /></Part>
-          </span>
-        </span>
+      <Box layer={phone} w={200} h={420} name="phone" visual="phone" z={4} className="cs-phone">
+        <ConfirmPhone t={t} locale={locale} date={dates[0]} amount={amount} marks={{ touch, press, done: pressed, edge, copy }} />
       </Box>
 
       <Box layer={monthly} w={170} h={419} name="months" visual="slips" z={2} className="cs-bar">
         {months.map((month, i) => <span key={month} className="cs-month-cell">
-          <span>{month}</span>
+          <span>{month}</span><b>{amounts[i]}</b>
           <span className="cs-track"><motion.span className="cs-fill" style={{ scaleX: fills[i] }} /></span>
         </span>)}
         <Part clock={clock} keys={inner.total} className="cs-bar-total">{t['landing.story.v.total']} <b>{total}</b></Part>
       </Box>
 
-      <Box layer={scanner} w={185} h={390} name="scan" visual="scan" z={6} className="cs-phone cs-landlord">
-        <span className="cs-screen">
-          <span className="cs-qr">
-            <svg viewBox="0 0 15 15" aria-hidden="true"><path d={qrPath} /></svg>
-            <Part clock={clock} keys={inner.scan} className="cs-scan">
-              <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M2 18V2h16M82 2h16v16M98 82v16H82M18 98H2V82" /></svg>
-            </Part>
-          </span>
-          <Part clock={clock} keys={inner.matches} className="cs-matches"><CheckMark />{t['landing.step3.state']}</Part>
-        </span>
+      <Box layer={scanner} w={214} h={449} name="scan" visual="scan" z={6} className="cs-phone cs-landlord">
+        <ScanPhone t={t} locale={locale} period={period} total={total} marks={{ aim, lock, result: matches }} />
       </Box>
 
       <Box layer={cert} w={440} h={580} name="certificate" visual="certificate" z={7} className="cs-cert">
