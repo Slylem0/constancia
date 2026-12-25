@@ -508,3 +508,36 @@ for (const locale of locales) {
     await accessible(page)
   })
 }
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`011 AC-27: correction and confirmation stay actionable during motion (${reducedMotion})`, async ({ page }) => {
+    const t = catalogs.en
+    await page.emulateMedia({ reducedMotion })
+    await enter(page, 'en')
+    // Keep the animations in progress even on slow machines while we act on the next control.
+    await page.addStyleTag({ content: '.demo *, .demo *::before, .demo *::after { animation-play-state: paused !important; }' })
+    await recordAndAsk(page, t)
+    const motion = async (name: string) => {
+      const names = await page.evaluate(() => document.getAnimations().map(a => (a as CSSAnimation).animationName))
+      if (reducedMotion === 'reduce') expect(names).not.toContain(name)
+      else expect(names).toContain(name)
+    }
+    await motion('demo-handoff')
+    await page.locator('.demo-choices button').nth(1).click()
+    await motion('demo-strike')
+    const click = (name: string) => page.getByRole('button', { name }).first().click()
+    await click(t['demo.mismatch.send'])
+    await motion('demo-withdraw')
+    await click(t['demo.switchTo'].replace('{name}', 'Marisol'))
+    await click(t['demo.openExercise'])
+    await click(t.confirmPayment)
+    await motion('demo-copy')
+    await motion('demo-total-in')
+    if (reducedMotion === 'no-preference') {
+      await expect(page.locator('.demo-roll [aria-hidden]')).toHaveText('COP 0')
+    }
+    await expect(page.locator('.demo-tally-total')).toHaveText('COP 90,000')
+    await click(t['demo.reset.label'])
+    await expect(page.getByRole('button', { name: t.recordPayment })).toBeVisible()
+  })
+}

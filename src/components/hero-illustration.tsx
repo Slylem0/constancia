@@ -9,10 +9,9 @@ import type { Messages } from './core-controls'
 //   2. the client confirms on a phone: the carbon copy slides out from behind the sheet;
 //   3. a certificate comes out, with its own copy behind it.
 // The drawing is decorative (aria-hidden). Everything it says is also real text in the captions.
-// The scene cycles every 2 s while it is on screen. Choosing a step stops it for good; hovering or
+// The scene cycles while it is on screen. Choosing a step stops it for good; hovering or
 // focusing the figure pauses it; prefers-reduced-motion never starts it.
 
-const stepMs = 2000
 const C = Math.sqrt(3) / 2
 const OX = 235
 const OY = 20
@@ -49,17 +48,17 @@ const cert = { u: 16, v: 146, w: 228, d: 112, h: 3 }
 export function HeroIllustration({ t, amount, date }: { t: Messages; amount: string; date: string }) {
   const root = useRef<HTMLElement>(null)
   const [step, setStep] = useState(0)
+  const [fromPhone, setFromPhone] = useState(false)
   const [stopped, setStopped] = useState(false)
-  const [paused, setPaused] = useState(false)
-  const [onScreen, setOnScreen] = useState(true)
-  const [reduced, setReduced] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [onScreen, setOnScreen] = useState(false)
+  const [hidden, setHidden] = useState(false)
 
   useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setReduced(query.matches)
+    const sync = () => setHidden(document.hidden)
     sync()
-    query.addEventListener('change', sync)
-    return () => query.removeEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
   }, [])
 
   useEffect(() => {
@@ -70,13 +69,11 @@ export function HeroIllustration({ t, amount, date }: { t: Messages; amount: str
     return () => watcher.disconnect()
   }, [])
 
-  useEffect(() => {
-    if (stopped || paused || reduced || !onScreen) return
-    const timer = setInterval(() => { if (!document.hidden) setStep(current => (current + 1) % 3) }, stepMs)
-    return () => clearInterval(timer)
-  }, [stopped, paused, reduced, onScreen])
-
-  const pick = (index: number) => { setStopped(true); setStep(index) }
+  const pick = (index: number) => {
+    if (step !== index) setFromPhone(step === 1)
+    setStopped(true)
+    setStep(index)
+  }
   const captions = [
     { key: 1, state: t['landing.hero.state1'], tone: 'declared', text: t['landing.hero.caption1'] },
     { key: 2, state: t['landing.example.status'], tone: 'confirmed', text: t['landing.hero.caption2'] },
@@ -86,13 +83,16 @@ export function HeroIllustration({ t, amount, date }: { t: Messages; amount: str
   return <figure
     ref={root}
     className="hero-demo"
-    onPointerEnter={event => { if (event.pointerType === 'mouse') setPaused(true) }}
-    onPointerLeave={event => { if (event.pointerType === 'mouse') setPaused(false) }}
-    onFocus={() => setPaused(true)}
-    onBlur={() => setPaused(false)}
+    onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true) }}
+    onPointerLeave={event => { if (event.pointerType === 'mouse') setHovered(false) }}
   >
     <p className="hero-tag">{t['landing.hero.example']}</p>
-    <svg className="hero-scene" data-step={step + 1} viewBox="0 0 470 304" aria-hidden="true" focusable="false">
+    <svg className="hero-scene" data-step={step + 1}
+      data-from-phone={!stopped || fromPhone} data-auto={!stopped} data-paused={hidden || !onScreen || (hovered && !stopped)}
+      onAnimationEnd={event => {
+        if (!stopped && event.target === event.currentTarget) setStep(current => (current + 1) % 3)
+      }}
+      viewBox="0 0 470 304" aria-hidden="true" focusable="false">
       {/* The desk: ruled like ledger paper. */}
       <Slab u={0} v={0} w={DESK} d={DESK} z={-12} h={12} className="hs-desk" />
       <g className="hs-grid">
@@ -101,16 +101,18 @@ export function HeroIllustration({ t, amount, date }: { t: Messages; amount: str
       </g>
 
       {/* Step 1 and on: the sheet and, behind it, its carbon copy. */}
-      <g className="hs-copy"><Slab {...slip} h={2} className="hs-carbon" /></g>
-      <Slab {...slip} className="hs-sheet" />
-      <polygon className="hs-declared" points={points([
-        at(slip.u + 2, slip.v + 2, slip.h), at(slip.u + slip.w - 2, slip.v + 2, slip.h),
-        at(slip.u + slip.w - 2, slip.v + slip.d - 2, slip.h), at(slip.u + 2, slip.v + slip.d - 2, slip.h)])} />
-      <g transform={plane(slip.u, slip.v, slip.h)} className="hs-print">
-        <line className="hs-perforation" x1="22" y1="8" x2="22" y2={slip.d - 8} />
-        <text x="34" y="31" className="hs-small">{t['landing.example.label']}</text>
-        <text x="34" y="63" className="hs-amount">{amount}</text>
-        <text x="34" y="91" className="hs-small">{date}</text>
+      <g className="hs-slip">
+        <g className="hs-copy"><Slab {...slip} h={2} className="hs-carbon" /></g>
+        <Slab {...slip} className="hs-sheet" />
+        <polygon className="hs-declared" points={points([
+          at(slip.u + 2, slip.v + 2, slip.h), at(slip.u + slip.w - 2, slip.v + 2, slip.h),
+          at(slip.u + slip.w - 2, slip.v + slip.d - 2, slip.h), at(slip.u + 2, slip.v + slip.d - 2, slip.h)])} />
+        <g transform={plane(slip.u, slip.v, slip.h)} className="hs-print">
+          <line className="hs-perforation" x1="22" y1="8" x2="22" y2={slip.d - 8} />
+          <text x="34" y="31" className="hs-small">{t['landing.example.label']}</text>
+          <text x="34" y="63" className="hs-amount">{amount}</text>
+          <text x="34" y="91" className="hs-small">{date}</text>
+        </g>
       </g>
 
       {/* Step 2: the client's phone. The button turns green, then the copy slides out. */}

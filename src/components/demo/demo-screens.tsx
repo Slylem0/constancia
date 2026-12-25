@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import { currentVersion, roleOf, statusOf, versionHistory, type Payment, type Version } from '../../lib/demo/ledger'
 import { sampleLetter, type SampleLetter } from '../../lib/demo/letter'
@@ -196,6 +196,17 @@ function OldAmount({ t, locale, state, dispatch }: Props) {
   </div>
 }
 
+// Keep the previous computed total only as decorative ink while the new total rolls in.
+function MonthTotal({ minor, locale }: { minor: number; locale: Locale }) {
+  const [previous, setPrevious] = useState(minor)
+  const changed = previous !== minor
+  return <div className="demo-roll">
+    {changed && <span aria-hidden="true">{cop(previous, locale)}</span>}
+    <p className="demo-tally-total" aria-live="polite"
+      onAnimationEnd={() => setPrevious(minor)}>{cop(minor, locale)}</p>
+  </div>
+}
+
 /**
  * 012 AC-16: on the "Doesn't match" path, what the correction changes (the exercise month's confirmed total)
  * and what it does not (the sample period behind the live certificate). Every figure comes from the tour state.
@@ -209,7 +220,7 @@ function Tally(props: Props) {
     <p id="demo-tally-label" className="demo-tally-label">
       {interpolate(t['demo.consequence.total'], { month: locale === 'en' ? monthLabel(shown.month, locale) : monthName(shown.month, locale) })}
     </p>
-    <p className="demo-tally-total">{cop(shown.confirmed_minor, locale)}</p>
+    <MonthTotal minor={shown.confirmed_minor} locale={locale} />
     <p className="help">{interpolate(t['demo.consequence.unchanged'], {
       from: monthName(period.from, locale, false), to: monthName(period.to, locale, false),
       count: period.count, total: cop(period.total_minor, locale) })}</p>
@@ -254,12 +265,14 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
   const canAsk = worker && tour && status === 'declared' && !state.requested
   const mismatched = worker && canConfirm && version.number > 1
   const author = version.author === actorFor(state.role) ? t.authorYou : nameOf(t, version.author)
+  const motion = state.notice === 'confirmed' && status === 'confirmed' ? ' demo-confirmed'
+    : state.notice === 'corrected' ? ' demo-corrected' : ''
   const notices = { recorded: t.recorded, confirmed: t.confirmedMessage, corrected: t['demo.notice.corrected'], requested: undefined }
   const notice = state.notice && notices[state.notice]
   return <>
     <ScreenTitle>{worker ? t.paymentDetails : t.reviewPayment}</ScreenTitle>
     {tour && <Tally dispatch={dispatch} t={t} locale={locale} state={state} />}
-    <article className={`receipt featured ${status}${state.notice === 'confirmed' && status === 'confirmed' ? ' just-confirmed' : ''}`}>
+    <article className={`receipt featured ${status}${motion}`}>
       <strong className="amount">{cop(version.amount_minor, locale)}</strong>
       <StatusStamp status={status} t={t} />
       <dl className="facts">

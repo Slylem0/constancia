@@ -16,7 +16,7 @@ type Dispatch = (action: Action) => void
 export function DemoBar({ t, role, reset }: { t: Messages; role: Role; reset: () => void }) {
   return <section className="demo-bar" aria-label={t['demo.bar.label']}>
     <div className="demo-bar-inner">
-      <p className="demo-identity" aria-live="polite">{interpolate(t['demo.bar.youAre'], { name: roleName(t, role) })}</p>
+      <p className="demo-identity" aria-live="polite"><span key={role}>{interpolate(t['demo.bar.youAre'], { name: roleName(t, role) })}</span></p>
       <div className="demo-bar-actions">
         <Link className="action secondary" href="/" prefetch={false} aria-label={t['demo.exit.label']}>{t['demo.exit']}</Link>
         <Button secondary aria-label={t['demo.reset.label']} onClick={reset}>{t['demo.reset']}</Button>

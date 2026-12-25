@@ -1,8 +1,7 @@
 /* Judge tour (spec 012), src/components/demo/. Same paper, ink and carbon blue as the app. Whose phone it is
    shows in three places that change together: the bar (paper for Marisol, carbon blue for Doña Luz), the
    page behind the phone (paper, then a carbon tint) and the pressed button of the role switch. Words carry
-   it too, so nothing depends on color. The only motion is the product's own: the carbon copy sliding out when
-   a payment becomes confirmed. */
+   it too, so nothing depends on color. */
 html:has(.demo) { scroll-padding-block-start: 8rem; }
 
 .demo { min-height: 100vh; background: var(--paper); }
@@ -147,4 +146,65 @@ html:has(.demo) { scroll-padding-block-start: 8rem; }
   }
   .demo-side { position: sticky; inset-block-start: 6rem; }
   .demo-phone { max-width: 42rem; }
+}
+
+.demo-identity span { display: inline-block; }
+.demo-roll { position: relative; overflow: hidden; }
+.demo-roll span { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-identity span {
+    --from-side: var(--space-4);
+    animation: demo-handoff 360ms ease-out;
+  }
+  .demo[data-role="witness"] .demo-identity span { --from-side: calc(-1 * var(--space-4)); }
+  @keyframes demo-handoff { from { transform: translateX(var(--from-side)); } }
+
+  .demo-phone s { position: relative; display: inline-block; text-decoration: none; }
+  .demo-phone s::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    border-top: 2px solid var(--disputed);
+    transform-origin: left;
+    animation: demo-strike 360ms ease-out;
+  }
+  @keyframes demo-strike { from { transform: scaleX(0); } }
+
+  /* The receipt isolates its layers. Slide the blue sheet under an opaque paper face. */
+  .demo .receipt.demo-confirmed { box-shadow: none; }
+  .demo :is(.demo-confirmed, .demo-corrected)::before,
+  .demo :is(.demo-confirmed, .demo-corrected)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--sheet);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .demo :is(.demo-confirmed, .demo-corrected)::before {
+    z-index: -2;
+    background: var(--carbon-copy);
+    transform: translate(var(--copy-offset), var(--copy-offset));
+    animation: demo-copy 320ms ease-out;
+  }
+  .demo .demo-corrected::before {
+    transform: none;
+    animation: demo-withdraw 460ms ease-in-out;
+  }
+  @keyframes demo-copy { from { transform: none; } }
+  @keyframes demo-withdraw {
+    0%, 20% { transform: translate(var(--space-3), var(--space-3)); }
+  }
+
+  .demo-roll span {
+    display: block;
+    position: absolute;
+    font: 600 var(--text-xl) / 1.15 var(--font-display);
+    animation: demo-total-out 400ms ease-in-out forwards;
+  }
+  .demo-roll span + p { animation: demo-total-in 400ms ease-in-out; }
+  @keyframes demo-total-out { to { transform: translateY(-100%); } }
+  @keyframes demo-total-in { from { transform: translateY(100%); } }
 }

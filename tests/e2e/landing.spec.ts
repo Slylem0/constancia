@@ -276,3 +276,23 @@ for (const locale of ['en-US', 'es-CO']) {
     await context.close()
   })
 }
+
+test('011 AC-27: paper moves through confirmation and a chosen seal stays still under reduced motion', async ({ page }) => {
+  await signedOut(page)
+  await page.goto('/')
+  const buttons = heroButtons(page)
+  await buttons.nth(1).click()
+  const moving = () => page.locator('.hs-phone').evaluate(svg =>
+    svg.getAnimations({ subtree: true }).flatMap(animation =>
+      (animation.effect as KeyframeEffect).getKeyframes().map(frame => frame.transform).filter(Boolean)))
+  expect((await moving()).length).toBeGreaterThan(0)
+  await buttons.nth(2).click()
+  await expect(buttons.nth(2)).toHaveAttribute('aria-pressed', 'true')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await buttons.first().click()
+  await buttons.nth(2).click()
+  expect(await moving()).toEqual([])
+  expect(await page.locator('.hero-scene').evaluate(svg => svg.getAnimations({ subtree: true }).length)).toBe(0)
+  await expect(page.locator('.hs-seal')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.hs-cert')).toHaveCSS('clip-path', 'none')
+})

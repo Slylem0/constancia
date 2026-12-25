@@ -729,17 +729,17 @@ li[data-done] > .tick::after {
 .hero-scene { display: block; width: 100%; height: auto; aspect-ratio: 470 / 304; overflow: visible; }
 
 .hs-slab polygon { stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-width: 1px; }
-.hs-desk .top { fill: var(--paper); stroke: var(--rule-strong); }
+.hs-desk .top { fill: var(--paper); stroke: var(--ink-2); }
 .hs-desk .left { fill: var(--rule); stroke: var(--rule-strong); }
 .hs-desk .right { fill: var(--rule-strong); stroke: var(--rule-strong); }
 .hs-grid polyline { fill: none; stroke: var(--rule); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.hs-sheet .top { fill: var(--sheet); stroke: var(--rule-strong); }
+.hs-sheet .top { fill: var(--sheet); stroke: var(--ink-2); stroke-width: 1.5px; }
 .hs-sheet .left { fill: var(--rule); stroke: var(--rule-strong); }
 .hs-sheet .right { fill: var(--rule-strong); stroke: var(--rule-strong); }
 .hs-carbon polygon { fill: var(--carbon-copy); stroke: var(--carbon-copy); }
 
 .hs-print text { font-family: var(--font-text); fill: var(--ink-2); }
-.hs-print .hs-small { font-size: 15px; }
+.hs-print .hs-small { font-size: 16px; fill: var(--ink); }
 .hs-print .hs-amount { font: 600 28px var(--font-display); fill: var(--ink); font-variant-numeric: lining-nums proportional-nums; }
 .hs-print .hs-amount-small { font-size: 25px; }
 .hs-print .hs-brand { font: 600 21px var(--font-display); fill: var(--ink); }
@@ -760,28 +760,74 @@ li[data-done] > .tick::after {
 .hs-button { fill: var(--carbon); }
 .hs-check { fill: none; stroke: var(--sheet); stroke-width: 3.5px; stroke-linecap: round; stroke-linejoin: round; }
 
-/* One state per step (data-step on the svg). Fades are quick; the only slide is the carbon copy
-   coming out from behind the sheet: 200 ms, ease-out, as in DESIGN.md. Exits are faster than
-   entrances. */
-.hs-copy, .hs-cert-copy { transition: transform 150ms ease-in; }
-.hs-declared, .hs-phone-declared { transition: opacity 150ms ease-in; }
-.hs-phone, .hs-cert, .hs-seal { transition: opacity 150ms ease-in; }
-.hs-button { transition: fill 150ms ease-in; }
+/* Each phase clock includes its reading hold. The same play state freezes the
+   clock and every sheet of paper, so resuming never skips the press or seal. */
+.hero-scene[data-step="1"] { animation: hs-record 2s; }
+.hero-scene[data-step="2"] { animation: hs-confirm 2.4s; }
+.hero-scene[data-step="3"] { animation: hs-share 4s; }
+@keyframes hs-record { to { transform: none; } }
+@keyframes hs-confirm { to { transform: none; } }
+@keyframes hs-share { to { transform: none; } }
+.hero-demo:focus-within .hero-scene[data-auto="true"],
+.hero-demo:focus-within .hero-scene[data-auto="true"] *,
+.hero-scene[data-paused="true"], .hero-scene[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
 
-.hs-phone, .hs-cert, .hs-seal { opacity: 0; }
-.hero-scene[data-step="1"] .hs-declared { opacity: 1; }
-.hero-scene:not([data-step="1"]) .hs-declared { opacity: 0; }
+.hs-phone, .hs-cert { clip-path: inset(100%); }
+.hs-slip, .hs-cert, .hs-phone, .hs-button, .hs-seal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hero-scene[data-step="1"] .hs-slip { animation: hs-land 450ms ease-out; }
+.hero-scene[data-step="1"] .hs-amount { animation: hs-write 580ms ease-out 380ms backwards; }
+.hs-amount, .hs-check { transform-box: fill-box; }
+@keyframes hs-land { from { transform: translate(-28px, -28px) rotate(-6deg); } }
+@keyframes hs-write { from { clip-path: inset(-20% 100% -20% -10%); } to { clip-path: inset(-20%); } }
 
-.hero-scene[data-step="2"] .hs-phone { opacity: 1; transition: opacity 200ms ease-out; }
-.hero-scene[data-step="2"] .hs-button { fill: var(--confirmed); transition: fill 200ms ease-out 450ms; }
-.hero-scene[data-step="2"] .hs-phone-declared { opacity: 0; transition-delay: 450ms; }
-.hero-scene:not([data-step="1"]) .hs-copy { transform: translate(10px, 10px); }
-.hero-scene[data-step="2"] .hs-copy { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1) 650ms; }
-.hero-scene[data-step="3"] .hs-copy { transition: none; }
+.hero-scene[data-step="2"] .hs-phone { clip-path: none; animation: hs-arrive 420ms ease-out; }
+/* Paper and phone enter along the desk's own axes: these cuts run parallel to its edges, so a sheet
+   half in view reads as passing an edge instead of being sliced across the screen. */
+@keyframes hs-arrive {
+  from { transform: translate(-82px, 48px); clip-path: polygon(-11% -110%, 143% 44%, 126% 61%, -28% -93%); }
+  to { transform: none; clip-path: polygon(-11% -110%, 143% 44%, 44% 143%, -110% -11%); }
+}
+.hero-scene[data-step="2"] .hs-button { fill: var(--confirmed); animation: hs-press 260ms ease-in-out 460ms; }
+@keyframes hs-press { 50% { transform: scale(0.8); } }
+.hero-scene[data-step="2"] .hs-check { animation: hs-write 220ms ease-out 580ms backwards; }
+.hero-scene:not([data-step="1"]) :is(.hs-declared, .hs-phone-declared) { opacity: 0; }
+.hero-scene[data-step="2"] :is(.hs-declared, .hs-phone-declared) { animation: hs-accept 200ms 580ms backwards; }
+@keyframes hs-accept { from { opacity: 1; } }
+.hero-scene:not([data-step="1"]) .hs-copy, .hs-cert-copy { transform: translate(12px, 12px); }
+.hero-scene[data-step="2"] .hs-copy { animation: hs-pull 360ms ease-out 700ms backwards; }
+@keyframes hs-pull { from { transform: none; } }
 
-.hero-scene[data-step="3"] .hs-cert { opacity: 1; transition: opacity 200ms ease-out; }
-.hero-scene[data-step="3"] .hs-cert-copy { transform: translate(10px, 10px); transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1) 300ms; }
-.hero-scene[data-step="3"] .hs-seal { opacity: 1; transition: opacity 450ms ease-out 450ms; }
+/* Slide the receipt to the middle of the desk and cover it with the certificate. */
+.hero-scene[data-step="3"][data-from-phone="true"] .hs-phone { animation: hs-arrive 300ms ease-in reverse; }
+.hero-scene[data-step="3"] .hs-slip {
+  transform: translate(-63px, 29px);
+  animation: hs-file 530ms ease-in-out, hs-filed 1ms 860ms forwards;
+}
+@keyframes hs-filed { to { clip-path: inset(100%); } }
+@keyframes hs-file { from { transform: none; } }
+.hero-scene[data-step="3"] .hs-cert {
+  clip-path: none;
+  transform: translate(49px, -40px) scale(1.06);
+  animation: hs-issue 540ms ease-out 320ms backwards;
+}
+.hero-scene[data-step="3"][data-auto="true"] .hs-cert {
+  animation: hs-issue 540ms ease-out 320ms backwards, hs-leave 450ms ease-in 3550ms forwards;
+}
+@keyframes hs-leave {
+  from { clip-path: polygon(-11% -110%, 143% 44%, 44% 143%, -110% -11%); }
+  to { transform: translate(140px, -81px); clip-path: polygon(-77% -44%, 77% 110%, 44% 143%, -110% -11%); }
+}
+@keyframes hs-issue {
+  from { transform: translate(-36px, 18px); clip-path: polygon(-11% -110%, 66% -33%, -33% 66%, -110% -11%); }
+  to { clip-path: polygon(-11% -110%, 143% 44%, 44% 143%, -110% -11%); }
+}
+.hero-scene[data-step="3"] .hs-seal { animation: hs-stamp 320ms ease-out 880ms backwards; }
+@keyframes hs-stamp { from { transform: scale(1.35); opacity: 0; } }
 
 .hero-controls {
   display: grid;
