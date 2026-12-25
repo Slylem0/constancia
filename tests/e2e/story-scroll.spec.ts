@@ -3,11 +3,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
-// Spec 011 AC-8 to AC-14: the scroll story below the hero.
+// Spec 011 AC-8 to AC-14 and AC-24 to AC-26 (rev. 10): the scroll story below the hero.
 // NEXT_PUBLIC_DEMO_CERTIFICATE_URL is baked in at build time (see landing.spec.ts); the call to
 // action is checked for whichever value this run was built with.
 const demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_URL ?? ''
-const shots = 'docs/team/judging/2026-12-20-shots'
+const shots = 'test-results/story-premium'
 
 async function signedOut(page: Page) {
   await page.route(/\/(auth|rest)\//, route => {
@@ -29,6 +29,7 @@ const copy = {
     'She wants to rent a room. The landlord asks for a payslip.',
     'After each payment, Marisol writes it down.',
     'Doña Luz confirms from her own phone.',
+    'In December, Doña Luz corrects the amount.',
     'Confirmed payments add up, month after month.',
     'She shares one link or a printout. The landlord scans the QR code.',
     'It is not a government or bank document.',
@@ -38,6 +39,7 @@ const copy = {
     'Quiere arrendar una pieza. El arrendador le pide un desprendible.',
     'Después de cada pago, Marisol lo anota.',
     'Doña Luz lo confirma desde su propio celular.',
+    'En diciembre, doña Luz corrige el monto.',
     'Los pagos confirmados se suman, mes tras mes.',
     'Comparte un enlace o una copia impresa. El arrendador escanea el código QR.',
     'No es un documento del Estado ni de un banco.',
@@ -75,6 +77,35 @@ async function look(page: Page, name: string) {
   })
 }
 
+// What December's slip and its counter say right now (AC-24), under `.cs-root` (wide) or `.sv-fix` (phone).
+const correction = (page: Page, root: string) => page.locator(root).evaluate(node => {
+  const seen = (selector: string) => Number(getComputedStyle(node.querySelector(selector)!).opacity) > 0.95
+  const count = [...node.querySelectorAll('.cs-count b')].filter(b => Number(getComputedStyle(b).opacity) > 0.95)
+  const strike = new DOMMatrix(getComputedStyle(node.querySelector('.cs-december .cs-strike')!).transform).a
+  const clip = getComputedStyle(node.querySelector('.cs-december .cs-new')!).clipPath
+  return {
+    struck: strike > 0.97 ? 1 : strike < 0.03 ? 0 : strike,
+    old: seen('.cs-december .cs-old'),
+    written: clip === 'none' || Number(clip.match(/inset\(-10% ([\d.]+)%/)?.[1] ?? 0) < 1,
+    copy: seen('.cs-december .cs-copy'),
+    dashed: seen('.cs-december .cs-edge'),
+    stamp: seen('.cs-december .confirmed') ? 'confirmed' : seen('.cs-december .declared') ? 'declared' : '',
+    signed: [...node.querySelectorAll('.cs-december .cs-tick')].map(tick => Number(getComputedStyle(tick).opacity) > 0.95),
+    counted: count.map(b => b.textContent!.replace(/\s/g, ' ')), // the amounts use a no-break space
+  }
+})
+const states = {
+  before: { struck: 0, old: true, written: false, copy: true, dashed: false, stamp: 'confirmed', signed: [true, true], counted: ['COP 100,000'] },
+  waiting: { struck: 1, old: true, written: true, copy: false, dashed: true, stamp: 'declared', signed: [false, true], counted: ['COP 0'] },
+  after: { struck: 1, old: true, written: true, copy: true, dashed: false, stamp: 'confirmed', signed: [true, true], counted: ['COP 90,000'] },
+}
+
+// Scroll to a share of the focal scene's hold.
+const toBeat = (page: Page, beat: number) => scenes(page).nth(4).evaluate((node, value) => {
+  const box = node.getBoundingClientRect()
+  window.scrollTo(0, box.top + window.scrollY + (box.height - window.innerHeight) * value)
+}, beat)
+
 // Counts layout shifts from now on (fonts and hydration have settled first, so only the story's own
 // movement can add to it).
 async function watchShifts(page: Page) {
@@ -94,7 +125,7 @@ async function watchShifts(page: Page) {
 // set one scene back (phone).
 async function hydrated(page: Page, wide = true) {
   if (wide) await expect(stage(page)).toBeAttached()
-  else await expect(figure(page, 6)).toHaveAttribute('data-scene', '5')
+  else await expect(figure(page, 7)).toHaveAttribute('data-scene', '6')
 }
 
 async function noHorizontalScroll(page: Page) {
@@ -103,7 +134,7 @@ async function noHorizontalScroll(page: Page) {
   expect(scroll).toBeLessThanOrEqual(client)
 }
 
-test('011 AC-8/9/13: seven scenes in order, in en and es-CO, as an ordered list with headings', async ({ page }) => {
+test('011 AC-8/9/13: eight scenes in order, in en and es-CO, as an ordered list with headings', async ({ page }) => {
   await signedOut(page)
   await page.goto('/')
   await expect(story(page)).toBeVisible()
@@ -111,9 +142,9 @@ test('011 AC-8/9/13: seven scenes in order, in en and es-CO, as an ordered list 
     if (locale === 'es-CO') await page.getByRole('button', { name: 'Español' }).click()
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
     const list = story(page).getByRole('list')
-    await expect(list.getByRole('listitem')).toHaveCount(7)
+    await expect(list.getByRole('listitem')).toHaveCount(8)
     await expect(story(page).getByRole('heading', { level: 3 })).toHaveText(titles)
-    await expect(scenes(page)).toHaveCount(7)
+    await expect(scenes(page)).toHaveCount(8)
     // DOM order is reading order: each scene's heading comes after the previous one.
     const tops = await scenes(page).evaluateAll(nodes => nodes.map(node => node.compareDocumentPosition(nodes[nodes.length - 1])))
     expect(tops.slice(0, -1).every(position => position & 4 /* DOCUMENT_POSITION_FOLLOWING */)).toBe(true)
@@ -128,7 +159,8 @@ test('011 AC-9: the story is a made-up example, uses the sample certificate\'s a
   await expect(scenes(page).nth(1)).toContainText('54.5% of employed people were in informal work in July to September 2026.')
   await expect(scenes(page).nth(1).getByRole('link', { name: 'Source: DANE, GEIH bulletin' }))
     .toHaveAttribute('href', 'https://www.dane.gov.co/files/operaciones/GEIH/bol-GEIHEISS-jul-sep2026.pdf#page=4')
-  await expect(scenes(page).nth(4)).toContainText('October, November and December: COP 100,000 each, COP 300,000 in all.')
+  await expect(scenes(page).nth(5)).toContainText('October and November: COP 100,000 each. December: COP 90,000. COP 290,000 in all.')
+  await expect(story(page)).not.toContainText('300,000')
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(scenes(page).nth(2)).toContainText('Por ejemplo, $ 100.000 el 14 de octubre.')
   const last = scenes(page).last()
@@ -162,7 +194,7 @@ test('011 AC-13: the scenes are in the static HTML, with no script', async ({ br
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
   await page.goto('/')
-  await expect(page.locator('.story-scene')).toHaveCount(7)
+  await expect(page.locator('.story-scene')).toHaveCount(8)
   await expect(page.getByRole('heading', { level: 3, name: copy.en[0] })).toBeAttached()
   await expect(page.locator('.story-scene h3')).toHaveText(copy.en)
   await context.close()
@@ -179,6 +211,20 @@ test('011 AC-13: keyboard order follows the story: hero actions, then the story 
   expect(signIn).toBeGreaterThan(source)
 })
 
+test('011 AC-10: a phone drawing waits below the fold without playing, and moves only when it arrives', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'checked once, at a set size')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const parts = page.locator('.story-scene[data-scene="8"] .sv-p')
+  const durations = () => parts.evaluateAll(nodes => [...new Set(nodes.map(node => getComputedStyle(node).transitionDuration))])
+  // Going from the finished server drawing back to the waiting one is a reset: nothing fades off screen.
+  await expect.poll(() => page.locator('.story-scene[data-scene="8"] .sv').getAttribute('data-scene')).toBe('7')
+  expect(await durations()).toEqual(['0s'])
+  await page.locator('.story-scene[data-scene="8"] .story-figure').scrollIntoViewIfNeeded()
+  await expect(page.locator('.story-scene[data-scene="8"] .sv')).toHaveAttribute('data-scene', '8')
+  expect(await durations()).not.toContain('0s')
+})
+
 test.describe('wide screen (880 px and up)', () => {
   test.beforeEach(async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'wide layout is checked once')
@@ -188,23 +234,24 @@ test.describe('wide screen (880 px and up)', () => {
     await hydrated(page)
   })
 
-  test('011 AC-20: each scene is at most half the viewport tall, so the story is shorter', async ({ page }) => {
+  test('011 AC-20: every scene but the focal one is at most half the viewport tall', async ({ page }) => {
     const heights = await scenes(page).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))
-    expect(heights).toHaveLength(7)
-    for (const height of heights) expect(height).toBeLessThanOrEqual(800 / 2 + 1)
+    expect(heights).toHaveLength(8)
+    for (const [i, height] of heights.entries()) if (i !== 4) expect(height, `scene ${i + 1}`).toBeLessThanOrEqual(800 / 2 + 1)
+    expect(heights[4], 'the focal scene is the longest').toBe(Math.max(...heights))
     const list = (await page.locator('.story-steps').boundingBox())!
-    expect(list.height, 'seven half-screen scenes plus a quarter screen above and below').toBeLessThanOrEqual(800 * 4 + 2)
+    expect(list.height - heights[4], 'seven half-screen scenes, a quarter screen above and below, and the focal scene\'s margins').toBeLessThanOrEqual(800 * 4.2 + 2)
   })
 
   test('011 AC-10: one stage stays in view and shares its horizontal axis with the active text', async ({ page }) => {
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
       await reachScene(page, n)
       const box = (await stage(page).boundingBox())!
       const text = (await scenes(page).nth(n - 1).locator('.story-text').boundingBox())!
       expect(box.y, `stage top at scene ${n}`).toBeGreaterThanOrEqual(0)
       expect(box.y + box.height, `stage bottom at scene ${n}`).toBeLessThanOrEqual(801)
       expect(Math.abs((box.y + box.height / 2) - (text.y + text.height / 2)), `centers at scene ${n}`).toBeLessThanOrEqual(2)
-      // The per-scene figures are not shown beside the text: one stage, not eight drawings.
+      // The per-scene figures are not shown beside the text: one stage, not nine drawings.
       await expect(figure(page, n)).toBeHidden()
     }
   })
@@ -212,7 +259,7 @@ test.describe('wide screen (880 px and up)', () => {
   test('011 AC-22: text and drawing swap sides every scene; the slip changes side with them', async ({ page }) => {
     const mid = (await page.locator('.landing-story').boundingBox())!
     const centre = mid.x + mid.width / 2
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
       await reachScene(page, n)
       const text = (await scenes(page).nth(n - 1).locator('.story-text').boundingBox())!
       const textCentre = text.x + text.width / 2
@@ -224,8 +271,9 @@ test.describe('wide screen (880 px and up)', () => {
     await reachScene(page, 4)
     expect((await look(page, 'slip')).x, 'slip on the left, by Doña Luz\'s phone').toBeLessThan(centre)
     await reachScene(page, 5)
-    expect((await look(page, 'slip')).x, 'slip in the stack on the right').toBeGreaterThan(centre)
-    expect((await look(page, 'disputed')).x).toBeGreaterThan(centre)
+    expect((await look(page, 'december')).x, 'the corrected slip on the right').toBeGreaterThan(centre)
+    await reachScene(page, 6)
+    expect((await look(page, 'slip')).x, 'slip filed with the others on the left').toBeLessThan(centre)
   })
 
   test('011 AC-10: the same slip travels from Marisol to Doña Luz, into the stack, and folds into the certificate', async ({ page }) => {
@@ -239,11 +287,14 @@ test.describe('wide screen (880 px and up)', () => {
     expect((await look(page, 'phone')).opacity).toBeGreaterThan(0.97)
     await reachScene(page, 5)
     const five = await look(page, 'slip')
-    expect(five.x - four.x, 'travels back right into the stack').toBeGreaterThan(200)
-    expect(five.width, 'and gets smaller').toBeLessThan(four.width * 0.8)
+    expect(five.x - four.x, 'travels back right, behind December').toBeGreaterThan(200)
     expect((await look(page, 'phone')).opacity).toBeLessThan(0.03)
     expect((await look(page, 'stack-slip')).opacity).toBeGreaterThan(0.97)
     await reachScene(page, 6)
+    const six = await look(page, 'slip')
+    expect(five.x - six.x, 'and left again, filed with the other months').toBeGreaterThan(200)
+    expect(six.width, 'smaller').toBeLessThan(five.width * 0.8)
+    await reachScene(page, 7)
     expect((await look(page, 'slip')).opacity, 'the stack has gone into the certificate').toBe(0)
     expect((await look(page, 'certificate')).opacity).toBeGreaterThan(0.97)
     // One element all the way: it was moved, not swapped for another picture.
@@ -253,7 +304,7 @@ test.describe('wide screen (880 px and up)', () => {
   test('011 AC-10: scrolling back up reverses the story to exactly where it was', async ({ page }) => {
     await reachScene(page, 4)
     const before = await look(page, 'slip')
-    await reachScene(page, 6)
+    await reachScene(page, 7)
     await reachScene(page, 4)
     const after = await look(page, 'slip')
     expect(Math.abs(after.x - before.x)).toBeLessThan(2)
@@ -266,7 +317,7 @@ test.describe('wide screen (880 px and up)', () => {
   test('011 AC-10: the stage follows jumps down and up the page', async ({ page }) => {
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-      await expect(stage(page)).toHaveAttribute('data-scene', '7', { timeout: 1500 })
+      await expect(stage(page)).toHaveAttribute('data-scene', '8', { timeout: 1500 })
     }).toPass({ timeout: 10_000 })
     await page.evaluate(() => window.scrollTo(0, 0))
     await expect(stage(page)).toHaveAttribute('data-scene', '1')
@@ -326,23 +377,50 @@ test.describe('wide screen (880 px and up)', () => {
     await expect(page.locator('.cs-root .cs-pencil')).toHaveCSS('color', 'rgb(74, 80, 112)')
   })
 
-  test('011 AC-10: the months fill from the left in scene 5, and the certificate rises in scene 6', async ({ page }) => {
-    await reachScene(page, 4)
-    expect(await page.locator('.cs-root .cs-fill').first().evaluate(node => new DOMMatrix(getComputedStyle(node).transform).a)).toBeLessThan(0.03)
+  test('011 AC-10: the months fill from the left in scene 6, and the certificate rises in scene 7', async ({ page }) => {
     await reachScene(page, 5)
+    expect(await page.locator('.cs-root .cs-fill').first().evaluate(node => new DOMMatrix(getComputedStyle(node).transform).a)).toBeLessThan(0.03)
+    await reachScene(page, 6)
     for (const fill of await page.locator('.cs-root .cs-fill').all()) {
       expect(await fill.evaluate(node => new DOMMatrix(getComputedStyle(node).transform).a)).toBeGreaterThan(0.97)
     }
-    await reachScene(page, 6)
-    await expect.poll(() => alpha(page.locator('.cs-root .cs-seal'))).toBeGreaterThan(0.97)
     await reachScene(page, 7)
+    await expect.poll(() => alpha(page.locator('.cs-root .cs-seal'))).toBeGreaterThan(0.97)
+    await reachScene(page, 8)
     await expect.poll(() => alpha(page.locator('.cs-root .cs-footer'))).toBeGreaterThan(0.97)
     await expect(page.locator('.cs-root .cs-footer')).toHaveText('Not from the government or a bank')
   })
 
+  test('011 AC-24: scene 5 acts out the correction rule, and scrolling back runs it back', async ({ page }) => {
+    for (const [beat, state] of [[0.03, 'before'], [0.5, 'waiting'], [0.97, 'after'], [0.5, 'waiting'], [0.03, 'before']] as const) {
+      await toBeat(page, beat)
+      await expect(stage(page)).toHaveAttribute('data-scene', '5')
+      await expect.poll(() => correction(page, '.cs-root'), { message: `beat ${beat}` }).toEqual(states[state])
+    }
+    await expect(scenes(page).nth(4)).toContainText('If either of them changes the amount, both confirm again. Until then, it doesn’t count.')
+  })
+
+  for (const [width, height] of [[1280, 800], [1440, 810], [1920, 1080]]) {
+    test(`011 AC-26: each centered scene's drawing is big (${width}x${height})`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        await reachScene(page, n)
+        const size = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('.cs-root [data-object]')]
+            .filter(node => Number(getComputedStyle(node).opacity) > 0.9).map(node => node.getBoundingClientRect())
+          return {
+            width: (Math.max(...boxes.map(b => b.right)) - Math.min(...boxes.map(b => b.left))) / window.innerWidth,
+            height: (Math.max(...boxes.map(b => b.bottom)) - Math.min(...boxes.map(b => b.top))) / window.innerHeight,
+          }
+        })
+        expect(size.width >= 0.4 || size.height >= 0.6, `scene ${n}: ${JSON.stringify(size)}`).toBe(true)
+      }
+    })
+  }
+
   test('011 AC-12: the page does not shift while the story plays, and axe finds nothing', async ({ page }) => {
     await watchShifts(page)
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) await reachScene(page, n)
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) await reachScene(page, n)
     await page.waitForTimeout(600)
     expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBe(0)
     await noHorizontalScroll(page)
@@ -361,19 +439,30 @@ test.describe('phone', () => {
 
   test('011 AC-10: each scene holds its own drawing, drawn one scene behind until it arrives', async ({ page }) => {
     await expect(page.locator('.story-stage')).toBeHidden()
-    await expect(figure(page, 6)).toHaveAttribute('data-scene', '5')
-    await figure(page, 6).scrollIntoViewIfNeeded()
-    await expect(figure(page, 6)).toHaveAttribute('data-scene', '6')
-    await expect(figure(page, 6).locator('.sv-cert')).toHaveCSS('opacity', '1')
+    await expect(figure(page, 7)).toHaveAttribute('data-scene', '6')
+    await figure(page, 7).scrollIntoViewIfNeeded()
+    await expect(figure(page, 7)).toHaveAttribute('data-scene', '7')
+    await expect(figure(page, 7).locator('.sv-cert')).toHaveCSS('opacity', '1')
     // A scene skipped by a jump builds when the visitor reaches it.
     await expect(figure(page, 2)).toHaveAttribute('data-scene', '1')
     await figure(page, 2).scrollIntoViewIfNeeded()
     await expect(figure(page, 2)).toHaveAttribute('data-scene', '2')
   })
 
+  test('011 AC-24: the focal scene is held while the scroll plays the correction, both ways', async ({ page }) => {
+    for (const [beat, state] of [[0.03, 'before'], [0.5, 'waiting'], [0.97, 'after'], [0.5, 'waiting'], [0.03, 'before']] as const) {
+      await toBeat(page, beat)
+      await expect.poll(() => correction(page, '.sv-fix'), { message: `beat ${beat}` }).toEqual(states[state])
+      // Text, slip and counter are all on screen for the whole of it.
+      for (const part of ['h3', '.cs-december', '.cs-counter']) {
+        await expect(scenes(page).nth(4).locator(part)).toBeInViewport({ ratio: 0.99 })
+      }
+    }
+  })
+
   test('011 AC-12: no layout shift while the drawings arrive; no horizontal scroll from 360 to 1920 px; axe is clean', async ({ page }) => {
     await watchShifts(page)
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
       await figure(page, n).scrollIntoViewIfNeeded()
       await page.waitForTimeout(150)
     }
@@ -399,12 +488,12 @@ test.describe('reduced motion', () => {
   })
 
   for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-    test(`011 AC-11: all seven scenes show finished and still, in order, at ${size.width} px`, async ({ page }, info) => {
+    test(`011 AC-11: all eight scenes show finished and still, in order, at ${size.width} px`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'checked once, at set sizes')
       await page.setViewportSize(size)
       await page.goto('/')
       await expect(page.locator('.story-stage')).toBeHidden()
-      for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
         await expect(figure(page, n)).toBeVisible()
         await expect(figure(page, n)).toHaveAttribute('data-scene', String(n))
       }
@@ -415,9 +504,11 @@ test.describe('reduced motion', () => {
       const sticky = await page.evaluate(() => [...document.querySelectorAll('.landing-story *')]
         .filter(node => getComputedStyle(node).position === 'sticky').length)
       expect(sticky).toBe(0)
-      // Scene 6 shows the certificate; scene 1 does not.
-      await expect(figure(page, 6).locator('.sv-cert')).toHaveCSS('opacity', '1')
-      await expect(figure(page, 1).locator('.sv-cert')).toHaveCSS('opacity', '0')
+      // Scene 7 shows the certificate; scene 1 has none.
+      await expect(figure(page, 7).locator('.sv-cert')).toHaveCSS('opacity', '1')
+      await expect(figure(page, 1).locator('.sv-cert')).toHaveCount(0)
+      // The correction stands finished: the old amount struck, the new one confirmed and counted once.
+      await expect.poll(() => correction(page, '.sv-fix')).toEqual(states.after)
       // In reading order: each scene lies below the one before.
       const tops = await scenes(page).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top + window.scrollY))
       expect([...tops].sort((a, b) => a - b)).toEqual(tops)
@@ -426,80 +517,75 @@ test.describe('reduced motion', () => {
   }
 })
 
-// Evidence for the delivery. Run with STORY_SHOTS=1: it writes into docs/team/judging.
+// Evidence for the delivery. Run with STORY_SHOTS=1: frames and one full scroll, down and back up.
 test.describe('evidence', () => {
-  test.skip(!process.env.STORY_SHOTS, 'set STORY_SHOTS=1 to write the screenshots and the video')
+  test.skip(!process.env.STORY_SHOTS, 'set STORY_SHOTS=1 to write the frames and the video')
 
-  test('screenshots of scenes 1, 2, 4 and 6 at 390 and 1280 px, and the slip in flight', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'one project takes them')
-    mkdirSync(shots, { recursive: true })
-    await signedOut(page)
-    for (const [width, height] of [[390, 844], [1280, 800]]) {
-      await page.setViewportSize({ width, height })
-      await page.goto('/')
-      await hydrated(page, width === 1280)
-      for (const n of width === 1280 ? [1, 2, 3, 4, 5, 6] : [1, 2, 4, 6]) {
-        if (width === 1280) await reachScene(page, n)
-        else {
-          await scenes(page).nth(n - 1).evaluate(node => {
-            const top = node.getBoundingClientRect().top + window.scrollY
-            window.scrollTo(0, top - 24)
-          })
-          await expect(figure(page, n)).toHaveAttribute('data-scene', String(n))
-          await page.waitForTimeout(1800)
-        }
-        await page.screenshot({ path: `${shots}/story-${width}-scene${n}.png` })
+  for (const [width, height] of [[1440, 810], [1280, 800], [390, 844]]) {
+    for (const locale of ['en-US', 'es-CO']) {
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        test(`frames ${width}x${height} ${locale} ${motion}`, async ({ browser }, info) => {
+          test.skip(info.project.name !== 'desktop', 'one project takes them')
+          test.setTimeout(90_000)
+          mkdirSync(shots, { recursive: true })
+          const context = await browser.newContext({ locale, viewport: { width, height }, reducedMotion: motion })
+          const page = await context.newPage()
+          await signedOut(page)
+          await page.goto('/')
+          await page.evaluate(() => document.fonts.ready)
+          const wide = width >= 880 && motion !== 'reduce'
+          if (motion !== 'reduce') await hydrated(page, wide)
+          const name = `${shots}/${width}x${height}-${locale}${motion === 'reduce' ? '-reduced' : ''}`
+          for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+            if (n === 5 && motion !== 'reduce') {
+              for (const [i, beat] of [0, 0.18, 0.5, 0.97].entries()) {
+                await toBeat(page, beat)
+                await page.waitForTimeout(900)
+                await page.screenshot({ path: `${name}-scene5-${i + 1}.png` })
+              }
+              continue
+            }
+            if (wide) await reachScene(page, n)
+            else {
+              await scenes(page).nth(n - 1).evaluate(node => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 24))
+              await page.waitForTimeout(1200)
+            }
+            await page.screenshot({ path: `${name}-scene${n}.png` })
+          }
+          await context.close()
+        })
       }
     }
-    // Halfway between scenes 4 and 5: the slip is in the air on its way to the stack.
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/')
-    await hydrated(page)
-    await reachScene(page, 4)
-    const four = await page.evaluate(() => window.scrollY)
-    await reachScene(page, 5)
-    const five = await page.evaluate(() => window.scrollY)
-    await page.evaluate(y => window.scrollTo(0, y), (four + five) / 2)
-    await settled(page)
-    await page.screenshot({ path: `${shots}/story-1280-flight.png` })
-  })
+  }
 
-  test('a scroll through the story at 1280 px (video)', async ({ browser }, info) => {
+  test('a scroll through the story at 1280x720 (video)', async ({ browser }, info) => {
     test.skip(info.project.name !== 'desktop', 'one project records it')
-    mkdirSync(shots, { recursive: true })
-    const dir = join('test-results', 'story-video')
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir, size: { width: 1280, height: 720 } } })
+    test.setTimeout(120_000)
+    const size = { width: 1280, height: 720 }
+    const context = await browser.newContext({ viewport: size, recordVideo: { dir: join('test-results', 'story-video'), size } })
     const page = await context.newPage()
     await signedOut(page)
     await page.goto('/')
     await hydrated(page)
-    // Scroll the way a person reads: a steady glide (about 450 px a second) with a short rest on each scene.
-    const center = (n: number) => scenes(page).nth(n - 1).locator('.story-text').evaluate(node => {
+    const { start, end } = await page.locator('.story-steps').evaluate(node => {
       const box = node.getBoundingClientRect()
-      return box.top + window.scrollY + box.height / 2 - window.innerHeight / 2
+      return { start: box.top + window.scrollY - 500, end: box.bottom + window.scrollY - window.innerHeight }
     })
-    let y = await center(1) - 500
-    await page.evaluate(value => window.scrollTo(0, value), y)
-    await page.waitForTimeout(600)
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
-      const target = await center(n)
-      while (Math.abs(target - y) > 1) {
-        y += Math.sign(target - y) * Math.min(7, Math.abs(target - y))
-        await page.evaluate(value => window.scrollTo(0, value), y)
-        await page.waitForTimeout(16)
+    // A steady glide, the way a person reads, then quickly back up to show that it reverses.
+    const glide = (from: number, to: number, speed: number) => page.evaluate(([a, b, v]) => new Promise<void>(done => {
+      const began = performance.now()
+      const step = (now: number) => {
+        const y = a + Math.sign(b - a) * Math.min(Math.abs(b - a), (now - began) * v / 1000)
+        window.scrollTo(0, y)
+        if (y === b) done()
+        else requestAnimationFrame(step)
       }
-      await page.waitForTimeout(1100)
-    }
-    // And back up, to show it reverses.
-    for (const n of [6, 5, 4]) {
-      const target = await center(n)
-      while (Math.abs(target - y) > 1) {
-        y += Math.sign(target - y) * Math.min(14, Math.abs(target - y))
-        await page.evaluate(value => window.scrollTo(0, value), y)
-        await page.waitForTimeout(16)
-      }
-    }
+      requestAnimationFrame(step)
+    }), [from, to, speed])
+    await glide(start, end, 230)
     await page.waitForTimeout(800)
+    await glide(end, start, 900)
+    await page.waitForTimeout(400)
     const video = page.video()!
     await context.close()
     renameSync(await video.path(), `${shots}/story.webm`)
@@ -515,8 +601,8 @@ for (const locale of ['en-US', 'es-CO']) {
     await expect(page.locator('html')).toHaveAttribute('lang', locale === 'es-CO' ? 'es-CO' : 'en')
     await page.evaluate(() => document.fonts.ready)
     // Layout does not depend on the scroll position: every object is always in the tree.
-    const seal = (await page.locator('.cs-seal').boundingBox())!
-    const footer = (await page.locator('.cs-footer').boundingBox())!
+    const seal = (await page.locator('.cs-root .cs-seal').boundingBox())!
+    const footer = (await page.locator('.cs-root .cs-footer').boundingBox())!
     expect(footer.y).toBeGreaterThanOrEqual(seal.y + seal.height)
     await context.close()
   })

@@ -948,14 +948,15 @@ li[data-done] > .tick::after {
   font-size: var(--text-s);
 }
 
-/* Scroll story (spec 011 AC-8 to AC-14), src/components/story-scroll.tsx. Three layouts:
+/* Scroll story (spec 011 AC-8 to AC-14, AC-20 to AC-26), src/components/story-scroll.tsx. Three layouts:
    phone: each scene is text, then its own drawing, which builds as it enters the viewport;
-   wide screen: the text scrolls on the left and one drawing stays in view on the right;
+   wide screen: texts scroll over one drawing that stays in view and swaps sides with them;
    reduced motion or a short window: every scene is a row with its finished drawing, nothing moves.
-   Motion thesis: scroll position is the only trigger. The one authored moment is the carbon copy
-   sliding out from behind the slip when the payer confirms (scene 4, the product's own "click");
-   everything else only arrives, rising a few pixels while it fades in. Only opacity and transform
-   animate, so nothing shifts: every drawing has a fixed aspect ratio. */
+   Motion thesis. Focal moment: scene 5, held on a full-bleed ink field, where December's amount is
+   struck, its carbon copy withdraws, and it counts nothing until both confirm again. Continuity: one
+   sheet of paper goes from Marisol's hand to the certificate and is never swapped for another picture.
+   Budget: scroll position is the only trigger; other scenes get one arrival each, exits are shorter
+   than entrances, and only transform, opacity and the ink's clip-path ever change. */
 .landing-story {
   padding-block: var(--space-7);
   border-top: 1px solid var(--rule);
@@ -974,24 +975,44 @@ li[data-done] > .tick::after {
 
 .story-steps {
   display: grid;
-  gap: var(--space-8);
+  gap: calc(var(--space-8) + var(--space-4));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.story-scene { display: grid; gap: var(--space-5); align-content: start; }
-.story-text h3 { margin: 0; max-width: 26rem; font: 600 clamp(var(--text-l), 4.8vw, var(--text-xl)) / 1.2 var(--font-display); }
-.story-text p:not(.sr-only) { margin: var(--space-2) 0 0; max-width: 28rem; color: var(--ink-2); font-size: var(--text-m); line-height: 1.45; }
+.story-scene { position: relative; }
+.story-scene:not([data-scene="5"]), .story-pin { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; }
+.story-text { position: relative; }
+.story-text h3 { margin: 0; max-width: 30rem; font: 600 clamp(var(--text-xl), 8vw, var(--text-2xl)) / 1.12 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.story-text p:not(.sr-only) { margin: var(--space-3) 0 0; max-width: 28rem; color: var(--ink-2); font-size: var(--text-m); line-height: 1.45; }
 .story-text .story-fact { margin-block-start: var(--space-4); padding-block-start: var(--space-3); border-top: 1px solid var(--rule); font-size: var(--text-s); }
+.story-text > .story-fact:first-child { margin: 0 0 var(--space-2); padding: 0; border: 0; }
 .story-fact a { color: var(--carbon); text-underline-offset: 3px; }
 .story-actions { margin-block-start: var(--space-5); }
-.story-figure { width: 100%; max-width: 28rem; }
+.story-figure { width: 100%; max-width: 30rem; }
 .story-stage { display: none; }
 
+/* The focal scene: an ink field from edge to edge. It is painted outside the box (no layout, so no
+   sideways scroll) and belongs to the page, so no other scene's text ever sits on it. */
+.story-scene[data-scene="5"] { padding-block: var(--space-7); background: var(--ink); }
+.story-scene[data-scene="5"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-image: linear-gradient(var(--ink), var(--ink)) fill 0 / 0 / 0 100vw;
+}
+.landing-story [data-scene="5"] h3 { color: var(--sheet); }
+.story-scene[data-scene="5"] .story-text p:not(.sr-only) { color: var(--carbon-copy); }
+.story-pin { position: relative; }
+
+@media (max-width: 879.98px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  .story-scene[data-scene="5"] { height: 230svh; padding-block: 0; }
+  .story-pin { position: sticky; top: 0; height: 100svh; align-content: center; }
+}
+
 @media (min-width: 880px) {
-  .story-scene { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: var(--space-7); }
-  .story-steps { gap: var(--space-7); }
+  .story-scene:not([data-scene="5"]), .story-pin { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: var(--space-7); }
 }
 
 /* The wide, moving layout. The text scrolls over one sticky stage that fills the same box. Scenes
@@ -1000,24 +1021,33 @@ li[data-done] > .tick::after {
    drawing rides on a frame fastened to the page beside its text, so it never meets the text above or
    below it (story/choreography.ts). The stage is as tall as the viewport, so the active text and the
    stage share one horizontal axis. Scenes are half the viewport tall and the padding is a quarter, so
-   the first and last scenes still centre on the pinned stage (AC-20). The last scene is set tighter so
-   it also fits in half a viewport. */
+   the first and last scenes still centre on the pinned stage (AC-20). The focal scene is held for 1.6
+   more screens while its beats play. The story is wider than the page column, up to the width at which
+   the 1200 x 720 world fills the window's height. */
 @media (min-width: 880px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  .story-body { display: grid; }
-  .story-steps { position: relative; z-index: 1; grid-area: 1 / 1; gap: 0; padding-block: 25svh; }
-  .story-scene { display: flex; align-items: center; min-height: 50svh; }
+  .story-body { --story-w: min(100vw - var(--space-8), 150svh); display: grid; width: var(--story-w); margin-inline: calc(50% - var(--story-w) / 2); isolation: isolate; }
+  .story-steps { grid-area: 1 / 1; gap: 0; padding-block: 25svh; }
+  .story-scene:not([data-scene="5"]), .story-pin { display: flex; align-items: center; }
+  .story-scene:not([data-scene="5"]) { min-height: 50svh; }
   .story-scene[data-side="right"] { justify-content: flex-end; }
-  .story-text { max-width: 36%; }
-  .story-scene[data-scene="7"] .story-text { max-width: 46%; }
-  .story-scene[data-scene="7"] .story-text .story-fact { margin-block-start: var(--space-3); padding-block-start: 0; border-top: 0; }
-  .story-scene[data-scene="7"] .story-text > .story-fact:first-child { margin: 0 0 var(--space-2); }
-  .story-scene[data-scene="7"] .story-actions { margin-block-start: var(--space-4); gap: var(--space-2) var(--space-3); }
+  .story-scene[data-scene="5"] { height: 260svh; margin-block: 6svh 10svh; padding-block: 0; }
+  .story-pin { position: sticky; top: 0; height: 100svh; }
+  .story-scene[data-scene="5"]::before { z-index: 0; }
+  .story-text { z-index: 2; width: 36%; }
+  .story-text h3 { font-size: clamp(var(--text-xl), min(2.9vw, 4.6svh), 2.75rem); }
+  .story-text p:not(.sr-only, .story-fact) { font-size: clamp(var(--text-m), min(1.15vw, 2svh), 1.375rem); }
+  .story-scene[data-scene="5"] h3 { font-size: clamp(var(--text-xl), min(3.7vw, 6svh), 3.5rem); line-height: 1.06; }
+  .story-scene[data-scene="5"] .story-text p:not(.sr-only, .story-fact) { font-size: clamp(var(--text-m), min(1.65vw, 2.7svh), 1.5rem); }
+  .story-scene[data-scene="8"] .story-text { width: 41%; }
+  .story-scene[data-scene="8"] .story-text .story-fact:not(:first-child) { margin-block-start: var(--space-3); padding-block-start: 0; border-top: 0; }
+  .story-scene[data-scene="8"] .story-actions { margin-block-start: var(--space-4); gap: var(--space-2) var(--space-3); }
   .story-figure { display: none; }
   .story-stage {
     display: block;
     grid-area: 1 / 1;
     position: sticky;
     top: 0;
+    z-index: 1;
     height: 100svh;
     align-self: start;
     pointer-events: none;
@@ -1026,9 +1056,9 @@ li[data-done] > .tick::after {
 
 /* The stage (src/components/story/story-stage.tsx): a fixed 1200 x 720 world fitted to the box. Every
    object is a layer placed by the center of its box and moved by script with transform and opacity
-   only. Inside it, type sizes are in world pixels, so they scale with the world. */
-.cs-root { position: absolute; inset: 0; overflow: clip; }
-.cs-world { position: absolute; left: 50%; top: 50%; width: 1200px; height: 720px; margin: -360px 0 0 -600px; transform: scale(var(--k)); }
+   only. */
+.cs-root { position: absolute; inset: 0; }
+.cs-world { --u: 1px; position: absolute; left: 50%; top: 50%; width: 1200px; height: 720px; margin: -360px 0 0 -600px; transform: scale(var(--k)); }
 .cs-overlay {
   position: absolute; left: 50%; top: 50%;
   width: calc(1200px * var(--k)); height: calc(720px * var(--k));
@@ -1037,155 +1067,158 @@ li[data-done] > .tick::after {
 .cs-obj { position: absolute; left: 0; top: 0; box-sizing: border-box; will-change: transform, opacity; }
 .cs-stamp { position: absolute; left: 0; top: 0; margin: 0; width: max-content; will-change: transform, opacity; }
 
-.cs-calendar { display: grid; align-content: start; gap: 12px; }
-.cs-month { color: var(--ink-2); font-size: 22px; line-height: 1; }
-.cs-days { display: grid; grid-template-columns: repeat(7, 72px); gap: 8px; }
-.cs-day {
-  display: grid; align-content: center; justify-items: center; gap: 6px; height: 96px;
-  background: var(--sheet); border: 2px solid var(--rule-strong); border-radius: var(--radius-paper);
-  color: var(--ink-2); font-size: 20px; line-height: 1;
+/* The sheet (src/components/story/sheet.tsx) and the other props, shared by the stage and the phone's
+   drawings. `--u` is one unit of the drawing: a world pixel on the stage, a share of the column on a phone. */
+.cs-slip { --pad: 62; --head: 27; --amount: 98; --amount-y: 84; --sign: 27; }
+.cs-december { --amount-y: 106; }
+.cs-copy { position: absolute; inset: 0; background: var(--carbon-copy); border: 1px solid var(--carbon); border-radius: var(--radius-paper); }
+.cs-sheet, .cs-cert-sheet, .cs-calendar, .cs-form, .sv-entry-sheet {
+  background: var(--sheet); border: 1px solid var(--ink-3); border-radius: var(--radius-paper); box-shadow: var(--shadow-paper);
 }
-.cs-day b { color: var(--ink); font-size: 28px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
-.cs-day.marked { background: var(--carbon-tint); border: 3px solid var(--carbon); }
-.cs-note svg { display: block; width: 100%; height: 100%; fill: var(--sheet); stroke: var(--ink-2); stroke-width: 3; }
+.cs-sheet { position: absolute; inset: 0; color: var(--ink); line-height: 1; }
+.cs-perf { position: absolute; left: calc(var(--pad) * 0.5 * var(--u)); top: calc(14 * var(--u)); bottom: calc(14 * var(--u)); border-left: 2px dashed var(--rule-strong); }
+.cs-head, .cs-signers { position: absolute; left: calc(var(--pad) * var(--u)); right: calc(32 * var(--u)); display: flex; justify-content: space-between; gap: calc(12 * var(--u)); }
+.cs-head { top: calc(30 * var(--u)); color: var(--ink-2); font-size: calc(var(--head) * var(--u)); }
+.cs-head b { color: var(--ink); }
+.cs-amount {
+  position: absolute; left: calc(var(--pad) * var(--u)); top: calc(var(--amount-y) * var(--u));
+  font: 600 calc(var(--amount) * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; letter-spacing: -0.02em; white-space: nowrap;
+}
+.cs-signers { bottom: calc(24 * var(--u)); justify-content: flex-start; gap: calc(36 * var(--u)); padding-top: calc(20 * var(--u)); border-top: 1.5px solid var(--rule-strong); font-size: calc(var(--sign) * var(--u)); }
+.cs-signer { display: inline-flex; align-items: center; gap: 0.45em; }
+.cs-check { position: relative; width: 1.25em; height: 1.25em; border: 2px dashed var(--ink-3); border-radius: var(--radius-paper); }
+.cs-tick { position: absolute; inset: -2px; display: grid; place-items: center; background: var(--confirmed); border-radius: var(--radius-paper); }
+.cs-tick svg, .cs-button svg, .cs-matches svg, .cs-seal svg, .sv-counted svg { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.cs-tick svg { width: 76%; color: var(--sheet); }
+.cs-edge { position: absolute; inset: -1px; border: 3px dashed var(--declared); border-radius: var(--radius-paper); }
+
+/* December: the old amount is struck and moves up; the new one is written under it. */
+.cs-old { transform-origin: left top; }
+.cs-strike { position: absolute; left: -3%; right: -3%; top: 48%; height: max(3px, 0.075em); background: var(--declared); transform-origin: left center; }
+.cs-new { top: calc((var(--amount-y) + var(--amount) * 0.35) * var(--u)); }
+.cs-states { position: absolute; left: calc(var(--pad) * var(--u)); right: calc(20 * var(--u)); bottom: calc((var(--sign) * 1.25 + 62) * var(--u)); display: grid; justify-items: start; }
+.cs-states > * { grid-area: 1 / 1; margin: 0; font-size: calc(23 * var(--u)); white-space: nowrap; }
+.cs-counter { display: flex; align-items: center; justify-content: space-between; gap: calc(20 * var(--u)); color: var(--carbon-copy); font-size: calc(29 * var(--u)); line-height: 1.15; }
+.cs-count { display: grid; justify-items: end; color: var(--sheet); font: 600 calc(76 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; letter-spacing: -0.02em; white-space: nowrap; }
+.cs-count b { grid-area: 1 / 1; font-weight: 600; }
+
+.cs-calendar { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+.cs-month { padding: calc(18 * var(--u)) calc(24 * var(--u)); background: var(--ink); color: var(--sheet); font: 600 calc(30 * var(--u)) / 1 var(--font-display); }
+.cs-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: calc(14 * var(--u)); }
+.cs-day { position: relative; display: grid; align-content: start; justify-items: center; gap: calc(10 * var(--u)); padding-top: calc(20 * var(--u)); border-left: 1px solid var(--rule); color: var(--ink-2); font-size: calc(20 * var(--u)); line-height: 1; }
+.cs-day:first-child { border-left: 0; }
+.cs-day b { color: var(--ink); font: 600 calc(42 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+.cs-day.marked { background: var(--carbon-tint); }
+.cs-day.marked b { color: var(--carbon); }
+.cs-note svg { display: block; width: 100%; height: 100%; fill: var(--confirmed-bg); stroke: var(--confirmed); stroke-width: 2.5; }
 .cs-note circle { fill: none; }
 
-.cs-form { display: grid; align-content: start; gap: 14px; padding: 24px 28px; background: var(--sheet); border: 2px solid var(--rule-strong); border-radius: var(--radius-paper); }
-.cs-form-title { padding-bottom: 12px; border-bottom: 1px solid var(--rule); color: var(--ink); font: 600 26px / 1.1 var(--font-display); }
-.cs-form-label { color: var(--ink-2); font-size: 22px; font-weight: 700; }
-.cs-field { position: relative; display: block; height: 72px; background: var(--paper); border-radius: var(--radius-paper); }
+.cs-form { display: grid; align-content: start; gap: calc(22 * var(--u)); padding: calc(32 * var(--u)) calc(36 * var(--u)); color: var(--ink); }
+.cs-form-title { padding-bottom: calc(18 * var(--u)); border-bottom: 2px solid var(--ink); font: 600 calc(38 * var(--u)) / 1.05 var(--font-display); }
+.cs-filled { display: grid; gap: calc(16 * var(--u)); }
+.cs-filled i { height: calc(12 * var(--u)); background: var(--rule-strong); }
+.cs-filled i:last-child { width: 64%; }
+.cs-form-label { font-size: calc(27 * var(--u)); font-weight: 700; line-height: 1; }
+.cs-field { position: relative; display: block; height: calc(112 * var(--u)); background: var(--paper); }
 .cs-missing { position: absolute; inset: 0; border: 3px dashed var(--ink-3); border-radius: var(--radius-paper); }
-.cs-pencil { position: absolute; left: 20px; top: 20px; color: var(--ink-2); font-size: 26px; font-style: italic; transform: rotate(-2deg); }
+.cs-pencil { position: absolute; left: calc(28 * var(--u)); top: calc(36 * var(--u)); color: var(--ink-2); font-size: calc(34 * var(--u)); font-style: italic; line-height: 1.1; transform: rotate(-2deg); }
 
-.cs-copy { position: absolute; inset: 0; background: var(--carbon-copy); border-radius: var(--radius-paper); }
-.cs-sheet { position: absolute; inset: 0; background: var(--sheet); border: 1.5px solid var(--rule-strong); border-radius: var(--radius-paper); }
-.cs-perf { position: absolute; left: 30px; top: 12px; bottom: 12px; border-left: 2px dashed var(--rule-strong); }
-.cs-label { position: absolute; left: 50px; top: 20px; color: var(--ink-2); font-size: 21px; line-height: 1.2; }
-.cs-amount { position: absolute; left: 50px; top: 60px; color: var(--ink); font: 600 40px / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; white-space: nowrap; }
-.cs-date { position: absolute; left: 50px; bottom: 20px; color: var(--ink-2); font-size: 21px; line-height: 1.2; }
-.cs-edge { position: absolute; inset: -1px; border: 3px dashed var(--declared); border-radius: var(--radius-paper); }
-.cs-twosheets { position: absolute; right: 22px; top: 22px; width: 30px; height: 36px; }
-.cs-twosheets i { position: absolute; width: 22px; height: 28px; border: 2.5px solid var(--confirmed); border-radius: var(--radius-paper); }
-.cs-twosheets i:first-child { left: 6px; top: 6px; background: var(--confirmed); }
-.cs-twosheets i:last-child { left: 0; top: 0; background: var(--sheet); }
-
-.cs-phone { padding: 36px 10px 14px; background: var(--sheet); border: 5px solid var(--ink); border-radius: 26px; }
-.cs-phone::before { content: ""; position: absolute; top: 13px; left: 50%; width: 44px; height: 6px; margin-left: -22px; border-radius: 3px; background: var(--rule-strong); }
-.cs-screen { display: grid; align-content: start; gap: 12px; height: 100%; padding: 12px; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; }
-.cs-mini { height: 70px; background: var(--sheet); border: 2.5px dashed var(--declared); }
-.cs-line { height: 7px; background: var(--rule-strong); border-radius: 4px; }
+.cs-phone { padding: calc(34 * var(--u)) calc(9 * var(--u)) calc(14 * var(--u)); background: var(--ink); border-radius: calc(26 * var(--u)); box-shadow: var(--shadow-paper); }
+.cs-phone::before { content: ""; position: absolute; top: calc(14 * var(--u)); left: 50%; width: calc(48 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(-24 * var(--u)); border-radius: 3px; background: var(--ink-3); }
+.cs-screen { display: grid; align-content: start; gap: calc(16 * var(--u)); box-sizing: border-box; height: 100%; padding: calc(14 * var(--u)); background: var(--paper); border-radius: calc(12 * var(--u)); }
+.cs-mini { display: grid; place-items: center; height: calc(110 * var(--u)); background: var(--sheet); border: 2px dashed var(--declared); border-radius: var(--radius-paper); color: var(--ink); font: 600 calc(21 * var(--u)) / 1 var(--font-display); white-space: nowrap; }
+.cs-line { height: calc(9 * var(--u)); background: var(--rule-strong); }
 .cs-line.short { width: 60%; }
-.cs-button { position: relative; display: grid; place-items: center; height: 54px; overflow: hidden; background: var(--carbon); border-radius: 8px; }
-.cs-button .done { position: absolute; inset: 0; background: var(--confirmed); }
-.cs-button svg { position: relative; width: 40px; height: 30px; fill: none; stroke: var(--sheet); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.cs-button { position: relative; display: grid; place-items: center; height: calc(74 * var(--u)); overflow: hidden; background: var(--carbon); border-radius: calc(10 * var(--u)); color: var(--sheet); font-size: calc(24 * var(--u)); font-weight: 700; }
+.cs-button .done { position: absolute; inset: 0; display: grid; place-items: center; background: var(--confirmed); }
+.cs-button svg { width: calc(48 * var(--u)); }
 
-.cs-disputed { display: grid; align-content: start; gap: 14px; padding: 18px; background: var(--sheet); border: 3px solid var(--disputed); border-radius: var(--radius-paper); font-size: 21px; }
-.cs-disputed b { color: var(--disputed); font-size: 24px; }
-.cs-disputed span { padding-top: 12px; border-top: 1px solid var(--rule); color: var(--ink-2); }
-
-.cs-bar { display: grid; grid-template-columns: repeat(3, 180px); align-content: start; gap: 12px 30px; color: var(--ink-2); font-size: 21px; }
-.cs-month-cell { display: grid; gap: 12px; justify-items: center; }
-.cs-track { display: block; width: 100%; height: 36px; overflow: hidden; background: var(--rule); border-radius: var(--radius-paper); }
+.cs-bar { display: grid; align-content: space-between; color: var(--ink); font-size: calc(25 * var(--u)); line-height: 1; }
+.cs-month-cell { display: grid; gap: calc(12 * var(--u)); }
+.cs-track { display: block; height: calc(34 * var(--u)); overflow: hidden; background: var(--rule); border-radius: var(--radius-paper); }
 .cs-fill { display: block; height: 100%; background: var(--confirmed); transform-origin: left center; }
-.cs-bar-total { grid-column: 1 / -1; margin-top: 10px; font-size: 23px; }
-.cs-bar-total b { color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.cs-bar-total { padding-top: calc(16 * var(--u)); border-top: 2px solid var(--ink); color: var(--ink-2); font-size: calc(20 * var(--u)); }
+.cs-bar-total b { display: block; margin-top: calc(10 * var(--u)); color: var(--ink); font: 600 calc(32 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; white-space: nowrap; }
 
-.cs-cert-sheet { position: absolute; inset: 0; display: grid; align-content: start; padding: 30px; background: var(--sheet); border: 1.5px solid var(--rule-strong); border-radius: var(--radius-paper); }
-.cs-brand { color: var(--ink); font: 600 28px / 1 var(--font-display); letter-spacing: -0.01em; }
-.cs-qr { position: absolute; right: 30px; top: 26px; width: 92px; height: 92px; padding: 10px; }
-.cs-qr svg { display: block; width: 100%; height: 100%; }
+.cs-cert-sheet { position: absolute; inset: 0; display: grid; align-content: start; padding: calc(32 * var(--u)); color: var(--ink); line-height: 1.2; }
+.cs-brand { font: 600 calc(28 * var(--u)) / 1 var(--font-display); letter-spacing: -0.01em; }
 .cs-qr path { fill: var(--ink); shape-rendering: crispEdges; }
-.cs-qr .cs-scan { position: absolute; inset: 0; }
-.cs-qr .cs-scan path { fill: none; stroke: var(--carbon); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; shape-rendering: auto; }
-.cs-name { margin-top: 34px; color: var(--ink); font: 600 54px / 1 var(--font-display); }
-.cs-period { margin-top: 8px; color: var(--ink-2); font-size: 22px; }
-.cs-rows { display: grid; margin-top: 22px; }
-.cs-row { display: flex; justify-content: space-between; padding-block: 10px; border-top: 1px solid var(--rule); font-size: 22px; }
-.cs-row b, .cs-total b { font-variant-numeric: lining-nums tabular-nums; }
-.cs-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--rule-strong); color: var(--ink-2); font-size: 21px; }
-.cs-total b { color: var(--ink); font: 600 30px / 1 var(--font-display); }
-.cs-seal { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding: 12px 16px; background: var(--confirmed-bg); border: 1.5px solid var(--confirmed); border-radius: var(--radius-paper); color: var(--confirmed); font-size: 22px; font-weight: 700; }
-.cs-seal svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--confirmed); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.cs-footer { position: absolute; left: 30px; right: 30px; bottom: 16px; color: var(--ink-2); font-size: 19px; text-align: center; }
+.cs-qr svg { display: block; width: 100%; height: 100%; }
+.cs-cert-sheet .cs-qr { position: absolute; right: calc(32 * var(--u)); top: calc(32 * var(--u)); width: calc(96 * var(--u)); height: calc(96 * var(--u)); }
+.cs-name { margin-top: calc(36 * var(--u)); font: 600 calc(58 * var(--u)) / 1 var(--font-display); letter-spacing: -0.02em; }
+.cs-period { margin-top: calc(8 * var(--u)); color: var(--ink-2); font-size: calc(22 * var(--u)); }
+.cs-rows { display: grid; margin-top: calc(20 * var(--u)); }
+.cs-row { display: flex; justify-content: space-between; padding-block: calc(9 * var(--u)); border-top: 1px solid var(--rule-strong); font-size: calc(23 * var(--u)); }
+.cs-row b { font-variant-numeric: lining-nums tabular-nums; }
+.cs-total { display: flex; justify-content: space-between; align-items: baseline; gap: calc(12 * var(--u)); padding-top: calc(14 * var(--u)); border-top: 2px solid var(--ink); color: var(--ink-2); font-size: calc(21 * var(--u)); }
+.cs-total span { white-space: nowrap; }
+.cs-total b { color: var(--ink); white-space: nowrap; font: 600 calc(33 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; }
+.cs-seal { display: flex; align-items: center; gap: calc(12 * var(--u)); margin-top: calc(20 * var(--u)); padding: calc(12 * var(--u)) calc(16 * var(--u)); background: var(--confirmed-bg); border: 1.5px solid var(--confirmed); border-radius: var(--radius-paper); color: var(--confirmed); font-size: calc(23 * var(--u)); font-weight: 700; }
+.cs-seal svg { flex: none; width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+.cs-footer { position: absolute; left: calc(20 * var(--u)); right: calc(20 * var(--u)); bottom: calc(16 * var(--u)); color: var(--ink-2); font-size: calc(20 * var(--u)); text-align: center; }
 
-/* The drawing (src/components/story/story-visual.tsx). `--s` is the scene; each part states the
-   scenes it shows in (`--from` to `--to`) and CSS turns that into opacity and a small move. It
-   enters slower than it leaves, and may wait (`--d` to enter, `--dx` to leave). */
-.sv { --sv-ease: cubic-bezier(0.16, 1, 0.3, 1); position: relative; width: 100%; aspect-ratio: 360 / 320; }
-.sv-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cs-landlord .cs-qr { position: relative; display: block; padding: calc(12 * var(--u)); }
+.cs-scan { position: absolute; inset: 0; }
+.cs-scan path { fill: none; stroke: var(--carbon); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; shape-rendering: auto; }
+.cs-matches { display: grid; justify-items: center; gap: calc(8 * var(--u)); padding: calc(16 * var(--u)) calc(6 * var(--u)); background: var(--confirmed); border-radius: calc(10 * var(--u)); color: var(--sheet); font-size: calc(21 * var(--u)); font-weight: 700; line-height: 1.15; text-align: center; }
+.cs-matches svg { width: calc(54 * var(--u)); }
 
+/* A phone's own drawings (story-visual.tsx, focal-visual.tsx): the same paper, laid out for a narrow
+   column. `--s` is where the visitor is and `--n` the drawing's own scene, so `--on` turns from 0 to 1
+   when it comes on screen and only what that scene adds moves. */
+.sv { --u: calc(100cqi / 440); --on: calc(var(--s) - var(--n) + 1); container-type: inline-size; position: relative; width: 100%; }
+.sv > * { box-sizing: border-box; }
 .sv-p {
-  --d: 0ms; --dx: 0ms; --rise: 10px; --tx: 0px; --ty: 0px;
-  --in: clamp(0, var(--s) - var(--from) + 1, 1);
-  --out: clamp(0, var(--to) - var(--s) + 1, 1);
-  --vis: calc(var(--in) * var(--out));
-  opacity: var(--vis);
-  transform: translate(var(--tx), calc((1 - var(--in)) * var(--rise) + var(--ty)));
+  opacity: var(--on);
+  transform: translateY(calc((1 - var(--on)) * 10px));
   transition-property: opacity, transform;
-  transition-duration: calc(var(--vis) * 420ms + (1 - var(--vis)) * 200ms);
-  transition-delay: calc(var(--vis) * var(--d) + (1 - var(--vis)) * var(--dx));
-  transition-timing-function: var(--sv-ease);
+  transition-duration: 420ms;
+  transition-delay: var(--d, 0ms);
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
+.sv-leave { opacity: calc(1 - var(--on)); transform: none; transition-duration: 200ms; }
+/* Going back to the waiting drawing, off screen, is a reset and does not play. */
+.story-figure[data-waiting] .sv-p { transition-duration: 0s; transition-delay: 0s; }
+.sv-copy { transform: translate(calc(var(--on) * 10px), calc(var(--on) * 10px)); }
+.sv-out { transform: translate(8px, 8px); }
 
-/* Scene 1 to 2: the cash leaves the week. */
-.sv-cash { --tx: calc(clamp(0, var(--s) - 1, 1) * 34px); --ty: calc(clamp(0, var(--s) - 1, 1) * -22px); }
-/* Scene 4 and 6: the carbon copy slides out from behind its sheet, the product's one click. */
-.sv-copy-4 { --tx: calc(clamp(0, var(--s) - 3, 1) * 8px); --ty: calc(clamp(0, var(--s) - 3, 1) * 8px); }
-.sv-copy-6 { --tx: calc(clamp(0, var(--s) - 5, 1) * 8px); --ty: calc(clamp(0, var(--s) - 5, 1) * 8px); }
-.sv-copy { transition-duration: calc(var(--vis) * 240ms + (1 - var(--vis)) * 160ms); }
-/* Scene 5 to 6: the slips travel toward the certificate while it rises. */
-.sv-stack { --tx: calc(clamp(0, var(--s) - 5, 1) * 34px); --ty: calc(clamp(0, var(--s) - 5, 1) * var(--ky, 0px)); transition-duration: calc(var(--vis) * 420ms + (1 - var(--vis)) * 380ms); }
-/* Scene 5: the disputed slip is set aside, to the right of the stack. */
-.sv-aside { --tx: calc((1 - clamp(0, var(--s) - 4, 1)) * -30px); }
-/* Scene 5: the month bar fills from the left. */
-.sv-fill { transform-box: fill-box; transform-origin: left center; transform: scaleX(var(--in)); transition-duration: calc(var(--vis) * 700ms + (1 - var(--vis)) * 200ms); fill: var(--confirmed); }
+.sv .cs-slip { --pad: 40; --head: 20; --amount: 64; --amount-y: 78; --sign: 20; position: relative; width: calc(100% - 14px); height: calc(236 * var(--u)); }
+.sv .cs-head { right: calc(20 * var(--u)); }
+.sv .cs-december { --amount: 65; --amount-y: 100; --sign: 22; height: calc(340 * var(--u)); }
+.sv .cs-states > * { font-size: max(14px, calc(18 * var(--u))); }
+.sv .cs-counter { display: grid; justify-content: start; gap: calc(6 * var(--u)); margin-top: calc(40 * var(--u)); font-size: calc(23 * var(--u)); }
+.sv .cs-count { justify-items: start; font-size: calc(80 * var(--u)); }
+.sv .cs-calendar { height: calc(290 * var(--u)); }
+.sv .cs-days { padding: calc(8 * var(--u)); }
+.sv .cs-day { font-size: calc(18 * var(--u)); }
+.sv .cs-day b { font-size: calc(36 * var(--u)); }
+.sv .cs-note { width: 92%; margin-top: calc(24 * var(--u)); }
+.sv .cs-form { height: calc(340 * var(--u)); padding: calc(26 * var(--u)); }
+.sv .cs-form-title { font-size: calc(32 * var(--u)); }
+.sv .cs-form-label { font-size: calc(23 * var(--u)); }
+.sv .cs-pencil { left: calc(22 * var(--u)); font-size: calc(30 * var(--u)); }
+.sv-stamps { display: grid; align-content: start; align-items: start; justify-items: start; margin-top: calc(24 * var(--u)); }
+.sv-stamps > * { grid-area: 1 / 1; margin: 0; }
+.sv-below { display: grid; grid-template-columns: minmax(0, 1fr) calc(190 * var(--u)); gap: calc(16 * var(--u)); height: calc(250 * var(--u)); overflow: clip; }
+.sv-below .cs-phone { position: relative; box-sizing: border-box; height: calc(300 * var(--u)); margin-top: calc(30 * var(--u)); }
+.sv-below .cs-mini { height: calc(70 * var(--u)); }
+.sv-4 { --d: 300ms; }
+.sv-4 .sv-copy, .sv-4 .confirmed { --d: 560ms; }
 
-.sv-stamp { position: absolute; margin: 0; width: max-content; max-width: calc(100% - var(--space-4)); }
+.sv-ledger { display: grid; gap: calc(26 * var(--u)); }
+.sv-entry { position: relative; width: calc(100% - 8px); height: calc(82 * var(--u)); }
+.sv-entry-sheet { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: calc(16 * var(--u)); padding-inline: calc(20 * var(--u)); color: var(--ink); font-size: calc(22 * var(--u)); }
+.sv-entry b { font: 600 calc(36 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; white-space: nowrap; }
+.sv-counted { display: grid; place-items: center; width: calc(34 * var(--u)); height: calc(34 * var(--u)); background: var(--confirmed); border-radius: var(--radius-paper); color: var(--sheet); }
+.sv-counted svg { width: 74%; }
+.sv-sum { display: flex; align-items: baseline; justify-content: space-between; gap: calc(12 * var(--u)); padding-top: calc(16 * var(--u)); border-top: 2px solid var(--ink); color: var(--ink-2); font-size: calc(21 * var(--u)); }
+.sv-sum b { color: var(--ink); font: 600 calc(50 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; white-space: nowrap; }
 
-.sv-t { font: 400 15px/1 var(--font-text); fill: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
-.sv-bold { font-weight: 700; }
-.sv-muted { fill: var(--ink-2); }
-.sv-ink { fill: var(--ink); }
-.sv-d { font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums proportional-nums; }
-.sv-title { font-size: 16px; }
-.sv-amount { font-size: 30px; }
-.sv-amount-s { font-size: 22px; }
-.sv-brand { font-size: 17px; letter-spacing: -0.01em; }
-.sv-name { font-size: 30px; }
-.sv-total { font-size: 18px; }
-.sv-footer { font-size: 14px; }
-
-.sv-day { fill: var(--sheet); stroke: var(--rule-strong); stroke-width: 1.5; }
-.sv-marked { fill: var(--carbon-tint); stroke: var(--carbon); stroke-width: 2; }
-.sv-note { fill: var(--sheet); stroke: var(--ink-2); stroke-width: 1.5; }
-.sv-note-mark { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
-.sv-sheet { fill: var(--sheet); stroke: var(--rule-strong); stroke-width: 1; }
-.sv-carbon { fill: var(--carbon-copy); }
-.sv-field { fill: var(--paper); }
-.sv-missing { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 7 5; }
-.sv-pencil { fill: var(--ink-2); font-size: 16px; font-style: italic; }
-.sv-rule { stroke: var(--rule); stroke-width: 1; }
-.sv-rule-strong { stroke: var(--rule-strong); stroke-width: 1; }
-.sv-perforation { stroke: var(--rule-strong); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.sv-declared-edge { fill: none; stroke: var(--declared); stroke-width: 2; stroke-dasharray: 7 5; }
-.sv-phone { fill: var(--sheet); stroke: var(--ink); stroke-width: 2.5; }
-.sv-screen { fill: var(--paper); stroke: var(--rule); }
-.sv-speaker, .sv-phone-line { stroke: var(--rule-strong); stroke-width: 3; stroke-linecap: round; }
-.sv-phone-slip { fill: var(--sheet); stroke: var(--declared); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.sv-button { fill: var(--carbon); }
-.sv-button-done { fill: var(--confirmed); }
-.sv-check, .sv-seal-check { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.sv-check { stroke: var(--sheet); stroke-width: 4; }
-.sv-icon-sheet { fill: var(--sheet); stroke: var(--confirmed); stroke-width: 1.5; }
-.sv-icon-copy { fill: var(--confirmed); }
-.sv-disputed { fill: var(--sheet); stroke: var(--disputed); stroke-width: 2; }
-.sv-disputed-text { fill: var(--disputed); }
-.sv-track { fill: var(--rule); }
-.sv-qr { fill: var(--ink); shape-rendering: crispEdges; }
-.sv-scan path { fill: none; stroke: var(--carbon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.sv-seal { fill: var(--confirmed-bg); stroke: var(--confirmed); stroke-width: 1; }
-.sv-seal-check { stroke: var(--confirmed); stroke-width: 2.5; }
-.sv-seal-text { fill: var(--confirmed); font-size: 14px; }
+.sv .cs-cert { position: relative; width: calc(100% - 14px); height: calc(570 * var(--u)); }
+.sv-7 { aspect-ratio: 440 / 584; }
+.sv-7 .cs-total b { font-size: calc(27 * var(--u)); }
+.sv-7 .cs-landlord { --u: calc(100cqi / 370); position: absolute; right: 0; bottom: 0; width: 50%; height: calc(364 * var(--u)); }
+.sv-7 .cs-matches svg { width: calc(44 * var(--u)); }
 
 @media (prefers-reduced-motion: reduce) {
   .sv-p { transition: none; }

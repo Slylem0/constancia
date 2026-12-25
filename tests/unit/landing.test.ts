@@ -29,12 +29,12 @@ test('011 AC-1: the landing shows the statement, the three steps and both action
   for (const locale of locales) {
     const t = catalogs[locale]
     const html = render(locale, demo)
-    // The three steps: the hero drawing (record, confirm, share) and story scenes 3, 4 and 6 (AC-8).
+    // The three steps: the hero drawing (record, confirm, share) and story scenes 3, 4 and 7 (AC-8).
     for (const key of ['landing.title', 'landing.lede', 'landing.hero.step1', 'landing.hero.step2', 'landing.hero.step3',
       'landing.story.s3.title', 'landing.story.s4.title', 'landing.story.s6.title', 'landing.sample', 'landing.signIn'] as const) {
       expect(text(html), key).toContain(t[key])
     }
-    expect(html.match(/<li class="story-scene"/g)).toHaveLength(7)
+    expect(html.match(/<li class="story-scene"/g)).toHaveLength(8)
     expect(html).toContain('href="/sign-in"')
   }
 })
@@ -85,15 +85,15 @@ test('011 AC-7: the share image alt text names the page\'s amount, COP 100,000',
   expect(catalogs['es-CO']['meta.imageAlt']).toContain('$ 100.000')
 })
 
-test('011 AC-16: the hero states the correction rule before the first action, and scene 4 repeats it once', () => {
+test('011 AC-16: the hero states the correction rule before the first action, and the correction scene repeats it once', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const html = render(locale, demo)
     const rule = text(html).indexOf(t['landing.rule.text'])
     expect(rule, locale).toBeGreaterThan(-1)
     expect(rule).toBeLessThan(text(html).indexOf(t['landing.demo']))
-    const scene4 = html.slice(html.indexOf('data-scene="4"'), html.indexOf('data-scene="5"'))
-    expect(text(scene4)).toContain(t['landing.story.s4.rule'])
+    const correction = html.slice(html.indexOf('data-scene="5"'), html.indexOf('data-scene="6"'))
+    expect(text(correction)).toContain(t['landing.story.fix.rule'])
   }
   expect(catalogs.en['landing.rule.text']).toMatch(/changes the amount/)
   expect(catalogs.en['landing.rule.text']).toMatch(/confirm again/)
