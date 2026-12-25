@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Spec 011 AC-21 and AC-22 (rev. 8): at every scroll position, at every width, no story text touches a
+// Spec 011 AC-21, AC-22 and AC-26: at every scroll position, at every width, no story text touches a
 // drawing, no two drawings are drawn over each other, every drawing stays inside the window, and on a
 // wide screen the drawing changes side scene by scene.
 
@@ -78,16 +78,26 @@ async function settled(page: Page) {
   }, { timeout: 10_000, intervals: [0] }).toBe(true)
 }
 
-async function sweep(page: Page, step = 40) {
+async function sweep(page: Page, always: boolean, step = 40) {
   const { start, end } = await page.locator('.story-steps').evaluate(node => {
     const r = node.getBoundingClientRect()
     return { start: Math.max(0, r.top + window.scrollY - window.innerHeight), end: r.bottom + window.scrollY }
   })
+  // Between the first and the last centered text the stage is pinned: there is always a text and a drawing (AC-26).
+  const [first, last] = await page.locator('.story-text').evaluateAll(nodes => [nodes[0], nodes[nodes.length - 1]].map(node => {
+    const r = node.getBoundingClientRect()
+    return r.top + window.scrollY + r.height / 2 - window.innerHeight / 2
+  }))
   const found: string[] = []
   for (let y = start; y <= end; y += step) {
     await page.evaluate(value => window.scrollTo(0, value), y)
     await settled(page)
-    found.push(...problems(await measure(page)))
+    const frame = await measure(page)
+    found.push(...problems(frame))
+    if (always && y >= first && y <= last) {
+      if (!frame.texts.length) found.push(`y=${y}: no text`)
+      if (!frame.visuals.some(v => v.opacity > 0.5)) found.push(`y=${y}: no drawing`)
+    }
   }
   return found
 }
@@ -111,7 +121,7 @@ for (const size of sizes) {
     await page.goto('/')
     await page.evaluate(() => document.fonts.ready)
     if (size.wide) await expect(stage(page)).toBeAttached()
-    const found = await sweep(page)
+    const found = await sweep(page, size.wide)
     expect(found, found.slice(0, 25).join('\n')).toEqual([])
     await context.close()
   })
@@ -127,7 +137,7 @@ test('011 AC-22: on a wide screen the text and the drawing swap sides every scen
     const r = node.getBoundingClientRect()
     return r.left + r.width / 2
   })
-  for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
     await scenes(page).nth(n - 1).locator('.story-text').evaluate(node => {
       const r = node.getBoundingClientRect()
       window.scrollTo(0, r.top + window.scrollY + r.height / 2 - window.innerHeight / 2)
