@@ -3,7 +3,7 @@ id: 011
 title: Public landing with a sample certificate
 status: approved   # draft | approved | implemented | rejected
 author: orchestrator (from the 2026-12-09 mock judging)
-date: 2026-12-23
+date: 2026-12-25
 ---
 
 # Public landing with a sample certificate
@@ -36,6 +36,12 @@ date: 2026-12-23
 > and changes are sequenced. AC-21 and AC-22 new; AC-10 amended (the side rule); the others unchanged.
 
 > Rev. 9 (2026-12-23) names both date ranges in the final scene (AC-23).
+>
+> Rev. 10 (2026-12-25, Pablo asked for more premium motion and storytelling): the drawings were small,
+> pale and surrounded by empty space, and the story never showed the correction rule, the product's most
+> original idea. The story gains one focal scene that acts the rule out. AC-24 to AC-27 new. They
+> supersede earlier criteria where they differ: eight scenes instead of seven (AC-8, AC-11), the disputed
+> slip leaves the "months add up" scene, and the focal scene is exempt from AC-20 (length) and AC-22 (sides).
 
 ## Problem
 Today `/` is only a sign-in form ("Email address / Send code / Continue with Google"). A judge,
@@ -160,6 +166,22 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 
 - **AC-23** — In English and es-CO the final illustration names October through December,
   even without a sample URL. When configured, the sample link names June through November.
+
+- **AC-24** (new, rev. 10: the correction, focal scene) — Given the story, then between "the payer
+  confirms" and "months add up" one scene acts out the rule with December's payment: it is confirmed at
+  COP 100,000 with its carbon copy; Doña Luz corrects it to COP 90,000; the old amount is struck but stays
+  legible, the copy withdraws, the edge turns dashed and December counts COP 0; Marisol confirms the new
+  amount; the copy returns and December counts COP 90,000, once. The rule sentence moves here from scene 4
+  (the hero keeps its own). Scroll drives it both ways, and it is the longest scene.
+- **AC-25** (new, rev. 10: facts) — October and November stay at COP 100,000 and December is COP 90,000
+  after the correction, so the stack, the certificate and the text equivalent total COP 290,000.
+- **AC-26** (new, rev. 10: scale) — Given 1280x800 and up with motion, when a scene is centered, then its
+  drawing is at least 40% of the window's width or 60% of its height, and at no scroll position inside the
+  pinned story is the window without both a drawing and a text. AC-21 (no overlap) still holds.
+- **AC-27** (new, rev. 10: hero and demo) — The hero drawing plays as one continuous action, with the
+  sheet, copy and certificate moving as objects instead of cross-fading, and keeps its controls, pause
+  behavior and reduced-motion state. In `/demo`, a confirmation slides the carbon copy out, a correction
+  withdraws it, and the month total changes visibly; no motion delays an action or hides an instruction.
 
 ## Design and technical notes
 - `src/app/page.tsx` becomes a static landing for signed-out visitors; the signed-in check

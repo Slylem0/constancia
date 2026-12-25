@@ -176,7 +176,11 @@ Scale (rem, base 16): `--text-xs` 14, `--text-s` 16, `--text-m` 18 (mobile body)
 ### Motion
 One moment of motion: when a client confirms a payment, the carbon copy slides out from behind
 the sheet (200 ms, ease-out). That is the product's "click". The verifier seal fades in over
-450 ms. Nothing else animates. `prefers-reduced-motion` is respected.
+450 ms. Nothing else in the app animates. `prefers-reduced-motion` is respected.
+
+The public landing and `/demo` may go further (spec 011 AC-10, AC-24 to AC-27), always with the same
+material: paper, its carbon copy, ink. Motion there shows a payment changing state. No glows, gradients,
+parallax decoration, bounce, or generic fade-and-rise on every section.
 
 ---
 
