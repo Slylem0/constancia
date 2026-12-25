@@ -860,11 +860,11 @@ li[data-done] > .tick::after {
   gap: var(--space-2);
   align-content: start;
   justify-items: start;
-  opacity: 0;
   visibility: hidden;
-  transition: opacity 150ms ease-in, visibility 0s linear 150ms;
+  transform: translateY(6px);
 }
-.hero-caption[data-active="true"] { opacity: 1; visibility: visible; transition: opacity 200ms ease-out; }
+/* The new caption settles into place at full ink: a fade would drop it below AA contrast midway. */
+.hero-caption[data-active="true"] { visibility: visible; transform: none; transition: transform 200ms ease-out; }
 .hero-caption p { margin: 0; }
 .hero-caption-text { color: var(--ink-2); font-size: var(--text-m); max-width: 32rem; }
 
