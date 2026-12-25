@@ -191,15 +191,24 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   synthetic payments; it touches no real row).
 - Cost: none (static page, CDN).
 
-- Story (AC-8 to AC-14): `src/components/story-scroll.tsx`, `src/components/story/`. Wide screens
-  mount `StoryStage` (`story-stage.tsx`): a fixed 1200 x 720 world fitted to the box, every object
-  a layer placed by its center, with `x`, `y`, `scale`, `rotate` and `opacity` read from scroll with
-  `useScroll`, `useSpring` and `useTransform` (key points per scene, a short rest around each whole
-  scene number). Rev. 8: positions come from `story/choreography.ts` (frames fastened to the page,
-  stops between them, each frame fitted between its neighbouring texts); frames follow the raw scroll
-  position so they stay exactly on the page, and everything else follows the spring. Phones and the static (reduced motion, short window) layout use `StoryVisual`
-  (`story-visual.tsx`): one drawing per scene, whose parts show and move through CSS custom
-  properties, drawn one scene behind until the scene enters the viewport. No new dependency.
+- Story (AC-8 to AC-14, AC-20 to AC-26): `src/components/story-scroll.tsx` and `src/components/story/`.
+  One sheet of paper is followed from the first slip to the certificate.
+  - `sheet.tsx` draws the paper (slip, December's slip, counter, certificate) for both layouts, in
+    its own unit `--u`, so one drawing serves every size. `sample.ts` holds the amounts.
+  - Wide screens mount `StoryStage` (`story-stage.tsx`): a fixed 1200 x 720 world fitted to the
+    window, every object a layer placed by its center, with `x`, `y`, `scale`, `rotate` and `opacity`
+    read from scroll. Positions come from `choreography.ts` (frames fastened to the page, stops
+    between them, each frame fitted between its neighbouring texts). Frames follow the raw scroll
+    position so they stay exactly on the page; everything else follows a spring.
+  - The focal scene (AC-24) is 260svh tall and its inside is `position: sticky`, so the page scrolls
+    normally while it stays. Its progress, the "beat" (0 to 1), drives the tracks in `paper.ts`. It
+    sits on a full-width `--ink` field with a margin above and below, which keeps the neighbouring
+    drawings on paper.
+  - Phones and the static layout (reduced motion, short window) use `StoryVisual`
+    (`story-visual.tsx`), one drawing per scene. Phones at least 700 px tall get their own held
+    composition of the focal scene (`focal-visual.tsx`): text, slip and a large counter stacked.
+    Without motion it stands finished: old amount struck, new one confirmed and counted.
+  - No new dependency. Only `transform`, `opacity` and, for handwriting, `clip-path` change.
 - Story vocabulary: AC-6 and `docs/legal/risks.md` §2 ban "proof of income" and "official", so the
   landlord asks for a "payslip" (the word the hero line already uses) and the limit is "not a
   government or bank document". The brief's literal wording was not used for that reason.
