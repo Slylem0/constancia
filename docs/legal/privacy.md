@@ -14,7 +14,7 @@
 - Version: 0.1 (draft) · Effective from: [DATE]
 - Who is responsible for your data: **Pablo Nicolás Marín** (individual controller)
 - Contact for anything about your data: **pnicolasmarin2007@gmail.com**
-- Domicile: **Colombia, [CITY TO CONFIRM]** · Address: **Calle 13 # 7-112** · Phone: **+57 316 299 2832**
+- Domicile, address and phone: **[REQUIRED BEFORE REAL USERS. KEPT OUT OF THIS PUBLIC REPOSITORY]**
 - Rights requests are handled by: **Pablo Nicolás Marín** via the email above.
 
 ---
