@@ -4,7 +4,11 @@ if (!site) {
   process.exit(1)
 }
 
-for (const [path, heading] of [['/', 'constancia'], ['/v', 'Verify a document']]) {
+for (const [path, heading] of [
+  ['/', 'Your payments, confirmed by the people who paid you.'], ['/v', 'Verify a document'], ['/say', 'One payment, one sentence'],
+  ['/live', 'One payment, two screens'], ['/check', 'Try to make this say more.'], ['/ask', 'Ask for a payment history'],
+  ['/help', 'Help'], ['/changes', 'What’s new'],
+]) {
   const response = await fetch(new URL(path, site), { signal: AbortSignal.timeout(15_000) })
   const html = await response.text()
   // The heading may carry attributes or wrap a link (the home wordmark is <h1 class><a>…</a></h1>).
