@@ -14,6 +14,11 @@ aws amplifygen3 deploy --app constancia --env production --region us-east-1 --lo
 
 The source upload applies pending files in `migrations/`. Confirm the deployment reports backend `READY` and the expected migration list. Smoke-test the routes with `npm run smoke -- https://constancia.amplify.app`, then check `/join` and `/confirm` with curl.
 
+If a deployment fails with `the edge would not serve`, a generated route rule is too long.
+`scripts/split-routes.mjs` runs after the adapter and shortens the known case. Rehearse a release that adds
+pages with `aws amplifygen3 deploy --app constancia -e preview --region us-east-1 --logs`, then run the smoke test
+on the preview URL. The preview has its own database.
+
 ## Roll back
 
 List production deployments and choose the last known-good ID. Roll back with the CLI, then verify the URL and backend readiness.

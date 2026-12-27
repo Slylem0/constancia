@@ -6,7 +6,7 @@ if (!site) {
 
 for (const [path, heading] of [
   ['/', 'Your payments, confirmed by the people who paid you.'], ['/v', 'Verify a document'], ['/say', 'One payment, one sentence'],
-  ['/live', 'One payment, two screens'], ['/check', 'Try to make this say more.'], ['/ask', 'Ask for a payment history'],
+  ['/live', 'One payment, two screens'], ['/check', 'Check a certificate'],
   ['/help', 'Help'], ['/changes', 'What’s new'],
 ]) {
   const response = await fetch(new URL(path, site), { signal: AbortSignal.timeout(15_000) })
