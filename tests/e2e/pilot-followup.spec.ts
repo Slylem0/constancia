@@ -6,7 +6,7 @@ const worker = { id: 'worker', email: 'worker@example.test', emailVerified: true
 const created_at = '2026-12-07T12:00:00Z'
 const payment = {
   id: 'payment',
-  link: { worker_id: worker.id, witness_id: witness.id, status: 'active', display_name: 'Patricia' },
+  link: { worker_id: worker.id, witness_id: witness.id, status: 'active', display_name: 'Karen Hughes' },
   payment_version: [{
     id: 'v1', version_number: 1, amount_minor: 100000, currency: 'COP', payment_date: '2026-12-07',
     method: 'cash', author_id: worker.id, created_at, hash: 'hash-v1',
@@ -25,7 +25,7 @@ async function mockSession(page: Page, locale: 'en' | 'es-CO', flags = {}) {
     } })
   })
   await page.route('**/rest/rpc/my_profile', route => route.fulfill({
-    json: [{ user_id: witness.id, name: 'Patricia', locale, time_zone: 'America/Bogota', ...flags }],
+    json: [{ user_id: witness.id, name: 'Karen Hughes', locale, time_zone: 'America/Bogota', ...flags }],
   }))
 }
 
@@ -69,7 +69,7 @@ for (const { inviterDemo, locale, action, message } of [
   test(`010 AC-11: ${inviterDemo ? 'demo to real' : 'real to demo'} rejection in ${locale}`, async ({ page }, info) => {
     await mockSession(page, locale, { demo: !inviterDemo })
     await page.route('**/rest/rpc/preview_invitation', route => route.fulfill({
-      json: [{ worker_name: inviterDemo ? 'Demo Worker' : 'Marisol', display_name: 'Patricia', expires_at: '2099-01-01T00:00:00Z' }],
+      json: [{ worker_name: inviterDemo ? 'Demo Worker' : 'Emily Carter', display_name: 'Karen Hughes', expires_at: '2099-01-01T00:00:00Z' }],
     }))
     await page.route('**/rest/rpc/accept_invitation', route => {
       expect(route.request().postDataJSON().token).toBe(token)

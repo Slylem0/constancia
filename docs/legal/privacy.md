@@ -49,6 +49,7 @@ One account can be a worker in one place and a witness in another.
 | Shared summaries (certificates): months, number of confirmed payments, totals, witness names and the date each witness joined, plus optional payment details listed in section 4 | Made by the app when the worker asks | So a verifier can check it. |
 | Reference letters written with AI | Made by the app when the worker asks | So the worker can attach a letter. |
 | Your consent: what you accepted and when | Made by the app | We must be able to prove you agreed. |
+| Kept on the worker's own phone: payments waiting to be sent, and the names of active clients | You, when you use the app | So you can write down a payment without signal. Signing out, or a session that expires, erases the names. Drafts you have not sent stay for you to sign in again. After 30 days without signing in, they are erased the next time the app connects on that phone. Deleting your account erases everything on the phone you use to delete it. On another phone, names are erased the next time the app connects, and unsent drafts the first time it connects after those 30 days |
 | Technical data: sign-in sessions, browser type, IP address, page requests | Your phone sends it | To keep your account safe and the service working. |
 
 **We do not request in payment records:** your ID number (cédula), phone number, address, bank
@@ -101,6 +102,12 @@ score. We **do not** routinely send your data to DIAN, UGPP, banks or landlords 
 section 7 explains legally required disclosure, and section 4 explains links you choose to share.
 
 ## 6. Where your data is stored
+
+Read aloud uses only voices the browser identifies as local. Constancia does not record, store or transmit audio for this feature.
+
+If you choose to dictate a payment, your browser listens. It may send the audio to its own provider to turn it into
+text. Constancia does not receive the audio, and it does not keep the sentence after you leave the review. You can type
+instead.
 
 Your data is stored and processed by **Amazon Web Services (AWS)** in the **United States**
 (region us-east-1), which works for us as a service provider. This includes the database,

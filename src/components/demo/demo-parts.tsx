@@ -5,7 +5,7 @@ import { disputeAmountMinor, guide, guideAction, type Action, type Step, type To
 import type { Actor, Role } from '../../lib/demo/ledger'
 import { displayDate } from '../../lib/verifier/certificate'
 import { Button, interpolate, type Messages } from '../core-controls'
-import { money } from '../payment-values'
+import { sampleMoney } from '../payment-values'
 
 export const nameOf = (t: Messages, actor: Actor) => t[`demo.name.${actor}` as const]
 export const roleName = (t: Messages, role: Role) => nameOf(t, role === 'worker' ? 'marisol' : 'luz')
@@ -32,7 +32,7 @@ export function DemoBar({ t, role, reset }: { t: Messages; role: Role; reset: ()
 
 /**
  * One short instruction and, when the next action is not a button on the phone itself, the one button for it.
- * At Doña Luz's review it offers both of her choices instead, side by side and equal (012 AC-15).
+ * At Margaret's review it offers both of her choices instead, side by side and equal (012 AC-15).
  */
 export function Guide({ t, locale, state, dispatch, demoUrl }: { demoUrl: string; t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }) {
   const { step } = guide(state)
@@ -43,8 +43,8 @@ export function Guide({ t, locale, state, dispatch, demoUrl }: { demoUrl: string
   }
   const instruction = step === 'done' && !demoUrl ? 'demo.guide.offline' : `demo.guide.${step}` as const
   const text = interpolate(t[instruction], {
-    action: buttons[step] ?? '', amount: money(exercise.amount_minor, 'COP', locale), date: displayDate(exercise.date, locale),
-    paid: money(disputeAmountMinor, 'COP', locale), doesntMatch: t.doesntMatch,
+    action: buttons[step] ?? '', amount: sampleMoney(exercise.amount_minor, locale), date: displayDate(exercise.date, locale),
+    paid: sampleMoney(disputeAmountMinor, locale), doesntMatch: t.doesntMatch,
   })
   const next = guideAction(step)
   const labels: Partial<Record<Step, string>> = {
@@ -62,12 +62,12 @@ export function Guide({ t, locale, state, dispatch, demoUrl }: { demoUrl: string
     {next === 'exit' && (demoUrl
       ? <a className="action" href={demoUrl} target="_blank" rel="noreferrer">{label}</a>
       : <Link className="action" href="/" prefetch={false}>{label}</Link>)}
-    {/* 012 AC-15: Doña Luz's two peer choices, so the correction is found without reading the phone. */}
+    {/* 012 AC-15: Margaret's two peer choices, so the correction is found without reading the phone. */}
     {step === 'confirm' && <div className="demo-choices">
       <Button secondary onClick={() => dispatch({ type: 'confirm' })}>
-        {interpolate(t['demo.choice.confirm'], { amount: money(exercise.amount_minor, 'COP', locale) })}</Button>
+        {interpolate(t['demo.choice.confirm'], { amount: sampleMoney(exercise.amount_minor, locale) })}</Button>
       <Button secondary onClick={() => dispatch({ type: 'startMismatch' })}>
-        {interpolate(t['demo.choice.correct'], { paid: money(disputeAmountMinor, 'COP', locale) })}</Button>
+        {interpolate(t['demo.choice.correct'], { paid: sampleMoney(disputeAmountMinor, locale) })}</Button>
     </div>}
     {next && next !== 'exit' && <Button onClick={() => dispatch(next)}>{label}</Button>}
   </section>

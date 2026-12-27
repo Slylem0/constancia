@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { catalogs, defaultLocale, type Locale } from '../../i18n/catalogs'
 import { LanguageSwitch } from '../../i18n/language-switch'
+import { ThemeSwitch } from '../../theme/theme-switch'
 import { connect, type Api, type BackendConfig } from '../../lib/api'
 import { SignIn } from '../account'
-import { Button, Notice, PrivacyLink, type Messages, type Task } from '../core-controls'
+import { Button, Notice, PublicLinks, PrivacyLink, type Messages, type Task } from '../core-controls'
 import { BrandPanel } from './brand-panel'
 
 // Spec 001 AC-25 to AC-28: sign-in as a page of its own. It only presents the existing flow: the
@@ -113,7 +114,10 @@ export function SignInPage({ config }: { config: BackendConfig }) {
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
         {t.homeLink}
       </Link>
-      <LanguageSwitch locale={locale} onChange={changeLocale} />
+      <span className="prefs">
+        <ThemeSwitch locale={locale} />
+        <LanguageSwitch locale={locale} onChange={changeLocale} />
+      </span>
     </header>
     <main className="signin-main core">
       {offline && <Notice>{t.offline}</Notice>}
@@ -126,7 +130,9 @@ export function SignInPage({ config }: { config: BackendConfig }) {
         magicEnabled={methods.magicLink} googleEnabled={methods.google}
         afterSignIn={async () => { setLeaving(true); router.replace('/') }} />
     </main>
-    <footer className="signin-foot"><PrivacyLink t={t} locale={locale} /></footer>
+    <footer className="signin-foot">
+      <PrivacyLink t={t} locale={locale} />{' '}<PublicLinks locale={locale} />
+    </footer>
     <BrandPanel t={t} locale={locale} />
   </div>
 }

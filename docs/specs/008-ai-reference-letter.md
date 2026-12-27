@@ -22,15 +22,15 @@ date: 2026-12-07
 > Rev. 5 (2026-12-22, [spec 013](013-payment-reference.md), effective once 013 is approved): letters ignore a certificate's opt-in `references` list, which AC-12 already keeps out of the model request.
 
 ## Problem
-A landlord asking for "an employment letter" expects a letter, not only a link. Marisol has no
+A landlord asking for "an employment letter" expects a letter, not only a link. Emily has no
 employer to write one, and writing it herself on a low-end phone is hard. Today she depends on
 someone "writing her a letter" (PRD §3.2, what she wants to avoid). A letter is also where an AI
-is most tempted to overstate: "Marisol earns a stable income of...". The letter must sound natural
+is most tempted to overstate: "Emily earns a stable income of...". The letter must sound natural
 and **never say more than the certificate it comes from**: payments confirmed by both parties,
 the months they cover, and the witnesses she chose. Never "verified income".
 
 ## User and moment of use
-Right after issuing a certificate (spec 005), or later from "My certificates", Marisol taps
+Right after issuing a certificate (spec 005), or later from "My certificates", Emily taps
 "Write a letter", picks who it is for (landlord, lender, school, other) and the language
 (Spanish for the landlord, English for judges), reads the draft, marks it as reviewed, and sends it
 on WhatsApp or prints it together with the certificate link or QR.
@@ -274,7 +274,7 @@ model id referenced in code have no committed results file that meets the pass b
   only input of the letter") stays true; spec 005 can drop "to be written" once this is approved.
 
 ## How it is demonstrated
-Video scene 1:25–1:50: after issuing the certificate, Marisol taps "Write a letter", chooses
+Video scene 1:25–1:50: after issuing the certificate, Emily taps "Write a letter", chooses
 "Rent" and Spanish, reads the draft, taps the es-CO button "La leí y está bien" and sends it on
 WhatsApp with the QR. A 3-second overlay: "AI writes the words. Code inserts every number." In scene 2:20–2:45 the
 diagram shows "Bedrock writes words, never numbers". At the public URL, the README links the demo

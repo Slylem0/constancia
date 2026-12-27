@@ -36,7 +36,7 @@ for (const [path, title, description] of [
     expect(tagged(html, 'property', 'og:type')).toBe('website')
     expect(tagged(html, 'property', 'og:image:width')).toBe('1200')
     expect(tagged(html, 'property', 'og:image:height')).toBe('630')
-    expect(tagged(html, 'property', 'og:image:alt')).toContain('COP 100,000')
+    expect(tagged(html, 'property', 'og:image:alt')).toContain('USD 100.00')
     expect(tagged(html, 'name', 'twitter:card')).toBe('summary_large_image')
     expect(tagged(html, 'name', 'twitter:title')).toBe(title)
     const image = tagged(html, 'property', 'og:image')!

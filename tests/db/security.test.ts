@@ -16,13 +16,16 @@ test('application security-definer routines have a fixed empty search_path', () 
   expect(routines).toEqual(routines.filter((routine: { fixed: string }) => routine.fixed === 't'))
 })
 
-test('heartbeat and verify_certificate are the only anonymous application RPCs', () => {
+test('heartbeat, live_room and verify_certificate are the only anonymous application RPCs', () => {
   expect(query(`select n.nspname, p.proname
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'private')
-      and has_function_privilege('anon', p.oid, 'EXECUTE')`))
+      and has_function_privilege('anon', p.oid, 'EXECUTE')
+    order by p.proname`))
     .toEqual([
       { nspname: 'public', proname: 'heartbeat' },
+      // Spec 014: the practice room holds synthetic receipts only. Approved by the product owner on 2026-12-25.
+      { nspname: 'public', proname: 'live_room' },
       // Spec 006: the static verifier reads certificate aggregates without a session.
       { nspname: 'public', proname: 'verify_certificate' },
     ])
@@ -189,7 +192,7 @@ test('013 AC-29: unique RPC signatures and restricted execution', () => {
       'correct_payment(uuid,text,numeric,text,date,text,text,text)',
       'issue_certificate(date,date,uuid[],integer,text,text,boolean)',
       'prepare_certificate(date,date,uuid[],integer,boolean)',
-      'record_payment(uuid,numeric,text,date,text,text,text)',
+      'record_payment(uuid,numeric,text,date,text,text,text,uuid)',
     ])
   expect(query(`select proname from pg_proc p, unnest(array['anon','authenticated','service_role']) r
     where pronamespace='private'::regnamespace and proname in

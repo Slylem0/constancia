@@ -1,10 +1,10 @@
 import type { Key } from './choreography'
 
-// The focal scene (spec 011 AC-24): Doña Luz corrects December's payment and the rule plays out. Every
+// The focal scene (spec 011 AC-24): Margaret corrects December's payment and the rule plays out. Every
 // track is keyed on the scene's beat, 0 (confirmed at the old amount) to 1 (confirmed at the new one),
 // so scrolling back runs it back. The order is the product's own rule:
-//   strike the old amount, take back the copy and Marisol's confirmation and count 0, write the new
-//   amount, wait, Marisol confirms, the copy returns, count the new amount once.
+//   strike the old amount, take back the copy and Emily's confirmation and count 0, write the new
+//   amount, wait, Emily confirms, the copy returns, count the new amount once.
 export const correction = {
   amount: [[0, 1]],
   strike: [[0.08, 0], [0.18, 1]],

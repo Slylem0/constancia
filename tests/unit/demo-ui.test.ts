@@ -19,7 +19,7 @@ const demoKeys = (locale: (typeof locales)[number]) => Object.entries(catalogs[l
 test('AC-1: the first screen names the role, the fictional data, the local simulation, Exit and Reset', () => {
   const html = renderToStaticMarkup(createElement(DemoTour, { demoUrl: '' }))
   const rendered = text(html)
-  for (const phrase of ['You are Marisol', 'Fictional data', 'Local simulation', 'Exit', 'Reset', 'My payments', 'Record payment']) {
+  for (const phrase of ['You are Emily Carter', 'Fictional data', 'Local simulation', 'Exit', 'Reset', 'My payments', 'Record payment']) {
     expect(rendered, phrase).toContain(phrase)
   }
   expect(html).toContain('aria-label="Exit the demo"')
@@ -96,7 +96,7 @@ const replay = (actions: Action[]) => actions.reduce(tourReducer, initialState()
 const asked: Action[] = [{ type: 'startRecord' }, { type: 'record' }, { type: 'request' }, { type: 'switchRole', role: 'witness' }]
 const noop = () => {}
 
-test('AC-12: Doña Luz is offered "Doesn\'t match" beside Confirm, and its screen shows the fixed amount', () => {
+test('AC-12: Margaret Collins is offered "Doesn\'t match" beside Confirm, and its screen shows the fixed amount', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const review = text(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay(asked), dispatch: noop })))
@@ -104,7 +104,7 @@ test('AC-12: Doña Luz is offered "Doesn\'t match" beside Confirm, and its scree
     expect(review).toContain(t.doesntMatch)
     const state = replay([...asked, { type: 'startMismatch' }])
     const screen = text(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state, dispatch: noop })))
-    const [recorded, paid] = locale === 'en' ? ['COP 100,000', 'COP 90,000'] : ['$ 100.000', '$ 90.000']
+    const [recorded, paid] = locale === 'en' ? ['USD 100.00', 'USD 90.00'] : ['$ 100.000', '$ 90.000']
     expect(screen).toContain(t['demo.mismatch.send'])
     expect(screen).toContain(t['demo.mismatch.rule'])
     expect(screen).toContain(recorded)
@@ -115,13 +115,13 @@ test('AC-12: Doña Luz is offered "Doesn\'t match" beside Confirm, and its scree
   }
 })
 
-test('AC-12: after "Doesn\'t match" the payment says it does not count, on both phones, until Marisol confirms v2', () => {
+test('AC-12: after "Doesn\'t match" the payment says it does not count, on both phones, until Emily Carter confirms v2', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const corrected = replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }])
     const luz = text(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: corrected, dispatch: noop })))
     expect(luz).toContain(t['demo.notice.corrected'])
-    expect(luz).toContain(t['demo.counts.waiting'].replace('{name}', 'Marisol').replace('{number}', '2'))
+    expect(luz).toContain(t['demo.counts.waiting'].replace('{name}', t['demo.name.marisol']).replace('{number}', '2'))
     expect(luz).not.toContain(t.confirmPayment)
     const home = replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }, { type: 'switchRole', role: 'worker' }])
     const list = text(renderToStaticMarkup(createElement(WorkerHome, { t, locale, state: home, dispatch: noop })))
@@ -131,18 +131,18 @@ test('AC-12: after "Doesn\'t match" the payment says it does not count, on both 
     expect(marisol).toContain(t.confirmPayment)
     expect(marisol).toContain(t['demo.counts.you'].replace('{number}', '2'))
     expect(marisol).toContain(t.replaced)
-    expect(marisol).toContain(t['demo.notice.mismatch'].replace('{doesntMatch}', t.doesntMatch).replace('{paid}', locale === 'en' ? 'COP 90,000' : '$ 90.000'))
+    expect(marisol).toContain(t['demo.notice.mismatch'].replace('{doesntMatch}', t.doesntMatch).replace('{paid}', locale === 'en' ? 'USD 90.00' : '$ 90.000'))
     const guideText = text(renderToStaticMarkup(createElement(Guide, { t, locale, state: opened, dispatch: noop, demoUrl: '' })))
     expect(guideText).toContain(t.confirmPayment)
   }
 })
 
-test('AC-12: once Marisol confirms v2, December counts one payment and the history has three entries', () => {
+test('AC-12: once Emily Carter confirms v2, December counts one payment and the history has three entries', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
     const done = replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }, { type: 'switchRole', role: 'worker' },
       { type: 'openPayment', id: 'tour' }, { type: 'confirm' }])
-    const paid = locale === 'en' ? 'COP 90,000' : '$ 90.000'
+    const paid = locale === 'en' ? 'USD 90.00' : '$ 90.000'
     const screen = text(renderToStaticMarkup(createElement(PaymentScreen, { t, locale, state: done, dispatch: noop, payment: exercisePayment(done)! })))
     expect(screen).toContain(t['demo.counts.yes'].replace('{number}', '2'))
     expect(screen).toContain(t['demo.history.title'])
@@ -162,7 +162,7 @@ const countsLine = (t: (typeof catalogs)['en']) => t['demo.history.counts'].repl
 test('AC-13: while version 2 is pending, the history says neither version counts and who must confirm', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
-    const pending = t['demo.history.pending'].replace('{name}', 'Marisol').replace('{number}', '2')
+    const pending = t['demo.history.pending'].replace('{name}', t['demo.name.marisol']).replace('{number}', '2')
     const luz = text(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay([...asked, { type: 'startMismatch' }, { type: 'mismatch' }]), dispatch: noop })))
     expect(luz).toContain(pending)
     expect(luz).not.toContain(countsLine(t))
@@ -210,10 +210,10 @@ test('AC-14: with a live sample, the last step\'s one guide action is the filled
   }
 })
 
-test('AC-15: Doña Luz\'s review offers two labelled peer choices in the guide, and the phone keeps its buttons', () => {
+test('AC-15: Margaret Collins\'s review offers two labelled peer choices in the guide, and the phone keeps its buttons', () => {
   for (const locale of locales) {
     const t = catalogs[locale]
-    const [recorded, paid] = locale === 'en' ? ['COP 100,000', 'COP 90,000'] : ['$ 100.000', '$ 90.000']
+    const [recorded, paid] = locale === 'en' ? ['USD 100.00', 'USD 90.00'] : ['$ 100.000', '$ 90.000']
     const html = renderToStaticMarkup(createElement(Guide, { t, locale, state: replay(asked), dispatch: noop, demoUrl: '' }))
     const choices = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(match => text(match[1]).trim())
     expect(choices).toEqual([t['demo.choice.confirm'].replace('{amount}', recorded), t['demo.choice.correct'].replace('{paid}', paid)])
@@ -228,7 +228,7 @@ test('AC-16: on the dispute path the payment shows December\'s confirmed total a
   for (const locale of locales) {
     const t = catalogs[locale]
     const [zero, paid, total, month, from, to] = locale === 'en'
-      ? ['COP 0', 'COP 90,000', 'COP 2,000,000', 'December 2026', 'June', 'November']
+      ? ['USD 0.00', 'USD 90.00', 'USD 2,000.00', 'December 2026', 'June', 'November']
       : ['$ 0', '$ 90.000', '$ 2.000.000', 'diciembre de 2026', 'junio', 'noviembre']
     const label = t['demo.consequence.total'].replace('{month}', month)
     const unchanged = t['demo.consequence.unchanged'].replace('{from}', from).replace('{to}', to).replace('{count}', '20').replace('{total}', total)
@@ -251,7 +251,7 @@ test('AC-16: on the dispute path the payment shows December\'s confirmed total a
 })
 
 // Spec 013 AC-30: one static sentence, no state, fixture or seed change.
-test('013 AC-30: Doña Luz\'s review shows the payment-reference line right after the existing hint, and only there', () => {
+test('013 AC-30: Margaret Collins\'s review shows the payment-reference line right after the existing hint, and only there', () => {
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;')
   for (const locale of locales) {
     const t = catalogs[locale]
@@ -260,7 +260,7 @@ test('013 AC-30: Doña Luz\'s review shows the payment-reference line right afte
     const review = renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: replay(asked), dispatch: noop }))
     expect(review).toContain(hint + line)
     expect(review.split(line)).toHaveLength(2)
-    // Gone once she has answered, and never on Marisol's phone.
+    // Gone once she has answered, and never on Emily Carter's phone.
     const confirmed = replay([...asked, { type: 'confirm' }])
     expect(renderToStaticMarkup(createElement(ClientScreen, { t, locale, state: confirmed, dispatch: noop }))).not.toContain(line)
     const marisol = replay([...asked, { type: 'switchRole', role: 'worker' }, { type: 'openPayment', id: 'tour' }])
@@ -269,4 +269,13 @@ test('013 AC-30: Doña Luz\'s review shows the payment-reference line right afte
     // The tour's payments stay cash: the line describes the real app, the demo carries no reference.
     expect(exercisePayment(replay(asked))?.versions.every(version => version.method === 'cash')).toBe(true)
   }
+})
+
+test('the three demo roles have full names in each language', () => {
+  expect(catalogs.en).toMatchObject({
+    'demo.name.marisol': 'Emily Carter', 'demo.name.luz': 'Margaret Collins', 'demo.name.alba': 'Susan Mitchell',
+  })
+  expect(catalogs['es-CO']).toMatchObject({
+    'demo.name.marisol': 'Mariana Torres', 'demo.name.luz': 'Laura Restrepo', 'demo.name.alba': 'Carolina Mejía',
+  })
 })

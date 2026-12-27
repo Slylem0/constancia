@@ -42,7 +42,7 @@ const scenes = [
     'S06D',
     15,
     'dispute',
-    'A different payment: COP 80,000.',
+    'A different payment: USD 80.',
     6,
     'Disputed. Excluded from confirmed totals.',
   ],
@@ -256,8 +256,8 @@ function Scene({ row }) {
                 {clip === 'verify'
                   ? 'constancia.amplify.app/v'
                   : clip === 'confirm'
-                    ? 'Demo Witness Alba  ·  COP 100,000'
-                    : 'Demo Witness Alba  ·  ' +
+                    ? 'Susan Mitchell  ·  USD 100'
+                    : 'Susan Mitchell  ·  ' +
                       (t < 5 ? 'Review payment' : 'Disputed')}
               </div>
             )}

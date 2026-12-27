@@ -32,7 +32,7 @@ export function ScreenTitle({ children, level = 2, id, focus = true }: {
   return <Tag tabIndex={-1} ref={heading} id={id}>{children}</Tag>
 }
 
-export function PrivacyLink({ t, locale }: { t: Messages; locale: Locale }) {
+export function PrivacyLink({ t, locale }: { t: Pick<Messages, 'privacy'>; locale: Locale }) {
   return <a className="page-link" href={`/privacy?lang=${locale}`} target="_blank" rel="noreferrer">{t.privacy}</a>
 }
 
@@ -55,4 +55,12 @@ export function ShareLink({ path, t, invitation = false }: { path: string; t: Me
     }}>{t.copyLink}</Button>
     {feedback && <Notice>{t[feedback]}</Notice>}
   </div>
+}
+
+export function PublicLinks({ locale }: { locale: Locale }) {
+  const t = catalogs[locale]
+  return <span style={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: 'var(--space-4)' }}>
+    {(['help', 'status', 'changes'] as const).map(path =>
+      <a className="page-link" key={path} href={`/${path}?lang=${locale}`}>{t[`front.${path}`]}</a>)}
+  </span>
 }

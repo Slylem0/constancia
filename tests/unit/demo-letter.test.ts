@@ -22,7 +22,7 @@ test('until a digest exists for the sample, the letter is the standard template 
     const { text } = letter
     expect(text).toContain(t['letter.templateSubject'])
     expect(text).toContain(t['letter.greeting'])
-    expect(text).toContain('Marisol')
+    expect(text).toContain(locale === 'en' ? 'Emily Carter' : 'Mariana Torres')
     // 006 AC-2 verbatim, and the demo banner.
     expect(text).toContain(t['verifier.limits'])
     expect(text).toContain(t['demo.banner'])
@@ -40,12 +40,12 @@ test('until a digest exists for the sample, the letter is the standard template 
 
 test('the standard letter states the sample\'s own figures in each language', () => {
   const en = sampleLetter('en').text
-  for (const fact of ['June to November 2026', '20 payments confirmed by both parties', '6 months', '2 clients', 'Alba',
-    'Doña Luz', 'Unconfirmed payments: 0 payments', 'Disputed payments: 0 payments', 'June 1, 2026 to November 30, 2026']) {
+  for (const fact of ['June to November 2026', '20 payments confirmed by both parties', '6 months', '2 clients', 'Susan Mitchell',
+    'Margaret Collins', 'Unconfirmed payments: 0 payments', 'Disputed payments: 0 payments', 'June 1, 2026 to November 30, 2026']) {
     expect(en, fact).toContain(fact)
   }
   const es = sampleLetter('es-CO').text.replace(/\u00a0/g, ' ')
-  for (const fact of ['junio a noviembre de 2026', '20 pagos confirmados por ambas partes', '6 meses', '2 clientes', 'Alba', 'Doña Luz']) {
+  for (const fact of ['junio a noviembre de 2026', '20 pagos confirmados por ambas partes', '6 meses', '2 clientes', 'Carolina Mejía', 'Laura Restrepo']) {
     expect(es, fact).toContain(fact)
   }
 })
@@ -74,10 +74,10 @@ test('a vocabulary check: the letter never claims verified income, official stat
 // ---- The slot for a reviewed AI letter, filled later (012 AC-9) ----
 const digest = 'ab12'.repeat(16)
 const certificate: FrozenSample['certificate'] = {
-  demo: 'true', worker_name: 'Marisol', from_date: '2026-06-01', to_date: '2026-11-30',
+  demo: 'true', worker_name: 'Emily Carter', from_date: '2026-06-01', to_date: '2026-11-30',
   issued_on: '2026-12-06', expires_on: '2027-03-06', declared_count: '0', disputed_count: '0', witness_count: '2',
-  witnesses: [{ display_name: 'Alba', signed_up_on: '2026-05-06', new_account: 'false' },
-    { display_name: 'Doña Luz', signed_up_on: '2026-05-17', new_account: 'true' }],
+  witnesses: [{ display_name: 'Susan Mitchell', signed_up_on: '2026-05-06', new_account: 'false' },
+    { display_name: 'Margaret Collins', signed_up_on: '2026-05-17', new_account: 'true' }],
   months: ['06', '07', '08', '09', '10', '11'].map((month, index) => ({
     month: `2026-${month}`, confirmed_count: String([3, 4, 3, 3, 4, 3][index]),
     totals_minor: { COP: String([3, 4, 3, 3, 4, 3][index] * 10000000) } })),

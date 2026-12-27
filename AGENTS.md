@@ -28,6 +28,7 @@ employees and Gate 1 is an AI reading English text.
 
 | Path | Contents |
 |---|---|
+| `docs/team/handoff.md` | **Read first.** Current state of each branch, rules in force, merge order, local tools |
 | `docs/team/playbook.md` | Team phases, roles, gates, and definition of done |
 | `docs/specs/` | Feature specs, the source of truth for what to build |
 | `docs/decisions/` | ADRs documenting technical decisions and their rationale |

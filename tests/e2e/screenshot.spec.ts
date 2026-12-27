@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const link = { id: '8d86d15a-9855-4106-91fe-6dabd6dcf641', worker_id: 'worker', witness_id: 'witness',
-  status: 'active', display_name: 'Mrs. Patricia' }
+  status: 'active', display_name: 'Karen Hughes' }
 
 for (const locale of ['en', 'es-CO']) {
   test.describe(locale, () => {
@@ -18,7 +18,7 @@ for (const locale of ['en', 'es-CO']) {
             id: 'session', userId: user.id, token: 'test-token', expiresAt: '2099-01-01T00:00:00Z',
           } } })
           case 'token': return route.fulfill({ json: { token } })
-          case 'my_profile': return route.fulfill({ json: [{ user_id: user.id, name: 'Marisol',
+          case 'my_profile': return route.fulfill({ json: [{ user_id: user.id, name: 'Emily Carter',
             locale, time_zone: 'America/Bogota' }] })
           case 'link': return route.fulfill({ json: [link] })
           case 'payment': return route.fulfill({ json: [] })
@@ -102,7 +102,7 @@ test('013 AC-25: screenshot proposals keep the typed reference and clear it only
         id: 'session', userId: user.id, token: 'test-token', expiresAt: '2099-01-01T00:00:00Z',
       } } })
       case 'token': return route.fulfill({ json: { token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` } })
-      case 'my_profile': return route.fulfill({ json: [{ user_id: user.id, name: 'Marisol', locale: 'en', time_zone: 'America/Bogota' }] })
+      case 'my_profile': return route.fulfill({ json: [{ user_id: user.id, name: 'Emily Carter', locale: 'en', time_zone: 'America/Bogota' }] })
       case 'link': return route.fulfill({ json: [link] })
       case 'payment': return route.fulfill({ json: [] })
       case 'record_payment':

@@ -1,23 +1,38 @@
 #social-good
-<!-- Draft for the AWS Amplify Your Ideas submission. Facts as of 2026-12-22. Not yet published on builder.aws.com. -->
+<!-- Draft for the AWS Amplify Your Ideas submission. Facts as of 2026-12-27, written for the release that adds /live, /say, /ask and /check. Not yet published on builder.aws.com. -->
 
 # A changed amount should not keep its old confirmation
 
-[Open the guided demo](https://constancia.amplify.app/demo), choose **Try a correction** on December 5 and watch COP 90,000 count once, then press **Try confirming the old amount** and see COP 100,000 rejected while December stays at 90,000. It takes about a minute, needs no account and saves nothing.
+[Open the guided demo](https://constancia.amplify.app/demo), choose **Try a correction** on December 5 and watch USD 90 count once, then press **Try confirming the old amount** and see USD 100 rejected while December stays at USD 90. It takes about a minute, needs no account and saves nothing.
 
-You play both people. As Marisol, a caregiver, you record a COP 100,000 cash payment from Doña Luz and ask her to confirm it. On Doña Luz's phone you choose Try a correction (the app's Doesn't match), because in this tour she paid COP 90,000. Her amount becomes version 2 and counts as her confirmation. Version 1 stops counting. Back on Marisol's phone, December shows no confirmed payment while version 2 waits. When Marisol confirms it, December counts COP 90,000, once.
+You play both people. As Emily Carter, a caregiver, you record a cash payment of USD 100 from Margaret Collins and ask her to confirm it. On Margaret's phone you choose Try a correction (the app's Doesn't match), because in this tour she paid USD 90. Her amount becomes version 2 and counts as her confirmation. Version 1 stops counting. Back on Emily's phone, December shows no confirmed payment while version 2 waits. When Emily confirms it, December counts USD 90, once.
 
 That is the rule Constancia is built on: **if anyone changes the amount, earlier confirmations stop counting, and the payment counts again only after both people confirm the new version.** Each confirmation records the version and a hash of the details the person saw. The original entry stays in the history. A confirmation sent from an old screen is rejected by the server ([spec 003](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/docs/specs/003-confirmation-and-correction.md)).
 
+## Watch the database refuse it
+
+The guided demo simulates the server so it can run anywhere. [The two-phone trial](https://constancia.amplify.app/live) uses the real database. Create a room, scan the code with a second phone and give each person a role. Emily records USD 45. Margaret changes it to USD 50. Emily then tries to confirm the copy still open on her phone.
+
+Postgres refuses it. The error is `PT409 payment_changed`, and her phone shows it with the time. She then confirms USD 50 and it counts once. If you have one screen, you can play both roles there. A room lasts 30 minutes and none of it becomes a payment record.
+
 The database tests [verify that Postgres rejects confirmations of old versions](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232) and [check version hashes against independent test vectors](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L14).
 
-Two other dates appear in the demo. June 15 is saved history: COP 110,000 corrected to COP 100,000 and confirmed again the next day. You read it and do not change it. The [sample certificate](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) covers June–November 2026, six months with 20 confirmed payments totaling COP 2,000,000. December is outside that period, so it does not appear there. All names and data are made up.
+Two other dates appear in the demo. June 15 is saved history: USD 110 corrected to USD 100 and confirmed again the next day. You read it and do not change it. The public [sample certificate](https://constancia.amplify.app/v#t=lotlMMu0S5WooUsLU7eWr9tAidm8ck4NpnxdF5jMBdQ) covers June–November 2026, six months with 20 confirmed payments totaling COP 2,000,000. December is outside that period, so it does not appear there. All names and data are made up.
 
 Category: `#social-good` · [Live app](https://constancia.amplify.app) · [Code](https://github.com/Slylem0/constancia) · Video: `<VIDEO_URL>`
 
 ## Summary of what we built
 
 Constancia is a bilingual (English and Spanish es-CO) web app for people paid by recurring clients who have no pay slips. The worker records a payment. The person who paid signs into a separate account and confirms it, disputes it or corrects it. The worker then issues an expiring, revocable certificate with monthly totals of payments both parties confirmed. A landlord opens it from a QR link without an account and can compare a 16-character code on the paper copy with the live record.
+
+You can follow one payment through its life, with invented data at every step:
+
+- [Say it](https://constancia.amplify.app/say). "Margaret paid me 45 dollars in cash today" becomes a person, an amount, a method and a date. The worker checks each one.
+- [Confirm it on two phones](https://constancia.amplify.app/live), as above.
+- [Answer a landlord](https://constancia.amplify.app/ask). The landlord asks for a period. The worker can choose fewer dates, leave people out or decline. Only the worker sends the result.
+- [Check the certificate without a connection](https://constancia.amplify.app/check). Open the page once while connected. After that it checks the signature offline, and changing one figure makes it stop matching.
+
+That last step has a limit today: **only sample certificates are signed.** Signing is off for real ones until a production key exists. An offline check also cannot know that a certificate was revoked. Developers can read [the format](https://github.com/Slylem0/constancia/blob/main/docs/format/certificate-v1.md) and run our [standalone checker](https://github.com/Slylem0/constancia/blob/main/tools/verify/verify.mjs) against 71 test cases.
 
 For digital payments, the worker can add the last 4 characters of the transaction reference, and the payer confirms them with the amount. If the worker includes references in the certificate, a landlord can ask the worker to show the matching movement in the worker's app or statement.
 
@@ -51,7 +66,9 @@ Read the [Amplify Gen 3 RLS guide](https://docs.aws.amazon.com/amplify/latest/us
 
 Specs with acceptance criteria forced the hard questions early: a correction cannot inherit a confirmation, a verifier without an account must never receive payment rows, and deletion cannot keep a linkable ledger by calling it anonymous. Each answer lives in SQL or the verifier.
 
-Two things went wrong. The [Basic backend pauses after inactivity](https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.md), and our daily heartbeat called the wrong path: [eleven scheduled runs failed](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/docs/ops/evidence/availability.md) before a manual run succeeded on December 21. We have not yet watched a real pause and resume. And no real caregiver, client or landlord has used Constancia. A simulated walkthrough at 360 px found 16 issues and we fixed 13, but it involved no people. If we started again, we would put the demo in front of a worker, a paying household and a rental reviewer in the first week, and bring a Colombian labor and privacy lawyer into discovery. Any pilot result goes into this article with its sample size, including a no.
+We also learned to prefer an empty field to a wrong one. When the sentence reader is unsure, it leaves the detail for the worker. On 40 reserved synthetic sentences it read 39 amounts exactly, left one empty and got none wrong ([results](https://github.com/Slylem0/constancia/blob/main/docs/specs/016-say-it.md#round-two-measurements)). That measures typed text, not speech.
+
+Two things went wrong. The [Basic backend pauses after inactivity](https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.md), and our daily heartbeat called the wrong path: [eleven scheduled runs failed](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/docs/ops/evidence/availability.md) before a manual run succeeded on December 21. We have not yet watched a real pause and resume. Dictation, reading aloud and lost signal have been tested in automated browsers, not on physical phones. And no real caregiver, client or landlord has used Constancia. A simulated walkthrough at 360 px found 16 issues and we fixed 13, but it involved no people. If we started again, we would put the demo in front of a worker, a paying household and a rental reviewer in the first week, and bring a Colombian labor and privacy lawyer into discovery. Any pilot result goes into this article with its sample size, including a no.
 
 ## What it costs to operate the app
 

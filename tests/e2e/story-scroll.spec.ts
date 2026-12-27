@@ -17,7 +17,7 @@ async function signedOut(page: Page) {
   })
 }
 
-const story = (page: Page) => page.getByRole('region', { name: /How Marisol shows her payments|Cómo Marisol muestra sus pagos/ })
+const story = (page: Page) => page.getByRole('region', { name: /How Emily shows her payments|Cómo Mariana muestra sus pagos/ })
 const scenes = (page: Page) => page.locator('.story-scene')
 const stage = (page: Page) => page.locator('.cs-root')
 const object = (page: Page, name: string) => page.locator(`.cs-root [data-object="${name}"]`).first()
@@ -25,21 +25,21 @@ const figure = (page: Page, n: number) => scenes(page).nth(n - 1).locator('.stor
 
 const copy = {
   en: [
-    'Marisol looks after Doña Luz three days a week.',
+    'Emily Carter looks after Margaret Collins three days a week.',
     'She wants to rent a room. The landlord asks for a payslip.',
-    'After each payment, Marisol writes it down.',
-    'Doña Luz confirms from her own phone.',
-    'In December, Doña Luz corrects the amount.',
+    'After each payment, Emily writes it down.',
+    'Margaret confirms from her own phone.',
+    'In December, Margaret corrects the amount.',
     'Confirmed payments add up, month after month.',
     'She shares one link or a printout. The landlord scans the QR code.',
     'It is not a government or bank document.',
   ],
   'es-CO': [
-    'Marisol cuida a doña Luz tres días a la semana.',
+    'Mariana Torres cuida a Laura Restrepo tres días a la semana.',
     'Quiere arrendar una pieza. El arrendador le pide un desprendible.',
-    'Después de cada pago, Marisol lo anota.',
-    'Doña Luz lo confirma desde su propio celular.',
-    'En diciembre, doña Luz corrige el monto.',
+    'Después de cada pago, Mariana lo anota.',
+    'Laura lo confirma desde su propio celular.',
+    'En diciembre, Laura corrige el monto.',
     'Los pagos confirmados se suman, mes tras mes.',
     'Comparte un enlace o una copia impresa. El arrendador escanea el código QR.',
     'No es un documento del Estado ni de un banco.',
@@ -95,9 +95,9 @@ const correction = (page: Page, root: string) => page.locator(root).evaluate(nod
   }
 })
 const states = {
-  before: { struck: 0, old: true, written: false, copy: true, dashed: false, stamp: 'confirmed', signed: [true, true], counted: ['COP 100,000'] },
-  waiting: { struck: 1, old: true, written: true, copy: false, dashed: true, stamp: 'declared', signed: [false, true], counted: ['COP 0'] },
-  after: { struck: 1, old: true, written: true, copy: true, dashed: false, stamp: 'confirmed', signed: [true, true], counted: ['COP 90,000'] },
+  before: { struck: 0, old: true, written: false, copy: true, dashed: false, stamp: 'confirmed', signed: [true, true], counted: ['USD 100.00'] },
+  waiting: { struck: 1, old: true, written: true, copy: false, dashed: true, stamp: 'declared', signed: [false, true], counted: ['USD 0.00'] },
+  after: { struck: 1, old: true, written: true, copy: true, dashed: false, stamp: 'confirmed', signed: [true, true], counted: ['USD 90.00'] },
 }
 
 // Scroll to a share of the focal scene's hold.
@@ -154,13 +154,13 @@ test('011 AC-8/9/13: eight scenes in order, in en and es-CO, as an ordered list 
 test('011 AC-9: the story is a made-up example, uses the sample certificate\'s amount, and cites DANE', async ({ page }) => {
   await signedOut(page)
   await page.goto('/')
-  await expect(story(page)).toContainText('A made-up example. Marisol and Doña Luz are not real people.')
-  await expect(scenes(page).nth(2)).toContainText('For example, COP 100,000 on October 14.')
+  await expect(story(page)).toContainText('A made-up example. Emily and Margaret are not real people.')
+  await expect(scenes(page).nth(2)).toContainText('For example, USD 100.00 on October 14.')
   await expect(scenes(page).nth(1)).toContainText('54.5% of employed people were in informal work in July to September 2026.')
   await expect(scenes(page).nth(1).getByRole('link', { name: 'Source: DANE, GEIH bulletin' }))
     .toHaveAttribute('href', 'https://www.dane.gov.co/files/operaciones/GEIH/bol-GEIHEISS-jul-sep2026.pdf#page=4')
-  await expect(scenes(page).nth(5)).toContainText('October and November: COP 100,000 each. December: COP 90,000. COP 290,000 in all.')
-  await expect(story(page)).not.toContainText('300,000')
+  await expect(scenes(page).nth(5)).toContainText('October and November: USD 100.00 each. December: USD 90.00. USD 290.00 in all.')
+  await expect(story(page)).not.toContainText('300.00')
   await page.getByRole('button', { name: 'Español' }).click()
   await expect(scenes(page).nth(2)).toContainText('Por ejemplo, $ 100.000 el 14 de octubre.')
   const last = scenes(page).last()
@@ -267,16 +267,16 @@ test.describe('wide screen (880 px and up)', () => {
       expect(side === 'left' ? textCentre < centre : textCentre > centre, `text of scene ${n} on the ${side}`).toBe(true)
     }
     await reachScene(page, 3)
-    expect((await look(page, 'slip')).x, 'slip on the right while Marisol writes it').toBeGreaterThan(centre)
+    expect((await look(page, 'slip')).x, 'slip on the right while Emily writes it').toBeGreaterThan(centre)
     await reachScene(page, 4)
-    expect((await look(page, 'slip')).x, 'slip on the left, by Doña Luz\'s phone').toBeLessThan(centre)
+    expect((await look(page, 'slip')).x, 'slip on the left, by Margaret\'s phone').toBeLessThan(centre)
     await reachScene(page, 5)
     expect((await look(page, 'december')).x, 'the corrected slip on the right').toBeGreaterThan(centre)
     await reachScene(page, 6)
     expect((await look(page, 'slip')).x, 'slip filed with the others on the left').toBeLessThan(centre)
   })
 
-  test('011 AC-10: the same slip travels from Marisol to Doña Luz, into the stack, and folds into the certificate', async ({ page }) => {
+  test('011 AC-10: the same slip travels from Emily to Margaret, into the stack, and folds into the certificate', async ({ page }) => {
     await reachScene(page, 3)
     const handle = await object(page, 'slip').elementHandle()
     const three = await look(page, 'slip')
@@ -418,7 +418,7 @@ test.describe('wide screen (880 px and up)', () => {
     })
   }
 
-  test('011 AC-28: Doña Luz presses the app\'s own confirm button, and the slip is signed after it answers', async ({ page }) => {
+  test('011 AC-28: Margaret presses the app\'s own confirm button, and the slip is signed after it answers', async ({ page }) => {
     await reachScene(page, 3)
     const phone = object(page, 'phone')
     await expect(phone.locator('.ph-camera')).toHaveCount(1)
@@ -437,7 +437,7 @@ test.describe('wide screen (880 px and up)', () => {
     await expect(scan.locator('.ph-camera')).toHaveCount(1)
     await expect(scan.locator('.sc-paper .cs-qr')).toHaveCount(1)
     await expect(scan.locator('.sc-result')).toContainText('Matches the record')
-    await expect(scan.locator('.sc-result')).toContainText(/COP\s290,000/)
+    await expect(scan.locator('.sc-result')).toContainText(/USD\s290\.00/)
     await expect.poll(async () => {
       const screen = (await scan.locator('.ph-screen').boundingBox())!
       const result = (await scan.locator('.sc-result').boundingBox())!

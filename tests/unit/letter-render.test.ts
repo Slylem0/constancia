@@ -101,7 +101,7 @@ it('013 AC-26: the opt-in reference list changes no letter, and no ending reache
       const without = letterText(withoutReferences(), digest, language, template(language), origin)
       const listed = letterText(withReferences(), digest, language, template(language), origin)
       expect(listed).toBe(without)
-      expect(listed).toContain('Marisol')
+      expect(listed).toContain('Emily Carter')
       expect(listed).not.toMatch(/4821|M7K2/)
     }
   }

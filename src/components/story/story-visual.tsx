@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
-import { money } from '../payment-values'
+import { sampleMoney } from '../payment-values'
 import { Banknote, ConfirmPhone, ScanPhone } from './device'
 import { plainSpaces, sample, upper } from './sample'
 import { CertificateFace, CheckMark, SlipFace } from './sheet'
@@ -30,11 +30,11 @@ export function StoryVisual({ n, arrived, t, locale }: { n: number; arrived: boo
 function Drawing({ n, t, locale }: { n: number; t: Messages; locale: Locale }) {
   const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options })
   const at = (month: number, day = 1) => Date.UTC(sample.year, month, day)
-  const amount = money(sample.amount, 'COP', locale)
-  const total = money(sample.total, 'COP', locale)
+  const amount = sampleMoney(sample.amount, locale)
+  const total = sampleMoney(sample.total, locale)
   const months = [0, 1, 2].map(i => ({
     month: upper(utc({ month: 'long' }).format(at(sample.firstMonth + i)), locale),
-    amount: i === 2 ? money(sample.corrected, 'COP', locale) : amount,
+    amount: i === 2 ? sampleMoney(sample.corrected, locale) : amount,
   }))
   const date = utc({ month: 'long', day: 'numeric' }).format(at(sample.firstMonth, sample.payDay))
   const period = plainSpaces(utc({ month: 'short', year: 'numeric' }).formatRange(at(sample.firstMonth), at(sample.firstMonth + 2)))

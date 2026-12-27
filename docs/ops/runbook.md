@@ -120,3 +120,15 @@ At midnight in Bogotá (America/Bogota), each user's allowances reset for five
 certificates, ten screenshot reads, three AI letters and twenty new letter rows.
 Existing links and saved letters remain usable. At midnight UTC, the shared pool
 of 100 model slots for screenshots and letters resets.
+
+## Public changes and status
+
+After publication, check the deployed revision against `git log origin/main --format='%h %as %s'`.
+Prepend the date and a unique key to `src/app/changes/page.tsx`, with the commit ID in a comment.
+Add matching `front.<key>` and `front.<key>Body` strings in both catalogs. Describe what a person
+can do or which defect was fixed. Leave unpublished branches out. Run
+`node scripts/letter-evals --record-mock`, check both languages and run the front-door tests.
+
+The status page shares one check per server process for five minutes, including failures.
+It shows the seven most recent scheduled runs separately from the historical incident.
+See [availability evidence](evidence/availability.md) before updating that account.

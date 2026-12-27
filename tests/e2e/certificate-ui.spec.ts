@@ -1,3 +1,4 @@
+import { voices, spoken } from "./speech"
 import { createHash } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
@@ -7,7 +8,7 @@ import { canonicalize } from '../../src/lib/verifier/integrity'
 const worker = { id: 'worker', email: 'worker@example.test', emailVerified: true }
 const token = 'qjFgYUqaKHLOUqw-IKOdP7K7llCJa99QxYz012345_A'
 const links = [
-  { id: 'link-a', worker_id: worker.id, witness_id: 'w-a', display_name: 'Mrs. Patricia', status: 'active',
+  { id: 'link-a', worker_id: worker.id, witness_id: 'w-a', display_name: 'Karen Hughes', status: 'active',
     created_at: '2026-10-01T12:00:00Z', accepted_at: '2026-10-01T12:00:00Z' },
   { id: 'link-b', worker_id: worker.id, witness_id: 'w-b', display_name: 'Mr. Luis', status: 'inactive',
     created_at: '2026-09-01T12:00:00Z', accepted_at: '2026-09-01T12:00:00Z' },
@@ -15,9 +16,9 @@ const links = [
     created_at: '2026-12-01T12:00:00Z', accepted_at: null },
 ]
 const snapshot: Certificate = {
-  worker_name: 'Marisol', from_date: '2026-10-01', to_date: '2026-12-09', issued_on: '2026-12-09',
+  worker_name: 'Emily Carter', from_date: '2026-10-01', to_date: '2026-12-09', issued_on: '2026-12-09',
   expires_on: '2027-01-08', declared_count: '1', disputed_count: '0', witness_count: '1',
-  witnesses: [{ display_name: 'Mrs. Patricia', signed_up_on: '2026-10-01', new_account: 'false' }],
+  witnesses: [{ display_name: 'Karen Hughes', signed_up_on: '2026-10-01', new_account: 'false' }],
   months: [
     { month: '2026-10', confirmed_count: '0', totals_minor: {} },
     { month: '2026-11', confirmed_count: '0', totals_minor: {} },
@@ -51,7 +52,7 @@ async function mock(page: Page, options: { locale?: string; rows?: Row[]; rpcErr
         const claims = Buffer.from(JSON.stringify({ sub: worker.id, email: worker.email, exp: 4102444800 })).toString('base64url')
         return reply({ token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` })
       }
-      case 'my_profile': return reply([{ user_id: worker.id, name: 'Marisol', locale: options.locale ?? 'en', time_zone: 'America/Bogota' }])
+      case 'my_profile': return reply([{ user_id: worker.id, name: 'Emily Carter', locale: options.locale ?? 'en', time_zone: 'America/Bogota' }])
       case 'link': return reply(links)
       case 'payment': return reply([])
       case 'list_certificates': return reply(rows)
@@ -88,9 +89,11 @@ test('005 AC-1/5/6/14/18: issue a certificate, then share it by WhatsApp, QR and
   await page.goto('/')
   await page.getByRole('button', { name: 'My certificates' }).click()
   await expect(page.getByText('You haven\'t issued any certificates yet.')).toBeVisible()
+  // 023 AC-7: the screen says a landlord can ask, and where.
+  await expect(page.getByRole('link', { name: 'See how to ask' })).toHaveAttribute('href', '/ask')
   await screenshot(page, 'certificates-empty', info.project.name)
   await page.getByRole('button', { name: 'Issue a certificate' }).click()
-  await expect(page.getByRole('checkbox', { name: 'Mrs. Patricia' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Karen Hughes' })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: /Mr\. Luis/ })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: /Pending Person/ })).toHaveCount(0)
   await expect(page.getByRole('radio', { name: '30 days' })).toBeChecked()
@@ -149,7 +152,7 @@ test('005 AC-1: invalid selections are caught before any request', async ({ page
   await page.getByRole('button', { name: 'Preview certificate' }).click()
   await expect(page.getByRole('main').getByRole('alert')).toContainText('12 months at most')
   await page.getByLabel('From').fill('2026-10-01')
-  await page.getByRole('checkbox', { name: 'Mrs. Patricia' }).uncheck()
+  await page.getByRole('checkbox', { name: 'Karen Hughes' }).uncheck()
   await page.getByRole('checkbox', { name: /Mr\. Luis/ }).uncheck()
   await page.getByRole('button', { name: 'Preview certificate' }).click()
   await expect(page.getByRole('main').getByRole('alert')).toContainText('Choose at least one client.')
@@ -179,7 +182,7 @@ test('005 AC-13: the daily limit is explained and nothing is shown as issued', a
 
 const row = (id: string, status: string, extra: Partial<Row> = {}): Row => ({
   id, status, short_code: '4413-6FA3-55B3-678A', from_date: '2026-10-01', to_date: '2026-12-09',
-  witnesses: [{ display_name: 'Mrs. Patricia', signed_up_on: '2026-10-01', new_account: 'false' }],
+  witnesses: [{ display_name: 'Karen Hughes', signed_up_on: '2026-10-01', new_account: 'false' }],
   expires_at: '2027-01-08T15:00:00Z', witness_withdrawal: false, ...extra,
 })
 
@@ -282,4 +285,22 @@ test('013 AC-19: with the option on and no ending in the period, the preview say
   expect(issued.include_references).toBe(true)
   expect(JSON.parse(String(issued.content))).not.toHaveProperty('references')
   expect(issued.content).toBe(canonicalize(snapshot))
+})
+
+test('021 AC-2 listen before issuing', async ({ page }, info) => {
+  await voices(page)
+  await mock(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'My certificates' }).click()
+  await page.getByRole('button', { name: 'Issue a certificate' }).click()
+  await page.evaluate(() => window.audioTest.ready())
+  const listen = page.getByRole('button', { name: 'Listen', exact: true })
+  await listen.click()
+  expect(await spoken(page)).toContain('Karen Hughes')
+  await page.screenshot({ path: `/tmp/read-aloud/${info.project.name}-certificate.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Preview certificate' }).click()
+  await expect(page.locator('.certificate-sheet')).toBeVisible()
+  await listen.click()
+  expect(await spoken(page)).toContain('seven hundred seventy thousand')
+  await page.screenshot({ path: `/tmp/read-aloud/${info.project.name}-preview.png`, fullPage: true })
 })

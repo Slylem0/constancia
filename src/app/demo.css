@@ -1,5 +1,5 @@
 /* Judge tour (spec 012), src/components/demo/. Same paper, ink and carbon blue as the app. Whose phone it is
-   shows in three places that change together: the bar (paper for Marisol, carbon blue for Doña Luz), the
+   shows in three places that change together: the bar (paper for Emily, carbon blue for Margaret), the
    page behind the phone (paper, then a carbon tint) and the pressed button of the role switch. Words carry
    it too, so nothing depends on color. */
 html:has(.demo) { scroll-padding-block-start: 8rem; }
@@ -57,7 +57,7 @@ html:has(.demo) { scroll-padding-block-start: 8rem; }
   text-wrap: pretty;
 }
 
-/* 012 AC-15: Doña Luz's branch point. Two equal choices, so neither reads as the only way on. */
+/* 012 AC-15: Margaret's branch point. Two equal choices, so neither reads as the only way on. */
 .demo-choices { display: grid; gap: var(--space-2); }
 
 .demo-switch-label { margin: 0 0 var(--space-2); font-size: var(--text-s); font-weight: 700; color: var(--ink-2); }

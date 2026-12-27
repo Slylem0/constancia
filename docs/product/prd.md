@@ -38,7 +38,7 @@ care apps are a saturated theme in the Builder Center; see section 9).
 
 ## 2. Problem
 
-Marisol is a caregiver in Bogota. For 6 years she has looked after elderly people in three
+Emily Carter is a caregiver in Bogota. For 6 years she has looked after elderly people in three
 different households, one or two 12-hour shifts a week in each, paid by a relative of the person
 she cares for. She earns $110,000 (COP) per shift, sometimes in cash, sometimes by Nequi. When she
 tries to rent an apartment, the landlord asks for an employment letter and the last three months
@@ -79,14 +79,14 @@ witness to confirm.
 
 ### 3.2 Personas
 
-The primary persona is **one person**: Marisol, a caregiver. Specs and the video are written for
+The primary persona is **one person**: Emily, a caregiver. Specs and the video are written for
 her.
 
 | Persona | Who | Wants | Fears |
 |---|---|---|---|
-| **Worker (owner)** | Marisol, 47, Bogota. Caregiver for elderly people in 3 households, paid per shift. Low-end Android; uses WhatsApp and Nequi. Does not use email daily. Prefers Spanish. | Prove months of steady income without depending on someone "writing her a letter" | Upsetting the families who pay her; exposing how much she earns to anyone |
-| **Witness (payer)** | Mrs. Patricia, daughter of the man Marisol looks after on Tuesdays; she pays each shift. In other trades, the regular client. | Help without signing a contract. **Keep her own record of what she paid** | Leaving a trace of an employment relationship without social security contributions (in Colombia, households that hire by the day must contribute for those days; Decreto 2616 de 2013). We do not hide that the record exists (spec 001 AC-8; risk R1 in §10) |
-| **Verifier (landlord)** | Mr. Ramirez rents out an apartment in Kennedy and asks for proof of income. | Know in 1 minute whether income is steady and who backs it | A forged document; wasting time |
+| **Worker (owner)** | Emily Carter, 47, Bogota. Caregiver for elderly people in 3 households, paid per shift. Low-end Android; uses WhatsApp and Nequi. Does not use email daily. Prefers Spanish. | Prove months of steady income without depending on someone "writing her a letter" | Upsetting the families who pay her; exposing how much she earns to anyone |
+| **Witness (payer)** | Karen Hughes, daughter of the man Emily Carter looks after on Tuesdays; she pays each shift. In other trades, the regular client. | Help without signing a contract. **Keep her own record of what she paid** | Leaving a trace of an employment relationship without social security contributions (in Colombia, households that hire by the day must contribute for those days; Decreto 2616 de 2013). We do not hide that the record exists (spec 001 AC-8; risk R1 in §10) |
+| **Verifier (landlord)** | Daniel Morgan rents out an apartment in Kennedy and asks for proof of income. | Know in 1 minute whether income is steady and who backs it | A forged document; wasting time |
 
 **Pilot user (to be confirmed).** The first real user is a caregiver in Colombia with several
 client households. Her details are not recorded in this repo. The protocol is the same for any
@@ -206,15 +206,15 @@ certificate says.
 
 ## 8. Video story (3 min)
 
-The video is narrated in English; Marisol, Mrs. Patricia and the landlord speak Spanish with
+The video is narrated in English; Emily, Karen and the landlord speak Spanish with
 English subtitles, and the app is shown in Spanish (es-CO) with a brief switch to English.
 
 | Time | Scene | What it shows |
 |---|---|---|
-| 0:00–0:20 | Marisol (or the pilot user, or her voice) in front of the landlord: "Six years caring for people and not a single pay slip." DANE figure on screen: 54.5 % informality. | Problem and a nameable user |
-| 0:20–0:50 | Marisol's phone: records "$110,000, Tuesday 16 Dec, cash". Mrs. Patricia's phone: opens the WhatsApp link, signs in with the 6-digit code, sees the payment and taps "Confirm". The payment becomes "confirmed by both". | The bilateral protocol |
-| 0:50–1:25 | **Disagreement on two phones:** Marisol records $120,000; Mrs. Patricia taps "Doesn't match, it was $110,000". Version 2 is created; Marisol confirms it. Version 1 is still visible and no longer counts. | Immutable versions (the key moment per Codex) |
-| 1:25–1:50 | Marisol picks "last 3 months, 2 witnesses, valid 30 days", shares the QR by WhatsApp and generates the reference letter. | Selective disclosure, expiry and the AI letter |
+| 0:00–0:20 | Emily (or the pilot user, or her voice) in front of the landlord: "Six years caring for people and not a single pay slip." DANE figure on screen: 54.5 % informality. | Problem and a nameable user |
+| 0:20–0:50 | Emily's phone: records "USD 110, Tuesday 16 Dec, cash". Karen's phone: opens the WhatsApp link, signs in with the 6-digit code, sees the payment and taps "Confirm". The payment becomes "confirmed by both". | The bilateral protocol |
+| 0:50–1:25 | **Disagreement on two phones:** Emily records USD 120; Karen taps "Doesn't match, it was USD 110". Version 2 is created; Emily confirms it. Version 1 is still visible and no longer counts. | Immutable versions (the key moment per Codex) |
+| 1:25–1:50 | Emily picks "last 3 months, 2 witnesses, valid 30 days", shares the QR by WhatsApp and generates the reference letter. | Selective disclosure, expiry and the AI letter |
 | 1:50–2:20 | The landlord scans: "13 weeks, 24 payments confirmed by both parties, 2 distinct witnesses". "What this means / what it doesn't" box. The code on paper matches the screen. | Reduced view and checkable integrity |
 | 2:20–2:45 | Diagram: new Amplify → Postgres with RLS, functions and append-only tables, passwordless Better Auth, Data API; static verifier on the CDN; Bedrock writes words, never numbers. Cost ≈ USD 0. Honest mention: "Unforged proves a payment existed; we prove two people acknowledge it." | Technical execution and originality |
 | 2:45–3:00 | Pilot result: the landlord's verbatim quote (M6) and figures M1–M2. Close. | Impact measured, not promised |
@@ -223,7 +223,7 @@ Rules:
 - **We do not tamper with the database on camera** (Codex: it distracts and raises "what about
   the operator?").
 - **The person cared for never appears**: not on camera, not by name, not by voice, not their
-  home or anything that identifies it (risks.md R13). Scenes with Marisol are shot away from the
+  home or anything that identifies it (risks.md R13). Scenes with Emily are shot away from the
   households she works in.
 - Real people appear only as far as their image-and-voice consent allows (§5); otherwise hands,
   screens, pseudonyms or labelled re-enactments.

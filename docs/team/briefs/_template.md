@@ -11,6 +11,7 @@ In one sentence, say what must exist when the work is done.
 
 ## Context
 
+- Current state and rules — `/home/pablo/Projects/amplify-hackthon/docs/team/handoff.md`
 - Spec — `docs/specs/NNN-….md` (criteria AC-x through AC-y)
 - Relevant ADRs — …
 - Existing work to reuse — …

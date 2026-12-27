@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import { interpolate, type Messages } from './core-controls'
-import { money } from './payment-values'
+import { sampleMoney } from './payment-values'
 import { FocalVisual } from './story/focal-visual'
 import { lastScene, sample } from './story/sample'
 import { StoryStage } from './story/story-stage'
@@ -89,10 +89,10 @@ export function StoryScroll({ t, locale, demoUrl }: {
   const steps = useRef<HTMLOListElement>(null)
   const held = useRef<HTMLLIElement>(null)
   const wide = useWide()
-  const amount = money(sample.amount, 'COP', locale)
-  const corrected = money(sample.corrected, 'COP', locale)
-  const none = money(0, 'COP', locale)
-  const total = money(sample.total, 'COP', locale)
+  const amount = sampleMoney(sample.amount, locale)
+  const corrected = sampleMoney(sample.corrected, locale)
+  const none = sampleMoney(0, locale)
+  const total = sampleMoney(sample.total, locale)
   const date = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long', day: 'numeric' })
     .format(Date.UTC(sample.year, sample.firstMonth, sample.payDay))
 

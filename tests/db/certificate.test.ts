@@ -233,13 +233,13 @@ test('005 AC-1/9/12: SQL and TypeScript agree on a non-ASCII JCS vector', () => 
 })
 
 test('013 AC-18: SQL canonical certificate bytes with and without references', () => {
-  const vector = '{"declared_count":"0","disputed_count":"0","expires_on":"2027-02-08","from_date":"2026-12-01","issued_on":"2027-01-09","months":[{"confirmed_count":"2","month":"2026-12","totals_minor":{"COP":"20000000"}},{"confirmed_count":"1","month":"2027-01","totals_minor":{"COP":"10000000"}}],"references":[{"amount_minor":"10000000","currency":"COP","paid_on":"2026-12-05","reference":"4821"},{"amount_minor":"10000000","currency":"COP","paid_on":"2027-01-09","reference":"M7K2"}],"to_date":"2027-01-09","witness_count":"1","witnesses":[{"display_name":"Doña Luz","new_account":"false","signed_up_on":"2026-11-02"}],"worker_name":"Marisol"}'
+  const vector = '{"declared_count":"0","disputed_count":"0","expires_on":"2027-02-08","from_date":"2026-12-01","issued_on":"2027-01-09","months":[{"confirmed_count":"2","month":"2026-12","totals_minor":{"COP":"20000000"}},{"confirmed_count":"1","month":"2027-01","totals_minor":{"COP":"10000000"}}],"references":[{"amount_minor":"10000000","currency":"COP","paid_on":"2026-12-05","reference":"4821"},{"amount_minor":"10000000","currency":"COP","paid_on":"2027-01-09","reference":"M7K2"}],"to_date":"2027-01-09","witness_count":"1","witnesses":[{"display_name":"Margaret Collins","new_account":"false","signed_up_on":"2026-11-02"}],"worker_name":"Emily Carter"}'
   const { references, ...legacy } = JSON.parse(vector)
   expect(references).toHaveLength(2)
   expect(query(`select canonical, encode(sha256(convert_to(canonical,'UTF8')),'hex') as digest
     from (select private.certificate_jcs(value) canonical
       from jsonb_array_elements('[${vector},${JSON.stringify(legacy)}]'::jsonb)) vectors`)).toEqual([
-    { canonical: vector, digest: '8436d92ecf7cf26cf1c05d6f3f4276e681b212b6c9ccc5351e799fe3667eee71' },
-    { canonical: JSON.stringify(legacy), digest: '8a362e300a59a5a646ef23ddb5ac8832efd21b6f64dd5737ec4279f753d45e2b' },
+    { canonical: vector, digest: '361a65b4f2de23430098a112c11b19dbb0912ba176ad511fc60d0097a8b8ad13' },
+    { canonical: JSON.stringify(legacy), digest: '0a6cac77e68176bf5a250b6f16b19c851ee42d062cc15685072c57e5ac713d99' },
   ])
 })

@@ -17,7 +17,7 @@ const happy: Action[] = [
 const confirmedInPeriod = (state: TourState) => state.payments.filter(payment =>
   statusOf(payment) === 'confirmed' && currentVersion(payment)!.date <= periodTo).length
 
-test('the tour starts on Marisol\'s home with the 20 sample payments and nothing recorded', () => {
+test('the tour starts on Emily Carter\'s home with the 20 sample payments and nothing recorded', () => {
   const state = initialState()
   expect(state).toMatchObject({ role: 'worker', view: 'home', requested: false, seen: { history: false, letter: false } })
   expect(state.payments).toHaveLength(20)
@@ -25,7 +25,7 @@ test('the tour starts on Marisol\'s home with the 20 sample payments and nothing
   expect(guide(state).step).toBe('record')
 })
 
-test('012 AC-2: record, ask, switch to Doña Luz, confirm (twice), switch back: exactly one payment becomes confirmed', () => {
+test('012 AC-2: record, ask, switch to Margaret Collins, confirm (twice), switch back: exactly one payment becomes confirmed', () => {
   const before = initialState()
   let state = before
   const steps: [Action, string][] = [
@@ -38,7 +38,7 @@ test('012 AC-2: record, ask, switch to Doña Luz, confirm (twice), switch back: 
     state = tourReducer(state, action)
     expect(guide(state).step).toBe(step)
     if (action.type === 'record' || action.type === 'request') {
-      // Pending: only Marisol's confirmation, and the payment is declared.
+      // Pending: only Emily Carter's confirmation, and the payment is declared.
       const payment = exercisePayment(state)!
       expect(statusOf(payment)).toBe('declared')
       expect(currentVersion(payment)!.confirmations.map(entry => entry.role)).toEqual(['worker'])
@@ -75,7 +75,7 @@ test('012 AC-2: the worker alone can never reach confirmed', () => {
   }
 })
 
-test('012 AC-2: Doña Luz cannot confirm before Marisol has recorded and asked', () => {
+test('012 AC-2: Margaret Collins cannot confirm before Emily Carter has recorded and asked', () => {
   const none = run([{ type: 'switchRole', role: 'witness' }, { type: 'confirm' }])
   expect(exercisePayment(none)).toBeUndefined()
   expect(guide(none).step).toBe('wait')
@@ -108,7 +108,7 @@ test('012 AC-1: switching person lands on that person\'s own home and drops any 
   expect(state).toMatchObject({ view: 'payment', paymentId: exerciseId, notice: 'recorded' })
   state = tourReducer(state, { type: 'switchRole', role: 'witness' })
   expect(state).toMatchObject({ role: 'witness', view: 'home', notice: undefined })
-  // Doña Luz has no letter and no list: the worker-only actions do nothing on her screen.
+  // Margaret Collins has no letter and no list: the worker-only actions do nothing on her screen.
   const same = tourReducer(state, { type: 'openLetter' })
   expect(same).toEqual(state)
   expect(tourReducer(state, { type: 'openPayment', id: correctedId })).toEqual(state)
@@ -160,13 +160,13 @@ test('a rejected action keeps the state and names the reason', () => {
   expect(again.payments.filter(payment => payment.id === exerciseId)).toHaveLength(1)
 })
 
-// 012 AC-12: Doña Luz chooses "Doesn't match" (003 AC-5–7). Her amount is version 2; only Marisol's
+// 012 AC-12: Margaret Collins chooses "Doesn't match" (003 AC-5–7). Her amount is version 2; only Emily Carter's
 // confirmation of version 2 makes it count.
 const asked: Action[] = [{ type: 'startRecord' }, { type: 'record' }, { type: 'request' }, { type: 'switchRole', role: 'witness' }]
 const decemberConfirmed = (state: TourState) => state.payments.filter(payment =>
   statusOf(payment) === 'confirmed' && currentVersion(payment)!.date.startsWith('2026-12'))
 
-test('012 AC-12: "Doesn\'t match" shows the fixed amount, then version 2 by Doña Luz, not counted', () => {
+test('012 AC-12: "Doesn\'t match" shows the fixed amount, then version 2 by Margaret Collins, not counted', () => {
   let state = run(asked)
   state = tourReducer(state, { type: 'startMismatch' })
   expect(state).toMatchObject({ role: 'witness', view: 'mismatch' })
@@ -185,13 +185,13 @@ test('012 AC-12: "Doesn\'t match" shows the fixed amount, then version 2 by Doñ
   expect(decemberConfirmed(state)).toHaveLength(0)
   expect(guide(state).step).toBe('corrected')
   expect(guideAction('corrected')).toEqual({ type: 'switchRole', role: 'worker' })
-  // Doña Luz cannot confirm or correct her own version again.
+  // Margaret Collins cannot confirm or correct her own version again.
   expect(tourReducer(state, { type: 'confirm' }).payments).toEqual(state.payments)
   expect(tourReducer(state, { type: 'startMismatch' })).toEqual(state)
   expect(tourReducer(state, { type: 'mismatch' }).payments).toEqual(state.payments)
 })
 
-test('012 AC-12: Marisol confirms version 2 and it counts once, with three history entries in order', () => {
+test('012 AC-12: Emily Carter confirms version 2 and it counts once, with three history entries in order', () => {
   let state = run([...asked, { type: 'startMismatch' }, { type: 'mismatch' }, { type: 'switchRole', role: 'worker' }])
   expect(guide(state).step).toBe('open')
   expect(guideAction('open')).toEqual({ type: 'openPayment', id: exerciseId })
@@ -223,7 +223,7 @@ test('012 AC-12: Marisol confirms version 2 and it counts once, with three histo
   expect(tourReducer(state, { type: 'reset' })).toEqual(initialState())
 })
 
-test('012 AC-12: "Doesn\'t match" is offered only to Doña Luz on a pending, requested payment', () => {
+test('012 AC-12: "Doesn\'t match" is offered only to Margaret Collins on a pending, requested payment', () => {
   const worker = run([{ type: 'startRecord' }, { type: 'record' }, { type: 'request' }])
   expect(tourReducer(worker, { type: 'startMismatch' })).toEqual(worker)
   expect(tourReducer(worker, { type: 'mismatch' }).payments).toEqual(worker.payments)

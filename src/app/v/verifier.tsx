@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 import { catalogs, type Locale } from '../../i18n/catalogs'
 import { LanguageSwitch } from '../../i18n/language-switch'
+import { ThemeSwitch } from '../../theme/theme-switch'
 import { displayAmount, displayDate, type Certificate } from '../../lib/verifier/certificate'
 import { CertificateDetails } from '../../lib/verifier/certificate-details'
 import { matchesPaper, readToken, shortCode } from '../../lib/verifier/integrity'
@@ -63,7 +64,10 @@ export function Verifier({ endpoint, publishableKey }: { endpoint: string; publi
     <>
       <header className="site-header">
         <Link className="wordmark" href="/" prefetch={false}>{catalogs[locale].brand}</Link>
-        <LanguageSwitch locale={locale} onChange={changeLocale} />
+        <span className="prefs">
+          <ThemeSwitch locale={locale} />
+          <LanguageSwitch locale={locale} onChange={changeLocale} />
+        </span>
       </header>
       {hash === '' ? (
         <main className="sheet verifier">

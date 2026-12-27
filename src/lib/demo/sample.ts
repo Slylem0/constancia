@@ -3,10 +3,10 @@ import { confirm, correct, record, type ClientId, type Method, type Payment } fr
 // The shared sample of spec 012 (AC-5, AC-6). The database seed uses exactly these figures, so do not
 // change them here without changing the seed. Everything is synthetic.
 //
-// Worker Marisol; clients Alba and Doña Luz. Period June 1 to November 30, 2026: 20 confirmed payments of
+// Worker Emily; clients Susan and Margaret. Period June 1 to November 30, 2026: 20 confirmed payments of
 // COP 100,000 each (10,000,000 minor units), COP 2,000,000 in all. The clients alternate in date order,
-// starting with Alba. Payment 2 (June 15, Doña Luz) was corrected: Marisol recorded COP 110,000, Doña Luz
-// said it did not match and corrected it to COP 100,000 (version 2), and Marisol confirmed version 2.
+// starting with Susan. Payment 2 (June 15, Margaret) was corrected: Emily recorded COP 110,000, Margaret
+// said it did not match and corrected it to COP 100,000 (version 2), and Emily confirmed version 2.
 
 export const periodFrom = '2026-06-01'
 export const periodTo = '2026-11-30'

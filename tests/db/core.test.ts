@@ -62,7 +62,7 @@ test('AC-004-1/2 app roles have read-only ledger access and owner triggers enfor
       .toEqual([{ writable: 'f', guarded: 't' }])
   }
   expect(query(`select has_function_privilege('service_role',
-    'public.record_payment(uuid,numeric,text,date,text,text,text)', 'EXECUTE') as callable`))
+    'public.record_payment(uuid,numeric,text,date,text,text,text,uuid)', 'EXECUTE') as callable`))
     .toEqual([{ callable: 'f' }])
 })
 

@@ -28,8 +28,8 @@ must be a new version (Codex's critique: "bind two confirmations to an immutable
 amount and date").
 
 ## User and moment of use
-Marisol, Tuesday at 19:00, just paid at the end of her shift at Mrs. Patricia's: she opens the
-app, records "$110,000, today, cash, Mrs. Patricia" and shares the confirmation link on WhatsApp.
+Emily, Tuesday at 19:00, just paid at the end of her shift at Karen's: she opens the
+app, records "USD 110, today, cash, Karen" and shares the confirmation link on WhatsApp.
 It must take under 30 seconds, one-handed.
 
 ## Scope

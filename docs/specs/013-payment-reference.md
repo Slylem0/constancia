@@ -36,15 +36,15 @@ needs its date, its amount and its reference.
 
 ## User and context
 
-- **Marisol (worker)** receives COP 100,000 from Doña Luz by Nequi. She records the payment, opens
+- **Emily Carter (worker)** receives USD 100 from Margaret Collins by bank transfer. She records the payment, opens
   the movement in her own Nequi app and types or pastes its reference. Constancia keeps only the
   last 4 characters, `4821`. It takes a few seconds more than today and stays optional.
-- **Doña Luz (client; "witness" in specs 001–009)** opens the confirmation link and sees the
+- **Margaret Collins (client; "witness" in specs 001–009)** opens the confirmation link and sees the
   amount, date, method and "Reference ends in 4821". If her own receipt shows the reference she
   compares it, then confirms, or taps "Doesn’t match" and fixes it.
-- **Mr. Ramírez (landlord)** opens a certificate that Marisol issued with "Include payment
+- **Daniel Morgan (landlord)** opens a certificate that Emily issued with "Include payment
   references". For each confirmed digital payment he sees its date, amount and reference ending.
-  He asks Marisol to show two or three of them in her app or statement.
+  He asks Emily to show two or three of them in her app or statement.
 - Cash payments work exactly as today. Nothing asks for a reference, and a certificate without
   references reads exactly as today.
 
@@ -89,7 +89,7 @@ needs its date, its amount and its reference.
 | D8 | Landlord instruction | Ask to see the movements in her bank or wallet app, **or in her statement**. | Nequi's app shows movement details for the last 30 days; older ones need a statement or a support request ([Nequi help center](https://ayuda.nequi.com.co/hc/es/articles/36758865273229--C%C3%B3mo-consultar-y-compartir-el-comprobante-de-un-movimiento-en-Nequi)). |
 | D9 | Repeats | Warn the worker, using only her own loaded payments; list repeated endings on the verifier. Never block, never compare across users. | With 4 characters, coincidences are normal. In a list of 20 digit-only endings, two match by chance 1.9% of the time; in a list of 50, 11.5% of the time; a year of 150 referenced payments expects about one repeat. A hard rule would reject real payments. A check across users would reveal other people's payments. |
 | D10 | Storage form | Store the ending in clear, never a hash of the full reference. | A short numeric reference can be recovered from its hash by trying every value, so the hash would hide nothing, and the landlord could not read it. |
-| D11 | `/demo` | One static line on Doña Luz's review screen. No state, fixture or seed change. | Judges learn the feature exists. The tour's payments are cash, and changing that would touch the reducer, tests, screenshots and the recorded video before the freeze. |
+| D11 | `/demo` | One static line on Margaret's review screen. No state, fixture or seed change. | Judges learn the feature exists. The tour's payments are cash, and changing that would touch the reducer, tests, screenshots and the recorded video before the freeze. |
 | D12 | Data rights | Export includes the reference. Erasure treats it like amount and date. | It is part of the version (spec 009). |
 
 ## Acceptance criteria
@@ -226,8 +226,8 @@ in "UI strings"; the ACs quote English.
   `certificate_content_mismatch` and nothing is issued (spec 005 AC-12).
 - **AC-18 [db, unit]:** Given the certificate vector in "Certificate content", when SQL
   `private.certificate_jcs` and TypeScript `canonicalize` serialize it, then both produce the
-  published canonical text and digest `8436d92e…` (short code `8436-D92E-CF7C-F26C`). The same
-  certificate without `references` gives `8a362e30…`.
+  published canonical text and digest `361a65b4…` (short code `361A-65B4-F2DE-2343`). The same
+  certificate without `references` gives `0a6cac77…`.
 - **AC-19 [unit, e2e]:** Given the issue form, when it renders, then "Include payment references"
   and its hint sit after the validity choice, and the "My certificates" intro reads the changed
   `certificate.intro`. When the worker checks the option and previews, then the preview shows the
@@ -307,7 +307,7 @@ in "UI strings"; the ACs quote English.
 
 ### Demo
 
-- **AC-30 (Could) [unit]:** Given the `/demo` tour, when Doña Luz's review screen shows the
+- **AC-30 (Could) [unit]:** Given the `/demo` tour, when Margaret's review screen shows the
   exercise payment, then one static line shows `demo.review.reference` next to the existing
   `demo.review.hint`. The tour state, fixture, sample, letter and seed are unchanged, and spec 012
   AC-4 still holds (no request, no storage).
@@ -488,12 +488,12 @@ The opt-in list adds one top-level key. Nothing else in the content changes:
 ]
 ```
 
-Certificate vector for AC-18 (631 bytes; three confirmed payments, two of them with a reference):
+Certificate vector for AC-18 (643 bytes; three confirmed payments, two of them with a reference):
 
 ```text
-{"declared_count":"0","disputed_count":"0","expires_on":"2027-02-08","from_date":"2026-12-01","issued_on":"2027-01-09","months":[{"confirmed_count":"2","month":"2026-12","totals_minor":{"COP":"20000000"}},{"confirmed_count":"1","month":"2027-01","totals_minor":{"COP":"10000000"}}],"references":[{"amount_minor":"10000000","currency":"COP","paid_on":"2026-12-05","reference":"4821"},{"amount_minor":"10000000","currency":"COP","paid_on":"2027-01-09","reference":"M7K2"}],"to_date":"2027-01-09","witness_count":"1","witnesses":[{"display_name":"Doña Luz","new_account":"false","signed_up_on":"2026-11-02"}],"worker_name":"Marisol"}
-sha256 = 8436d92ecf7cf26cf1c05d6f3f4276e681b212b6c9ccc5351e799fe3667eee71   short code 8436-D92E-CF7C-F26C
-without "references": 8a362e300a59a5a646ef23ddb5ac8832efd21b6f64dd5737ec4279f753d45e2b
+{"declared_count":"0","disputed_count":"0","expires_on":"2027-02-08","from_date":"2026-12-01","issued_on":"2027-01-09","months":[{"confirmed_count":"2","month":"2026-12","totals_minor":{"COP":"20000000"}},{"confirmed_count":"1","month":"2027-01","totals_minor":{"COP":"10000000"}}],"references":[{"amount_minor":"10000000","currency":"COP","paid_on":"2026-12-05","reference":"4821"},{"amount_minor":"10000000","currency":"COP","paid_on":"2027-01-09","reference":"M7K2"}],"to_date":"2027-01-09","witness_count":"1","witnesses":[{"display_name":"Margaret Collins","new_account":"false","signed_up_on":"2026-11-02"}],"worker_name":"Emily Carter"}
+sha256 = 361a65b4f2de23430098a112c11b19dbb0912ba176ad511fc60d0097a8b8ad13   short code 361A-65B4-F2DE-2343
+without "references": 0a6cac77e68176bf5a250b6f16b19c851ee42d062cc15685072c57e5ac713d99
 ```
 
 - The verifier already re-serializes whatever content it receives before comparing digests
@@ -524,7 +524,7 @@ without "references": 8a362e300a59a5a646ef23ddb5ac8832efd21b6f64dd5737ec4279f753
   list.
 - **Verifier and print:** heading, count line, source sentence, check instruction, an optional
   repeated-endings line, then a three-column table using the monthly table's styles.
-- **`/demo` (Could):** one paragraph on Doña Luz's review screen, next to `demo.review.hint`.
+- **`/demo` (Could):** one paragraph on Margaret's review screen, next to `demo.review.hint`.
 
 ### UI strings
 
@@ -639,7 +639,7 @@ The copy is written to be true whatever the answers are.
 
 ## Demo
 
-- **Video (optional, about 5 seconds):** Doña Luz's screen with "Reference ends in 4821", then the
+- **Video (optional, about 5 seconds):** Margaret's screen with "Reference ends in 4821", then the
   verifier's "Payment references" table and its instruction. Message: "For digital payments, the
   landlord can find each one in her own app." Record it on the local stack, or on production demo
   accounts only if Pablo separately authorizes those writes. This spec plans none.

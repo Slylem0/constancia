@@ -27,3 +27,5 @@ Topics are listed in order. Record the decision and link to its ADR or spec.
   category in Builder Center. Constancia addresses the caregiver's **income**.
 - 2026-12-09 — ADR-003 accepted (two-step account deletion). Pablo approved: deploy `main` + run the demo seed in production, spec 011 (public landing), enabling Bedrock Nova Lite with AWS Budget alerts at USD 1 and 5, and keeping the new-witness flag after witness deletion (`witness_was_new`).
 - 2026-12-22 — Pablo approved: MIT license; "Doesn't match" replay in /demo; overall total on /v; landing labels (three-month illustration vs six-month sample); one real Bedrock letter from the demo account for the video. Asked the team to use the doubled Claude quota to improve the whole app and deploy.
+- 2026-12-25 — Pablo approved the expansion plan (`plan-2026-12-25.md`), the signed certificate direction with its security work, and the practice room without an account. Creating the production signing key, merging and publishing still need his yes.
+- 2026-12-25 — Pablo decided that a payment history request asks for fixed dates, not a period that moves with the day the link is opened (spec 018).

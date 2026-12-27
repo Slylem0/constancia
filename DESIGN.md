@@ -55,6 +55,8 @@ wordmark is lowercase, **constancia**: an everyday word, not an institution.
 
 ## 2. Languages
 
+Fictional screens use USD in English and COP in Spanish (spec 025). The public database certificate and real payments keep their original currencies.
+
 The app is bilingual from day one:
 
 | Locale | Role |
@@ -87,7 +89,7 @@ We write like a trusted person who knows paperwork: clear, respectful, no jargon
 
 | Rule | Do | Don't |
 |---|---|---|
-| Concrete verbs, short sentences | "Confirm you paid COP 450,000 on October 14" | "Validate the pending transaction" |
+| Concrete verbs, short sentences | "Confirm you paid USD 450 on October 14" | "Validate the pending transaction" |
 | Say what is verified and what isn't | "Confirmed by both parties" | "Verified income", "official certificate" |
 | Name things the way people do | "document fingerprint" | "hash", "digest", "chain" |
 | Errors say what happened and what to do | "No connection. Your payment is saved on this phone and will be sent automatically." | "Network error" |
@@ -144,8 +146,21 @@ Rules:
 2. `--mismatch` red is for broken integrity only. Form errors use it as small text next to the
    field, never as a big red banner.
 3. Green is not the brand. The brand is carbon blue; green means one thing only.
-4. Dark mode: not in the MVP (the certificate is paper; the verifier is seen once). Tokens are
-   named by role so it can be added later.
+4. Dark mode (spec 024) follows the device unless the person chooses in the header. It is the same
+   paper on a dark table, not an inversion: page < sheet < raised, never pure black, and the carbon
+   copy stays visible behind confirmed things. The light still falls from the top left; sheets catch it
+   on their upper and left edges. Dark is only a second set of token values in `src/app/tokens.css`:
+   a new color is a token with both values, never a rule for one theme. QR codes stay dark on white,
+   and anything printed or exported is light.
+
+| Token | Dark value | Token | Dark value |
+|---|---|---|---|
+| `--paper` / `--sheet` / `--raised` | `#14172A` / `#242944` / `#30365A` | `--confirmed` / `-bg` | `#86D3A8` / `#1D3B30` |
+| `--ink` / `-2` / `-3` | `#ECEBE4` / `#BCC0D6` / `#A3A8C4` | `--declared` / `-bg` | `#EFBD6A` / `#40321A` |
+| `--rule` / `--rule-strong` | `#3A4060` / `#7A81A6` | `--disputed` / `-bg` | `#F2AB88` / `#47291D` |
+| `--carbon` / `-copy` / `-tint` | `#B3B6F7` / `#5654B4` / `#2A2D55` | `--mismatch` / `-bg` | `#FFA299` / `#4B2226` |
+
+`tests/unit/theme.test.ts` checks their contrast (4.5:1 text, 3:1 control borders and focus).
 
 ### Type
 
@@ -236,7 +251,7 @@ Full width on mobile. No `→` arrows in buttons.
 - **Who paid:** the clients she already invited, as large buttons with their names.
 - **How:** Cash, Nequi, Daviplata, Bank transfer. Optional.
 - Error: border and message in `--mismatch`, below the field, with an icon and what to do:
-  "Enter the amount. For example, 450,000".
+  "Enter the amount. For example, USD 450".
 - Help text below, `--ink-2`, 16px.
 
 ### Payment card (the receipt)
@@ -245,10 +260,10 @@ A white sheet, radius 3. Top: amount (Zilla Slab 28) and date. Bottom: who paid 
 | State | Sheet | Label (en) | Visible action |
 |---|---|---|---|
 | **Offline draft** | dashed `--rule-strong` edge | "Saved on this phone. It will be sent when you're online." | — |
-| **Declared, waiting** | dashed `--declared` edge | dashed-sheet icon + "Waiting for Doña Luz to confirm" | "Remind her" (shares the link again) |
-| **Confirmed** | sheet with the carbon copy behind | two-sheets icon + "Confirmed by you and Doña Luz" + confirmation date | — |
-| **Disputed** | solid `--disputed` edge, no copy | "Doña Luz says it isn't right: «It was 400,000»" | "Accept her amount" / "Keep mine" |
-| **Corrected** | sheet with copy + "v2" mark | "Corrected Oct 16. Before: COP 650,000" (struck through, links to the old version) | "See versions" |
+| **Declared, waiting** | dashed `--declared` edge | dashed-sheet icon + "Waiting for Margaret to confirm" | "Remind her" (shares the link again) |
+| **Confirmed** | sheet with the carbon copy behind | two-sheets icon + "Confirmed by you and Margaret" + confirmation date | — |
+| **Disputed** | solid `--disputed` edge, no copy | "Margaret says it isn't right: «It was USD 400»" | "Accept her amount" / "Keep mine" |
+| **Corrected** | sheet with copy + "v2" mark | "Corrected Oct 16. Before: USD 650" (struck through, links to the old version) | "See versions" |
 
 Lists group payments by month with a confirmed subtotal per month. Declared payments never add
 to the confirmed total; they get their own dashed subtotal.
@@ -263,7 +278,7 @@ verifier page.
 | Matches | two sheets + ✓ | "This document matches the record" |
 | Matches, mostly declared (< 50 % confirmed) | dashed sheet + ! | "It matches, but she declared most of it herself" |
 | Doesn't match | torn sheet + ✕ | "This document doesn't match the record" |
-| Withdrawn by its owner | sheet with folded corner | "Marisol withdrew this document" |
+| Withdrawn by its owner | sheet with folded corner | "Emily withdrew this document" |
 | Not found | — | "We couldn't find this document. Check the code: 8 letters and numbers." |
 
 Below the seal, always: **"What this page checks, and what it doesn't"** with two ✓ and two ⊖.
@@ -293,7 +308,7 @@ It is the core of visual honesty and cannot be removed.
 | **Loading** | skeletons shaped like the real sheets (gray `--rule`), no full-screen spinners; after 3 s, add text | "Loading your payments…" |
 | **Error** | inline, next to what failed, with an action | "We couldn't send the confirmation. Try again." [Try again] |
 | **Offline** | fixed strip at the top in `--ink` with white text; new payments become dashed drafts | "You're offline. You can keep recording; we'll send it when you're back online." |
-| **Expired link (client)** | simple page | "This link was already used or has expired. Ask Marisol for a new one." |
+| **Expired link (client)** | simple page | "This link was already used or has expired. Ask Emily for a new one." |
 
 Rules: no blank screens, no error without an action, no action without a visible response in
 under 100 ms.

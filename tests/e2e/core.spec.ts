@@ -7,7 +7,7 @@ const witness = { id: 'witness', email: 'witness@example.test', emailVerified: t
 const token = 'ad30bc56'.repeat(8)
 const paymentId = '109b51a3-78db-4aa2-823c-e6eade3cf092'
 const link = {
-  id: 'link', worker_id: worker.id, witness_id: witness.id, display_name: 'Mrs. Patricia',
+  id: 'link', worker_id: worker.id, witness_id: witness.id, display_name: 'Karen Hughes',
   status: 'active', created_at: '2024-12-01T12:00:00Z', accepted_at: '2024-12-01T12:00:00Z',
 }
 const payment = {
@@ -36,7 +36,7 @@ async function mock(page: Page, options: {
   const writes: { name: string; body: Record<string, unknown> }[] = []
   const receipt = structuredClone(options.receipt ?? payment)
   const profile = () => user && hasProfile ? {
-    user_id: user.id, name: user.id === worker.id ? 'Marisol' : 'Patricia', locale: locale, time_zone: options.zone ?? 'America/Bogota',
+    user_id: user.id, name: user.id === worker.id ? 'Emily Carter' : 'Karen Hughes', locale: locale, time_zone: options.zone ?? 'America/Bogota',
   } : null
   const session = () => user ? {
     user, session: { id: 'session', userId: user.id, token: 'mock-session', expiresAt: '2099-01-01T00:00:00Z' },
@@ -105,7 +105,7 @@ async function mock(page: Page, options: {
       case 'payment': return reply(url.searchParams.has('id') ? receipt : [receipt])
       case 'link': return reply(options.links ?? [link])
       case 'list_certificates': return reply([])
-      case 'preview_invitation': return reply([{ worker_name: 'Marisol', display_name: link.display_name, expires_at: '2099-01-01T00:00:00Z' }])
+      case 'preview_invitation': return reply([{ worker_name: 'Emily Carter', display_name: link.display_name, expires_at: '2099-01-01T00:00:00Z' }])
     }
     if (body) writes.push({ name, body })
     switch (name) {
@@ -156,7 +156,7 @@ test('001 AC-1/2/3/5/8/17/20: same-tab code, separate consent and invitation not
   await expect(page.getByRole('main').getByRole('alert')).toContainText('The code is invalid or expired; request a new one')
   await page.getByLabel('6-digit code').fill('123456')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await page.getByLabel('Your name').fill('Patricia')
+  await page.getByLabel('Your name').fill('Karen Hughes')
   await expect(page.getByRole('checkbox')).toHaveCount(2)
   await expect(page.getByRole('checkbox').first()).not.toBeChecked()
   await expect(page.getByRole('checkbox').last()).not.toBeChecked()
@@ -168,8 +168,8 @@ test('001 AC-1/2/3/5/8/17/20: same-tab code, separate consent and invitation not
   expect(writes).toEqual([])
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: 'Save profile' }).click()
-  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to them.' })).toBeVisible()
-  await expect(page.getByText('Mrs. Patricia', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Emily Carter asks you to confirm the payments you make to them.' })).toBeVisible()
+  await expect(page.getByText('Karen Hughes', { exact: true })).toBeVisible()
   await screenshot(page, 'accept-invitation', info.project.name)
   await page.getByRole('button', { name: 'Accept and continue' }).click()
   await expect(page.getByText('Invitation accepted.')).toBeVisible()
@@ -184,13 +184,13 @@ test('001 AC-4/11/18 and 002 AC-1/2/8/9/10/15: witnesses, payment form, duplicat
   await expect(page.getByText('Declared', { exact: true })).toBeVisible()
   await screenshot(page, 'payments', info.project.name)
   await page.getByRole('button', { name: 'My clients' }).click()
-  await expect(page.getByText('Mrs. Patricia', { exact: true })).toBeVisible()
+  await expect(page.getByText('Karen Hughes', { exact: true })).toBeVisible()
   await screenshot(page, 'witnesses', info.project.name)
   await page.getByRole('button', { name: 'Invite a client' }).click()
-  await page.getByLabel('Client display name').fill('Mrs. Patricia2')
+  await page.getByLabel('Client display name').fill('Karen Hughes2')
   await page.getByRole('button', { name: 'Create invitation' }).click()
   expect(writes).toEqual([])
-  await page.getByLabel('Client display name').fill('Mrs. Patricia')
+  await page.getByLabel('Client display name').fill('Karen Hughes')
   await screenshot(page, 'invite-witness', info.project.name)
   await page.getByRole('button', { name: 'Create invitation' }).click()
   await expect(page.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', /join%23i%3D/)
@@ -209,7 +209,7 @@ test('001 AC-4/11/18 and 002 AC-1/2/8/9/10/15: witnesses, payment form, duplicat
   await page.getByRole('button', { name: 'Save payment' }).click()
   await expect(page.getByText('You already recorded an identical payment. Is this another one?')).toBeVisible()
   await page.getByRole('button', { name: 'Record another payment' }).click()
-  await expect(page.getByRole('link', { name: 'Ask for confirmation' })).toHaveAttribute('href', /confirm%23p%3Dpayment/)
+  await expect(page.getByRole('link', { name: 'Ask for confirmation', exact: true })).toHaveAttribute('href', /confirm%23p%3Dpayment/)
   await screenshot(page, 'share-payment', info.project.name)
   expect(writes.map(({ name }) => name)).toEqual(['invite_witness', 'record_payment'])
 })
@@ -267,24 +267,25 @@ for (const [message, copy] of [
 
 test('001 AC-10/11/12/13: link states, three independent links, leaving and invite limit', async ({ page }, info) => {
   const links = [
-    { ...link, id: 'one', display_name: 'Patricia' },
+    { ...link, id: 'one', display_name: 'Karen Hughes' },
     { ...link, id: 'two', display_name: 'Sofia' },
     { ...link, id: 'three', display_name: 'Luis' },
-    { ...link, id: 'four', witness_id: null, accepted_at: null, status: 'invited', display_name: 'Lucía' },
-    { ...link, id: 'incoming', witness_id: worker.id, worker_id: witness.id, display_name: 'Marisol' },
+    { ...link, id: 'four', witness_id: null, accepted_at: null, status: 'invited', display_name: 'Lucía',
+      created_at: new Date().toISOString() },
+    { ...link, id: 'incoming', witness_id: worker.id, worker_id: witness.id, display_name: 'Emily Carter' },
   ]
   const writes = await mock(page, { signedIn: worker, links, rpcError: { invite_witness: 'invitation_daily_limit' } })
   await page.goto('/')
   await page.getByRole('button', { name: 'My clients' }).click()
-  // Phones list each client as a card ("Active · date"); desktop shows a table with a status column.
+  // Phones list each client as a card; desktop shows a table. Both name the state and then explain it (017 AC-20).
   const desktop = info.project.name === 'desktop'
   const own = desktop ? page.getByRole('table').first() : page.getByRole('list').first()
-  await expect(desktop ? own.getByRole('cell', { name: 'Active', exact: true }) : own.getByText(/^Active ·/)).toHaveCount(3)
-  await expect(desktop ? own.getByRole('cell', { name: 'Pending invitation', exact: true }) : own.getByText(/^Pending invitation ·/)).toHaveCount(1)
+  await expect(own.getByText('Active', { exact: true })).toHaveCount(3)
+  await expect(own.getByText('Pending invitation', { exact: true })).toHaveCount(1)
   await page.getByRole('button', { name: 'Leave this link' }).click()
   await expect(page.getByText('Your earlier confirmations stay in the payment history.')).toBeVisible()
   await page.getByRole('button', { name: 'Leave link', exact: true }).click()
-  await expect(desktop ? page.getByRole('cell', { name: 'Inactive', exact: true }) : page.getByText(/^Inactive ·/)).toBeVisible()
+  await expect(page.getByText(/^Inactive/)).toBeVisible()
   await page.getByRole('button', { name: 'Invite a client' }).click()
   await page.getByLabel('Client display name').fill('Elena')
   await page.getByRole('button', { name: 'Create invitation' }).click()
@@ -297,7 +298,7 @@ test('001 AC-14/15 and 002 AC-12/14: profile locale, Bogotá and translated valu
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO')
-  await expect(page.getByText('$ 110.000')).toBeVisible()
+  await expect(page.locator('.line-amount').getByText('$ 110.000')).toBeVisible()
   await page.getByRole('button', { name: 'Perfil', exact: true }).click()
   await expect(page.getByLabel('País')).toHaveValue('America/Bogota')
   await expect(page.getByLabel('País').getByRole('option', { name: 'Colombia' })).toHaveCount(1)
@@ -441,7 +442,7 @@ test('001 AC-1: the configured email link is an alternative to the OTP', async (
 
 for (const [path, heading] of [
   ['/', 'My payments'],
-  [`/join#i=${token}`, 'Marisol asks you to confirm the payments you make to them.'],
+  [`/join#i=${token}`, 'Emily Carter asks you to confirm the payments you make to them.'],
   ['/confirm#p=' + paymentId, 'Review payment'],
 ] as const) {
   test(`001 AC-21/23: Google returns to ${path}`, async ({ page }, info) => {
@@ -479,6 +480,7 @@ test('001 AC-22: Google resumes the same verified worker profile as email code',
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByText('Declared', { exact: true })).toBeVisible()
   await page.reload()
+  await showSignOut(page)
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.goto('/sign-in')
   const googlePayments = page.waitForRequest(request =>
@@ -493,7 +495,7 @@ test('001 AC-23: Google still requires profile consent and explicit invitation a
   const writes = await mock(page, { googleUser: witness, newProfile: true })
   await page.goto(`/join#i=${token}`)
   await page.getByRole('button', { name: 'Continue with Google' }).click()
-  await page.getByLabel('Your name').fill('Patricia')
+  await page.getByLabel('Your name').fill('Karen Hughes')
   const choices = page.getByRole('checkbox')
   await expect(choices).toHaveCount(2)
   await expect(choices.first()).not.toBeChecked()
@@ -504,7 +506,7 @@ test('001 AC-23: Google still requires profile consent and explicit invitation a
   expect(writes).toEqual([])
   await choices.first().check()
   await page.getByRole('button', { name: 'Save profile' }).click()
-  await expect(page.getByRole('heading', { name: 'Marisol asks you to confirm the payments you make to them.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Emily Carter asks you to confirm the payments you make to them.' })).toBeVisible()
   expect(writes.map(({ name }) => name)).toEqual(['create_profile'])
   await page.getByRole('button', { name: 'Accept and continue' }).click()
   await expect(page.getByText('Invitation accepted.')).toBeVisible()
@@ -577,6 +579,11 @@ for (const method of ['Google', 'email link']) {
   }
 }
 
+/** On a phone, signing out lives in Profile (017 AC-26); the desktop sidebar always shows it. */
+async function showSignOut(page: Page) {
+  if (page.viewportSize()!.width < 1024) await page.getByRole('button', { name: 'Profile', exact: true }).click()
+}
+
 const pendingPrefix = 'constancia.signInDestination.'
 const pendingCount = (page: Page) => page.evaluate(prefix =>
   [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(key => key.startsWith(prefix)).length, pendingPrefix)
@@ -605,7 +612,7 @@ test('001 AC-29: cookie mode keeps overlapping email returns with their owners',
   for (const url of ['/', '/?resume=' + crypto.randomUUID(), first]) {
     await other.goto(url)
     await expect(other).toHaveURL('/')
-    await expect(other.getByRole('heading', { name: 'My payments' })).toBeVisible()
+    await expect(other.getByRole('heading', { name: 'What you paid' })).toBeVisible()
     expect(await pendingCount(other)).toBe(2)
   }
   await other.goto(second)
@@ -747,6 +754,7 @@ test('001 AC-29: a Google attempt stays in its tab until sign-out', async ({ pag
   await expect(other.getByRole('heading', { name: 'My payments' })).toBeVisible()
   expect(await pendingCount(other)).toBe(0)
   expect(await pendingCount(page)).toBe(1)
+  await showSignOut(other)
   await other.getByRole('button', { name: 'Sign out' }).click()
   await expect(other.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
   await page.goto(callback)
@@ -823,7 +831,7 @@ for (const locale of ['en', 'es-CO'] as const) {
     await deliveryShots(page, `form-${locale}`, info.project.name)
     await page.getByRole('button', { name: t.savePayment, exact: true }).click()
     await expect.poll(() => writes.map(({ name }) => name)).toEqual(['record_payment'])
-    expect(writes[0].body).toEqual({ link_id: 'link', amount_minor: 10000000, currency: 'COP', method: 'wallet',
+    expect(writes[0].body).toEqual({ request_id: expect.stringMatching(/^[a-f0-9-]{36}$/), link_id: 'link', amount_minor: 10000000, currency: 'COP', method: 'wallet',
       paid_on: '2024-12-02', origin: 'manual', reference: 'M7K2' })
   })
 }
@@ -861,7 +869,7 @@ test('013 AC-5: a repeated ending asks first, sends nothing, and keeps every val
   const requests: string[] = []
   page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/rest/')) requests.push(request.url()) })
   await save.click()
-  const warning = 'Your payment from Mrs. Patricia on Sun, Dec 1, 2024 already has a reference ending in 4821. Each movement has its own reference. Is this one right?'
+  const warning = 'Your payment from Karen Hughes on Sun, Dec 1, 2024 already has a reference ending in 4821. Each movement has its own reference. Is this one right?'
   await expect(page.getByText(warning, { exact: true })).toBeVisible()
   expect(requests).toEqual([])
   expect(writes).toEqual([])
@@ -874,7 +882,7 @@ test('013 AC-5: a repeated ending asks first, sends nothing, and keeps every val
   await save.click()
   await page.getByRole('button', { name: 'Yes, record it' }).click()
   await expect.poll(() => writes.map(({ name }) => name)).toEqual(['record_payment'])
-  expect(writes[0].body).toEqual({ link_id: 'link', amount_minor: 12000000, currency: 'COP', method: 'wallet',
+  expect(writes[0].body).toEqual({ request_id: expect.stringMatching(/^[a-f0-9-]{36}$/), link_id: 'link', amount_minor: 12000000, currency: 'COP', method: 'wallet',
     paid_on: '2024-12-01', origin: 'manual', reference: '4821' })
 })
 

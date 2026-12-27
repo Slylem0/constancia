@@ -459,6 +459,10 @@ export type Database = {
       }
       leave_link: { Args: { link_id: string }; Returns: string }
       list_certificates: { Args: never; Returns: Json }
+      live_room: {
+        Args: { action: string; token?: string; value?: number }
+        Returns: Json
+      }
       m3_piloto: { Args: { worker_ids: string[] }; Returns: Json }
       metricas_piloto: { Args: { worker_ids: string[] }; Returns: Json }
       my_data_export_identity: { Args: never; Returns: Json }
@@ -505,6 +509,7 @@ export type Database = {
       }
       record_payment: {
         Args: {
+          request_id?: string
           amount_minor: number
           currency: string
           link_id: string

@@ -56,8 +56,8 @@ account". The hackathon runs on demo data. A real pilot starts only after the le
 gates, and this spec closes gate 3 on the product side.
 
 ## User and moment of use
-- **Worker** (Marisol) who stops using Constancia, or wants her name off everything.
-- **Witness** (Mrs. Patricia) who no longer wants to appear on Marisol's certificates.
+- **Worker** (Emily) who stops using Constancia, or wants her name off everything.
+- **Witness** (Karen Hughes) who no longer wants to appear on Emily Carter's certificates.
 - **Any data subject** who wants a copy of their data, or prefers to write an email instead of
   using the app.
 

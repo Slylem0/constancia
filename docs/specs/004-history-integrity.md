@@ -85,7 +85,7 @@ judges reading the repo and the article, and by the tests.
   authors):** Given the test vectors
   published in `docs/specs/004-vectores.json` (at least 4: an initial version with
   `hash_anterior = GENESIS`, a later version on the same link, a correction, and a certificate
-  content (spec 005) with non-ASCII display names, e.g. es-CO "Doña Patricia Núñez"), when the hash or
+  content (spec 005) with non-ASCII display names, e.g. es-CO "Patricia Núñez"), when the hash or
   digest is computed by the SQL implementation and by the TypeScript one, then both match the
   expected value byte for byte.
 - **AC-5:** Given an untampered link, when chain verification runs, then it returns `intact` and

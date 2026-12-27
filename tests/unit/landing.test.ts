@@ -65,23 +65,23 @@ test('011 AC-6: landing copy passes the legal vocabulary list in both languages'
   }
 })
 
-test('011 AC-7/18: the hero shows COP 100,000 and names the story\'s made-up people, with a visible tag', () => {
-  for (const [locale, amount] of [['en', 'COP 100,000'], ['es-CO', '$ 100.000']] as const) {
+test('011 AC-7/18: the hero shows USD 100.00 and names the story\'s made-up people, with a visible tag', () => {
+  for (const [locale, amount] of [['en', 'USD 100.00'], ['es-CO', '$ 100.000']] as const) {
     const t = catalogs[locale]
     const rendered = text(render(locale, demo)).replace(/\u00a0/g, ' ')
     expect(rendered).toContain(amount)
     const hero = rendered.slice(0, rendered.indexOf(t['landing.story.title']))
     expect(hero).toContain(t['landing.example.status'])
     expect(hero).toContain(t['landing.hero.example'])
-    expect(t['landing.example.status']).toMatch(/Marisol/)
-    expect(t['landing.example.status']).toMatch(/[Dd]oña Luz/)
+    expect(t['landing.example.status']).toContain(locale === 'en' ? 'Emily Carter' : 'Mariana Torres')
+    expect(t['landing.example.status']).toContain(locale === 'en' ? 'Margaret Collins' : 'Laura Restrepo')
     expect(hero).not.toMatch(/Demo Worker|Demo household/)
     expect(rendered).toContain(t['landing.story.note'])
   }
 })
 
-test('011 AC-7: the share image alt text names the page\'s amount, COP 100,000', () => {
-  expect(catalogs.en['meta.imageAlt']).toContain('COP 100,000')
+test('011 AC-7: the share image alt text names the page\'s amount, USD 100.00', () => {
+  expect(catalogs.en['meta.imageAlt']).toContain('USD 100.00')
   expect(catalogs['es-CO']['meta.imageAlt']).toContain('$ 100.000')
 })
 
@@ -117,5 +117,11 @@ test('011 AC-19: the footer links to the privacy notice and the MIT source code'
     expect(text(footer)).toContain(t['landing.footer.source'])
     expect(t['landing.footer.source']).toContain('MIT')
     expect(footer).toContain(`href="/privacy?lang=${locale}"`)
+  }
+})
+
+test.each(locales)('%s sample copy uses current names without honorifics', locale => {
+  for (const [key, value] of Object.entries(catalogs[locale])) {
+    expect(value, key).not.toMatch(/\b(?:doña\b|don\s+\p{L}|sra\.|mrs\.|marisol\b|luz\b)/iu)
   }
 })

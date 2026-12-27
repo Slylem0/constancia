@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
-import { money, paymentDate } from '../payment-values'
+import { sampleMoney, paymentDate } from '../payment-values'
 
 // The sign-in page's brand side: the carbon-copy receipt book at rest. One slip is declared (dashed
 // edge, no copy), gets the "confirmed by both parties" stamp, and its carbon copy slides out from
@@ -39,7 +39,7 @@ export function BrandPanel({ t, locale }: { t: Messages; locale: Locale }) {
           <span>{t['landing.example.label']}</span>
           <span>{t['landing.example.number']}</span>
         </div>
-        <div className="slip-amount">{money(exampleAmount, 'COP', locale)}</div>
+        <div className="slip-amount">{sampleMoney(exampleAmount, locale)}</div>
         <div className="slip-line slip-detail">{paymentDate(exampleDate, locale)}</div>
         <div className="slip-line slip-detail">{t['landing.example.paidBy']}</div>
         <div className="slip-state">

@@ -19,7 +19,8 @@ test('document policies', async ({ request }) => {
     const headers = (await request.get(path)).headers()
     expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
     expect(headers['x-frame-options']).toBe('DENY')
-    expect(headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()')
+    expect(headers['permissions-policy']).toBe(
+      `camera=(), microphone=${path === '/v' ? '()' : '(self)'}, geolocation=()`)
     expect(headers['referrer-policy']).toBe(path === '/v' ? 'no-referrer' : 'strict-origin-when-cross-origin')
     expect(headers['cache-control']).toContain('no-cache')
   }

@@ -1,3 +1,4 @@
+import { finishSignOut, markSignOut } from '../signing-out'
 import { connectLetterClient } from './letter'
 import type { createClient } from '@aws-amplifygen3/backend-client-js'
 import type { Locale } from '../../i18n/catalogs'
@@ -80,6 +81,7 @@ const errorMessages = {
   certificate_content_mismatch: 'certificate.changed', invalid_certificate_selection: 'certificate.invalidPeriod',
   certificate_not_active: 'certificate.notActive',
   invalid_timezone: 'invalidZone', adult_required: 'ageRequired', consent_required: 'consentRequired',
+  link_not_found: 'inactiveLink', request_mismatch: 'out.mismatch',
   account_deleted: 'dataRights.locked',
   '42501': 'accessDenied',
 } as const
@@ -99,14 +101,18 @@ function selectionArgs({ from, to, links, validity, references }: CertificateSel
 }
 
 export function createApi(client: ReturnType<typeof createClient>) {
+  const settle = () => finishSignOut(async () => unwrap({ data: null, ...await client.auth.signOut() }))
   return {
     async session() {
+      await settle()
       return unwrap(await client.auth.getSession())?.session?.user ?? null
     },
     async sendCode(email: string) {
+      await settle()
       unwrap(await client.auth.emailOtp.sendVerificationOtp({ email }))
     },
     async signIn(email: string, code: string) {
+      await settle()
       const result = unwrap(await client.auth.signIn.emailOtp({ email, otp: code }))
       if (!result.session) throw new Error('invalidCode')
     },
@@ -118,15 +124,22 @@ export function createApi(client: ReturnType<typeof createClient>) {
       }
     },
     async signInWithGoogle(callbackURL: string) {
+      await settle()
       const result = unwrap(await client.auth.signIn.social({ provider: 'google', callbackURL }))
       if (!result?.url) throw new Error('requestFailed')
       return result.url
     },
     async sendMagicLink(email: string, callbackURL: string) {
+      await settle()
       unwrap(await client.auth.signIn.magicLink({ email, callbackURL }))
     },
     async signOut() {
-      unwrap({ data: null, ...await client.auth.signOut() })
+      markSignOut()
+      await settle()
+    },
+    /** Ends a sign-out that began without signal. Does nothing when there is none. */
+    async finishSignOut() {
+      await settle()
     },
     async sendDeletionCode() {
       const session = unwrap(await client.auth.getSession())?.session
@@ -208,10 +221,12 @@ export function createApi(client: ReturnType<typeof createClient>) {
         .maybeSingle().overrideTypes<Payment | null, { merge: false }>())
     },
     // Both write RPCs always get a `reference` key: a correction stores exactly what it receives (spec 013).
-    async record(link_id: string, { date, origin = 'manual', amount_minor, currency, method, reference }: PaymentValues): Promise<string> {
-      return unwrap(await client.rpc('record_payment', {
-        link_id, amount_minor, currency, method, paid_on: date, origin, reference: reference ?? null,
-      }))
+    async record(link_id: string, { date, origin = 'manual', amount_minor, currency, method, reference }: PaymentValues, request_id: string = crypto.randomUUID()): Promise<string> {
+      const result = await client.rpc('record_payment', {
+        request_id, link_id, amount_minor, currency, method, paid_on: date, origin, reference: reference ?? null,
+      })
+      if (result.status === 401) throw new Error('out.session')
+      return unwrap(result)
     },
     async correct(payment_id: string, current_hash: string, { date, amount_minor, currency, method, reference }: PaymentValues) {
       unwrap(await client.rpc('correct_payment', {

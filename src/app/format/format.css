@@ -1,0 +1,6 @@
+.format-guide { max-width: 46rem; margin-inline: auto; }
+.format-guide main { background: var(--sheet); box-shadow: var(--shadow-paper); }
+.format-guide h1, .format-guide p { margin-bottom: var(--space-4); }
+.format-guide h2 { margin-top: var(--space-5); }
+.format-guide code { display: block; padding: var(--space-3); background: var(--carbon-copy); }
+.format-guide a { display: flex; align-items: center; min-height: var(--tap-min); }

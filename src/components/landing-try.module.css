@@ -1,0 +1,114 @@
+/* Spec 023. One payment in four moments. Only the two phones are large; the rest are paper fragments.
+   Nothing moves here: the story above already spent the page's motion. */
+.try {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-8);
+  border-top: 1px solid var(--rule);
+  font-variant-numeric: lining-nums proportional-nums;
+}
+
+.try h2 { margin: 0; max-width: 40rem; font: 600 clamp(var(--text-xl), 5vw, var(--text-3xl)) / 1.1 var(--font-display); }
+.try h3 { margin: 0; font: 600 clamp(var(--text-l), 4vw, var(--text-xl)) / 1.2 var(--font-display); }
+.try p { margin: 0; }
+.trial { max-width: 38rem; margin-block-start: calc(var(--space-5) - var(--space-8)) !important; }
+
+.text { display: grid; justify-items: start; align-content: start; gap: var(--space-3); max-width: 30rem; }
+.fine { font-size: var(--text-s); }
+
+/* The spoken sentence, with the four details Constancia reads out of it. */
+.say { display: grid; gap: var(--space-5); }
+.said {
+  color: var(--ink);
+  font: 600 clamp(var(--text-xl), 6.4vw, 3.25rem) / 1.25 var(--font-display);
+  text-wrap: balance;
+}
+.said span { white-space: nowrap; border-bottom: 3px solid var(--carbon); }
+
+/* The proof. A tinted table that runs from edge to edge, with the phones cut by its lower edge. It is painted outside the box so it adds no width. */
+.live {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-start: var(--space-7);
+  background: var(--carbon-tint);
+  box-shadow: 0 0 0 100vmax var(--carbon-tint);
+  clip-path: inset(0 -100vmax);
+}
+.live h3 { font-size: clamp(var(--text-xl), 7vw, var(--text-2xl)); line-height: 1.12; text-wrap: balance; }
+
+.phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--space-3); }
+.phone {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-2) var(--space-4);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-block-end: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+.phone:last-child { margin-block-start: var(--space-7); }
+.phone > span { color: var(--ink); font-weight: 700; font-size: var(--text-s); text-align: center; }
+.phone > div {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2);
+  background: var(--sheet);
+  border-radius: var(--radius-paper);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.phone del, .fresh strong { font: 600 clamp(var(--text-m), 5vw, var(--text-xl)) / 1.2 var(--font-display); }
+.phone del { text-decoration-thickness: 2px; }
+.fresh strong { color: var(--ink); }
+.phone .fresh { border: 2px dashed var(--declared); }
+.phone .torn { border: 2px dashed var(--mismatch); }
+.torn strong { padding: var(--space-2); color: var(--mismatch); background: var(--mismatch-bg); }
+
+.row { display: grid; gap: var(--space-5); }
+
+/* The landlord's note, folded at the corner like the one on `/ask`. */
+.note {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  align-self: start;
+  max-width: 28rem;
+  padding: var(--space-5) var(--space-6) var(--space-5) var(--space-5);
+  background: var(--carbon-tint);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.note::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  border: var(--space-3) solid var(--rule);
+  border-top-color: var(--paper);
+  border-right-color: var(--paper);
+}
+.note strong { color: var(--ink); font: 600 var(--text-l) / 1.3 var(--font-display); }
+.note > span { padding-block-start: var(--space-3); border-top: 1px dashed var(--ink-3); }
+
+/* The same total twice: as it was signed and after someone changed it. */
+.strip { align-self: start; max-width: 28rem; width: 100%; margin: 0; background: var(--sheet); border: 1px solid var(--rule-strong); border-radius: var(--radius-paper); }
+.strip > div { padding: var(--space-4) var(--space-5); }
+.strip > div + div { border-top: 1px dashed var(--rule-strong); }
+.strip dt { color: var(--ink-2); font-size: var(--text-s); }
+.strip dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); margin: 0; }
+.strip strong { color: var(--ink); font: 600 var(--text-xl) / 1.3 var(--font-display); }
+.match, .broken { font-weight: 700; font-size: var(--text-s); }
+.match { color: var(--confirmed); }
+.broken { color: var(--mismatch); }
+
+@media (min-width: 880px) {
+  .say, .live, .row { column-gap: var(--space-8); align-items: center; }
+  .say { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .live { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); padding-block-start: var(--space-8); }
+  .live .text { align-self: center; padding-block-end: var(--space-8); }
+  .live :global(.action) { width: auto; }
+  .row { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .phones { gap: var(--space-5); }
+  .phone { padding: var(--space-6) var(--space-4) var(--space-7); }
+  .phone > div { padding: var(--space-5) var(--space-4); }
+}

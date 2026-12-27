@@ -76,10 +76,10 @@ test('AC-9: plain voice, no marketing words, no emoji, no em dashes', () => {
 
 test('AC-9: the story uses the sample certificate\'s amount and date, and the DANE figure with its source', () => {
   const en = text(render('en'))
-  expect(en).toContain('COP 100,000')
+  expect(en).toContain('USD 100.00')
   expect(en).toContain('October 14')
-  expect(en).toContain('COP 290,000')
-  expect(en).not.toContain('COP 300,000')
+  expect(en).toContain('USD 290.00')
+  expect(en).not.toContain('USD 300.00')
   expect(en).toContain('54.5%')
   const es = text(render('es-CO'))
   expect(es).toContain('$ 100.000')
@@ -110,7 +110,7 @@ test('AC-8: scene 2 leaves a quiet note on the empty payslip field', () => {
 })
 
 test('AC-13: the month totals have a text equivalent', () => {
-  expect(text(render('en'))).toContain('October and November: COP 100,000 each. December: COP 90,000. COP 290,000 in all.')
+  expect(text(render('en'))).toContain('October and November: USD 100.00 each. December: USD 90.00. USD 290.00 in all.')
   expect(text(render('es-CO'))).toContain('Octubre y noviembre: $ 100.000 cada mes. Diciembre: $ 90.000. $ 290.000 en total.')
 })
 
@@ -123,7 +123,7 @@ test('AC-24: scene 5 acts out the rule with December, and the rule is told there
     expect(text(html).split(t['landing.story.fix.rule']), 'the rule is told once').toHaveLength(2)
     expect(text(scene(html, 4))).not.toContain(t['landing.story.fix.rule'])
     // Finished: the old amount is still there to read, next to the new one, and December counts once.
-    const [old, now, none] = locale === 'en' ? ['COP 100,000', 'COP 90,000', 'COP 0'] : ['$ 100.000', '$ 90.000', '$ 0']
+    const [old, now, none] = locale === 'en' ? ['USD 100.00', 'USD 90.00', 'USD 0.00'] : ['$ 100.000', '$ 90.000', '$ 0']
     for (const amount of [old, now, none]) expect(five).toContain(amount)
     // The same facts in words, outside the decorative drawing.
     const words = text(scene(html, 5).split('class="story-figure"')[0])
@@ -135,14 +135,14 @@ test('AC-24: the correction runs in order: strike, withdraw, count 0, confirm ag
   const at = (beat: number) => Object.fromEntries(Object.entries(correction).map(([name, keys]) => [name, keyed(keys, beat)]))
   // Starts confirmed at the old amount.
   expect(at(0)).toEqual({ amount: 1, strike: 0, next: 0, marisol: 1, luz: 1, copy: 1, edge: 0, declared: 0, confirmed: 1, count: 0 })
-  // Waiting: struck, new amount written, only Doña Luz stands by it, no copy, dashed edge, counts nothing.
+  // Waiting: struck, new amount written, only Margaret stands by it, no copy, dashed edge, counts nothing.
   expect(at(0.5)).toEqual({ amount: 1, strike: 1, next: 1, marisol: 0, luz: 1, copy: 0, edge: 1, declared: 1, confirmed: 0, count: 1 })
   // Ends confirmed at the new amount. The old one stays struck.
   expect(at(1)).toEqual({ amount: 1, strike: 1, next: 1, marisol: 1, luz: 1, copy: 1, edge: 0, declared: 0, confirmed: 1, count: 2 })
   for (let beat = 0; beat <= 1; beat += 0.01) {
     const now = at(beat)
-    if (now.copy > 0 && beat > 0.5) expect(now.marisol, `beat ${beat}: no copy before Marisol confirms`).toBe(1)
-    if (now.count > 1) expect(now.marisol, `beat ${beat}: nothing counts before Marisol confirms`).toBe(1)
+    if (now.copy > 0 && beat > 0.5) expect(now.marisol, `beat ${beat}: no copy before Emily confirms`).toBe(1)
+    if (now.count > 1) expect(now.marisol, `beat ${beat}: nothing counts before Emily confirms`).toBe(1)
     expect(now.declared * now.confirmed, `beat ${beat}: one state at a time`).toBe(0)
   }
 })
@@ -245,4 +245,9 @@ test('AC-22: an object eases from one stop to the next and keeps its pose outsid
   expect(keyed([[1, 0], [2, 1]], 1.5)).toBeCloseTo(0.5)
   expect(keyed([[1, 0], [2, 1]], 0)).toBe(0)
   expect(keyed([[1, 0], [2, 1]], 3)).toBe(1)
+})
+
+test.each(locales)('AC-18 the small phone uses first names for both signers in %s', locale => {
+  const phone = scene(render(locale), 4).split('class="pc-signers">')[1].split('<span class="pc-actions"')[0]
+  expect(text(phone).trim()).toBe(locale === 'en' ? 'Emily Margaret' : 'Mariana Laura')
 })

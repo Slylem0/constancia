@@ -244,7 +244,7 @@ main.sheet.core {
   width: var(--space-6);
   height: var(--space-6);
   margin-inline-end: var(--space-1);
-  background: center / contain no-repeat url("../../design/brand/constancia-symbol.svg");
+  background: center / contain no-repeat var(--symbol, url("../../design/brand/constancia-symbol.svg"));
 }
 
 @media (min-width: 480px) {
@@ -328,7 +328,6 @@ main.sheet.core {
 .app-column { display: contents; }
 
 .app-shell {
-  --panel: #f4f4ee;
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
   min-height: 100vh;
@@ -364,7 +363,7 @@ main.sheet.core {
   width: var(--space-6);
   height: var(--space-6);
   margin-inline-end: var(--space-1);
-  background: center / contain no-repeat url("../../design/brand/constancia-symbol.svg");
+  background: center / contain no-repeat var(--symbol, url("../../design/brand/constancia-symbol.svg"));
 }
 
 .app-sidebar ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
@@ -386,7 +385,7 @@ main.sheet.core {
   cursor: pointer;
   transition: background-color 120ms ease-out;
 }
-.app-sidebar nav button:hover:not(:disabled) { background: rgba(27, 33, 64, 0.06); }
+.app-sidebar nav button:hover:not(:disabled) { background: var(--hover); }
 .app-sidebar nav button[aria-current] { background: var(--carbon-tint); color: var(--carbon); font-weight: 700; }
 .app-sidebar nav button:disabled { opacity: .6; cursor: default; }
 .nav-icon { flex: 0 0 auto; }
@@ -628,15 +627,15 @@ li[data-done] > .tick::after {
   justify-content: flex-start;
   gap: 10px;
   padding-inline: 12px;
-  border: 1px solid #747775;
+  border: 1px solid var(--google-border);
   border-radius: 4px;
-  background: #fff;
-  color: #1f1f1f;
+  background: var(--google-bg);
+  color: var(--google-text);
   font: 500 14px/20px "Google Sans", Arial, sans-serif;
 }
 
 .action.secondary.google-sign-in:hover:not(:disabled) {
-  background: #f8f9fa;
+  background: var(--google-hover);
 }
 
 /* Landing (spec 011): the signed-out view of `/`. Same paper, ink and carbon copy as the app;
@@ -748,7 +747,7 @@ li[data-done] > .tick::after {
 .hs-cert-sheet { position: absolute; inset: 0; background: var(--sheet); border: 1px solid var(--rule-strong); border-radius: var(--radius-paper); box-shadow: var(--shadow-lift); color: var(--ink); line-height: 1; }
 .hs-cert-sheet > * { position: absolute; left: calc(24 * var(--h)); }
 .hs-brand { top: calc(24 * var(--h)); font: 600 calc(19 * var(--h)) / 1 var(--font-display); letter-spacing: -0.01em; }
-.hs-cert-sheet .hs-qr { left: auto; right: calc(24 * var(--h)); top: calc(24 * var(--h)); width: calc(82 * var(--h)); fill: var(--ink); }
+.hs-cert-sheet .hs-qr { left: auto; right: calc(24 * var(--h)); top: calc(24 * var(--h)); width: calc(82 * var(--h)); fill: var(--print-ink); background: var(--qr-paper); box-shadow: 0 0 0 calc(8 * var(--h)) var(--qr-paper); }
 .hs-amount { top: calc(62 * var(--h)); font: 600 calc(42 * var(--h)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; letter-spacing: -0.02em; white-space: nowrap; }
 .hs-code { top: calc(126 * var(--h)); color: var(--ink-2); font: 600 calc(16 * var(--h)) / 1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.04em; }
 .hs-seal {
@@ -895,7 +894,7 @@ li[data-done] > .tick::after {
    reduced motion or a short window: every scene is a row with its finished drawing, nothing moves.
    Motion thesis. Focal moment: scene 5, held on a full-bleed ink field, where December's amount is
    struck, its carbon copy withdraws, and it counts nothing until both confirm again. Continuity: one
-   sheet of paper goes from Marisol's hand to the certificate and is never swapped for another picture.
+   sheet of paper goes from Emily's hand to the certificate and is never swapped for another picture.
    Budget: scroll position is the only trigger; other scenes get one arrival each, exits are shorter
    than entrances, and only transform, opacity and the ink's clip-path ever change. */
 .landing-story {
@@ -936,15 +935,15 @@ li[data-done] > .tick::after {
 
 /* The focal scene: an ink field from edge to edge. It is painted outside the box (no layout, so no
    sideways scroll) and belongs to the page, so no other scene's text ever sits on it. */
-.story-scene[data-scene="5"] { padding-block: var(--space-7); background: var(--ink); }
+.story-scene[data-scene="5"] { padding-block: var(--space-7); background: var(--stage); }
 .story-scene[data-scene="5"]::before {
   content: "";
   position: absolute;
   inset: 0;
-  border-image: linear-gradient(var(--ink), var(--ink)) fill 0 / 0 / 0 100vw;
+  border-image: linear-gradient(var(--stage), var(--stage)) fill 0 / 0 / 0 100vw;
 }
-.landing-story [data-scene="5"] h3 { color: var(--sheet); }
-.story-scene[data-scene="5"] .story-text p:not(.sr-only) { color: var(--carbon-copy); }
+.landing-story [data-scene="5"] h3 { color: var(--on-field); }
+.story-scene[data-scene="5"] .story-text p:not(.sr-only) { color: var(--on-field-2); }
 .story-pin { position: relative; }
 
 @media (max-width: 879.98px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
@@ -1016,10 +1015,6 @@ li[data-done] > .tick::after {
 .cs-sheet, .cs-cert-sheet, .cs-calendar, .cs-form, .sv-entry-sheet {
   background: var(--sheet); border: 1px solid var(--rule-strong); border-radius: var(--radius-paper); box-shadow: var(--shadow-lift);
 }
-.landing-story, .hero-demo {
-  /* Drawn objects only (DESIGN.md, Motion): one light at the top left, a tight contact and a soft cast. */
-  --shadow-lift: 0 1px 1px rgba(27, 33, 64, 0.1), 2px 4px 8px -2px rgba(27, 33, 64, 0.12), 8px 18px 32px -14px rgba(27, 33, 64, 0.26);
-}
 .cs-sheet { position: absolute; inset: 0; color: var(--ink); line-height: 1; }
 /* The stub's punched holes, where the sheet was torn from the book. */
 .cs-perf {
@@ -1051,14 +1046,14 @@ li[data-done] > .tick::after {
 .cs-new { top: calc((var(--amount-y) + var(--amount) * 0.35) * var(--u)); }
 .cs-states { position: absolute; left: calc(var(--pad) * var(--u)); right: calc(20 * var(--u)); bottom: calc((var(--sign) * 1.25 + 62) * var(--u)); display: grid; justify-items: start; }
 .cs-states > * { grid-area: 1 / 1; margin: 0; font-size: calc(23 * var(--u)); white-space: nowrap; }
-.cs-counter { display: flex; align-items: center; justify-content: space-between; gap: calc(20 * var(--u)); color: var(--carbon-copy); font-size: calc(29 * var(--u)); line-height: 1.15; }
-.cs-count { display: grid; justify-items: end; color: var(--sheet); font: 600 calc(76 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; letter-spacing: -0.02em; white-space: nowrap; }
+.cs-counter { display: flex; align-items: center; justify-content: space-between; gap: calc(20 * var(--u)); color: var(--on-field-2); font-size: calc(29 * var(--u)); line-height: 1.15; }
+.cs-count { display: grid; justify-items: end; color: var(--on-field); font: 600 calc(76 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums proportional-nums; letter-spacing: -0.02em; white-space: nowrap; }
 .cs-count b { grid-area: 1 / 1; font-weight: 600; }
 
 .cs-calendar { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
 .cs-month {
   padding: calc(30 * var(--u)) calc(24 * var(--u)) calc(16 * var(--u));
-  background: radial-gradient(circle at 50% calc(13 * var(--u)), var(--paper) 0 calc(4.4 * var(--u)), transparent calc(5 * var(--u))) 50% 0 / calc(29.5 * var(--u)) 100% repeat-x, var(--ink); color: var(--sheet); font: 600 calc(30 * var(--u)) / 1 var(--font-display);
+  background: radial-gradient(circle at 50% calc(13 * var(--u)), var(--paper) 0 calc(4.4 * var(--u)), transparent calc(5 * var(--u))) 50% 0 / calc(29.5 * var(--u)) 100% repeat-x, var(--field); color: var(--on-field); font: 600 calc(30 * var(--u)) / 1 var(--font-display);
 }
 .cs-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: calc(14 * var(--u)); }
 .cs-day { position: relative; display: grid; align-content: start; justify-items: center; gap: calc(10 * var(--u)); padding-top: calc(20 * var(--u)); border-left: 1px solid var(--rule); color: var(--ink-2); font-size: calc(20 * var(--u)); line-height: 1; }
@@ -1066,7 +1061,7 @@ li[data-done] > .tick::after {
 .cs-day b { color: var(--ink); font: 600 calc(42 * var(--u)) / 1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
 .cs-day.marked { background: var(--carbon-tint); }
 .cs-day.marked b { color: var(--carbon); }
-.cs-note svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(2px 4px 4px rgba(27, 33, 64, 0.22)); }
+.cs-note svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(2px 4px 4px var(--shadow-note)); }
 .bn-paper { fill: var(--confirmed-bg); stroke: var(--confirmed); stroke-width: 1.2; }
 .bn-frame { fill: none; stroke: var(--confirmed); stroke-width: 0.9; opacity: 0.7; }
 .bn-rosette ellipse { fill: none; stroke: var(--confirmed); stroke-width: 0.7; }
@@ -1090,8 +1085,8 @@ li[data-done] > .tick::after {
   background: linear-gradient(128deg, #eceef5 0%, #a3a8bf 16%, #d5d8e4 34%, #7f859f 62%, #b9bdcf 82%, #686e8a 100%);
   box-shadow:
     calc(1 * var(--p)) calc(1 * var(--p)) 0 #8a90a9, calc(2 * var(--p)) calc(2 * var(--p)) 0 #6d738e, calc(3 * var(--p)) calc(3 * var(--p)) 0 #535975,
-    calc(6 * var(--p)) calc(9 * var(--p)) calc(12 * var(--p)) calc(-3 * var(--p)) rgba(27, 33, 64, 0.34),
-    calc(16 * var(--p)) calc(30 * var(--p)) calc(44 * var(--p)) calc(-14 * var(--p)) rgba(27, 33, 64, 0.42);
+    calc(6 * var(--p)) calc(9 * var(--p)) calc(12 * var(--p)) calc(-3 * var(--p)) var(--cast-near),
+    calc(16 * var(--p)) calc(30 * var(--p)) calc(44 * var(--p)) calc(-14 * var(--p)) var(--cast-far);
 }
 .ph-key { position: absolute; z-index: -1; right: calc(-4.6 * var(--p)); top: calc(92 * var(--p)); width: calc(5 * var(--p)); height: calc(26 * var(--p)); border-radius: calc(1.5 * var(--p)); background: linear-gradient(90deg, #a3a8bf, #535975); }
 .ph-key.long { top: calc(130 * var(--p)); height: calc(46 * var(--p)); }
@@ -1105,7 +1100,7 @@ li[data-done] > .tick::after {
 .ph-status .ph-cell { fill: none; stroke: currentColor; stroke-width: 1; }
 .ph-home { position: absolute; z-index: 3; left: 50%; bottom: calc(5 * var(--p)); width: calc(62 * var(--p)); height: calc(3 * var(--p)); margin-left: calc(-31 * var(--p)); border-radius: 2px; background: var(--ink); }
 
-/* Doña Luz's screen: the app asking her to confirm. */
+/* Margaret's screen: the app asking her to confirm. */
 .pc { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; padding: calc(32 * var(--p)) calc(13 * var(--p)) calc(20 * var(--p)); }
 .pc-brand { padding-bottom: calc(8 * var(--p)); border-bottom: 1px solid var(--rule); font: 600 calc(13 * var(--p)) / 1 var(--font-display); letter-spacing: -0.01em; }
 .pc-title { margin: calc(13 * var(--p)) 0 calc(10 * var(--p)); font: 600 calc(19 * var(--p)) / 1.1 var(--font-display); letter-spacing: -0.01em; }
@@ -1127,16 +1122,16 @@ li[data-done] > .tick::after {
 .pc-touch { position: absolute; left: 66%; top: calc(7 * var(--p)); width: calc(32 * var(--p)); height: calc(32 * var(--p)); border-radius: 50%; background: rgba(255, 255, 255, 0.42); box-shadow: 0 0 0 calc(1.4 * var(--p)) rgba(255, 255, 255, 0.8); opacity: 0; }
 
 /* The landlord's screen: his camera over the certificate, then what the record says. */
-.cs-landlord .ph-status, .cs-landlord .ph-home { z-index: 1; color: var(--sheet); }
+.cs-landlord .ph-status, .cs-landlord .ph-home { z-index: 1; color: var(--on-field); }
 .cs-landlord .ph-home { background: var(--ink); z-index: 3; }
 .sc { position: absolute; inset: 0; display: block; background: linear-gradient(160deg, #5a5148, #3a342f); }
-.sc-paper { position: absolute; left: calc(-86 * var(--p)); top: calc(48 * var(--p)); width: calc(246 * var(--p)); height: calc(340 * var(--p)); background: linear-gradient(135deg, #fff, #f1f1ee); box-shadow: calc(3 * var(--p)) calc(6 * var(--p)) calc(14 * var(--p)) rgba(0, 0, 0, 0.4); }
+.sc-paper { position: absolute; left: calc(-86 * var(--p)); top: calc(48 * var(--p)); width: calc(246 * var(--p)); height: calc(340 * var(--p)); background: linear-gradient(135deg, #fff, #f1f1ee); color: var(--print-ink); box-shadow: calc(3 * var(--p)) calc(6 * var(--p)) calc(14 * var(--p)) rgba(0, 0, 0, 0.4); }
 .sc-paper .cs-qr { position: absolute; right: calc(26 * var(--p)); top: calc(30 * var(--p)); width: calc(86 * var(--p)); height: calc(86 * var(--p)); }
 .sc-name { position: absolute; left: calc(98 * var(--p)); top: calc(142 * var(--p)); font: 600 calc(29 * var(--p)) / 1 var(--font-display); letter-spacing: -0.02em; }
 .sc-lines { position: absolute; left: 0; right: calc(26 * var(--p)); top: calc(188 * var(--p)); display: grid; gap: calc(24 * var(--p)); }
 .sc-lines i { height: 1px; background: var(--rule-strong); }
 .sc-lock { position: absolute; left: 50%; top: calc(66 * var(--p)); width: calc(110 * var(--p)); height: calc(110 * var(--p)); margin-left: calc(-60 * var(--p)); }
-.sc-lock path { fill: none; stroke: var(--carbon); stroke-width: 4.5; stroke-linecap: round; }
+.sc-lock path { fill: none; stroke: var(--print-carbon); stroke-width: 4.5; stroke-linecap: round; }
 .sc-result { position: absolute; z-index: 2; inset: auto 0 0; display: grid; gap: calc(10 * var(--p)); box-sizing: border-box; min-height: calc(196 * var(--p)); align-content: start; padding: calc(18 * var(--p)) calc(15 * var(--p)) calc(24 * var(--p)); background: var(--sheet); border-radius: calc(18 * var(--p)) calc(18 * var(--p)) 0 0; box-shadow: 0 calc(-6 * var(--p)) calc(20 * var(--p)) rgba(0, 0, 0, 0.28); }
 .sc-verdict { display: grid; justify-items: start; gap: calc(9 * var(--p)); color: var(--confirmed); font-size: calc(15.5 * var(--p)); font-weight: 700; line-height: 1.12; }
 .sc-verdict i { display: grid; place-items: center; width: calc(32 * var(--p)); height: calc(32 * var(--p)); border-radius: var(--radius-paper); background: var(--confirmed); color: var(--sheet); }
@@ -1157,8 +1152,9 @@ li[data-done] > .tick::after {
 
 .cs-cert-sheet { position: absolute; inset: 0; display: grid; align-content: start; padding: calc(32 * var(--u)); color: var(--ink); line-height: 1.2; }
 .cs-brand { font: 600 calc(28 * var(--u)) / 1 var(--font-display); letter-spacing: -0.01em; }
-.cs-qr path { fill: var(--ink); shape-rendering: crispEdges; }
+.cs-qr path { fill: var(--print-ink); shape-rendering: crispEdges; }
 .cs-qr svg { display: block; width: 100%; height: 100%; }
+.cs-cert-sheet .cs-qr { background: var(--qr-paper); box-shadow: 0 0 0 calc(10 * var(--u)) var(--qr-paper); }
 .cs-cert-sheet .cs-qr { position: absolute; right: calc(32 * var(--u)); top: calc(32 * var(--u)); width: calc(96 * var(--u)); height: calc(96 * var(--u)); }
 .cs-name { margin-top: calc(36 * var(--u)); font: 600 calc(58 * var(--u)) / 1 var(--font-display); letter-spacing: -0.02em; }
 .cs-period { margin-top: calc(8 * var(--u)); color: var(--ink-2); font-size: calc(22 * var(--u)); }

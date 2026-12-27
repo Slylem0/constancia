@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { LanguageSwitch } from '../i18n/language-switch'
+import { ThemeSwitch } from '../theme/theme-switch'
 import type { Locale } from '../i18n/catalogs'
-import { Button, type Messages } from './core-controls'
+import { Button, PublicLinks, type Messages } from './core-controls'
 
 /** Reads a media query. The server and the first render answer false, so phones never flash the desktop layout. */
 export function useMedia(query: string) {
@@ -27,9 +28,9 @@ export const useWide = () => useMedia(wideQuery)
 export const useSplit = () => useMedia(splitQuery)
 
 export type Section = 'payments' | 'clients' | 'certificates' | 'profile'
-export type NavItem = { section: Section; label: string; go: () => void }
+export type NavItem = { section: Section; label: string; short: string; go: () => void }
 
-// One stroke weight and one 24-unit grid for the four sidebar icons. They are the only icons in the app shell.
+// One stroke weight and one 24-unit grid for the four sidebar icons. The phone bar uses the same ones.
 const icons: Record<Section, ReactNode> = {
   // A receipt with a torn edge.
   payments: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6" />,
@@ -41,7 +42,7 @@ const icons: Record<Section, ReactNode> = {
   profile: <path d="M4 8h9m4 0h3M4 16h3m4 0h9M15 5.5v5m-6 3v5" />,
 }
 
-function Icon({ section }: { section: Section }) {
+export function Icon({ section }: { section: Section }) {
   return <svg className="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
     strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {icons[section]}
@@ -69,7 +70,11 @@ export function AppShell({ wide, t, locale, name, current, items, screen, busy, 
       </nav>
       <section className="app-account" aria-label={t.accountLabel}>
         <strong>{name}</strong>
-        <LanguageSwitch locale={locale} onChange={changeLocale} />
+        <PublicLinks locale={locale} />
+        <span className="prefs">
+          <ThemeSwitch locale={locale} />
+          <LanguageSwitch locale={locale} onChange={changeLocale} />
+        </span>
         <Button secondary disabled={busy} onClick={signOut}>{t.signOut}</Button>
       </section>
     </div></header>}
@@ -86,11 +91,12 @@ export function PageHeader({ title, note, action }: { title: ReactNode; note?: s
   </div>
 }
 
-export type Step = { id: string; title: string; help: string; done: boolean; action?: () => void }
+export type Step = { id: string; title: string; help: string; done: boolean; action?: () => void
+  /** A step that opens a link (WhatsApp) instead of a screen. */
+  href?: string; actionLabel?: string }
 
-/** The first three things a new user does. It ticks off as she goes and disappears when all are done. */
-/** `inHeader` names the step whose action already sits in the page header, so it is not offered twice. */
-export function NextSteps({ t, steps, inHeader }: { t: Messages; steps: Step[]; inHeader?: string }) {
+/** What a new user does first. It ticks off as they go and offers only the next step (spec 017 AC-15). */
+export function NextSteps({ t, steps }: { t: Messages; steps: Step[] }) {
   const next = steps.find(step => !step.done)
   return <section className="next-steps" aria-labelledby="next-steps-title">
     <h3 id="next-steps-title">{t.nextSteps}</h3>
@@ -103,7 +109,9 @@ export function NextSteps({ t, steps, inHeader }: { t: Messages; steps: Step[]; 
         </div>
         {step.done
           ? <span className="step-done">{t['step.done']}</span>
-          : step === next && step.action && step.id !== inHeader && <Button onClick={step.action}>{step.title}</Button>}
+          : step === next && (step.href
+            ? <a className="action" href={step.href} target="_blank" rel="noreferrer">{step.actionLabel}</a>
+            : step.action && <Button onClick={step.action}>{step.actionLabel ?? step.title}</Button>)}
       </li>)}
     </ol>
   </section>

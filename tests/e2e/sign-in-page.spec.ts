@@ -43,7 +43,7 @@ async function mock(page: Page, options: { signedIn?: boolean; magicLink?: boole
         if (body?.otp !== '123456') return reply({ code: 'INVALID_OTP', message: 'Invalid OTP' }, 400)
         user = worker
         return reply(session())
-      case 'my_profile': return reply(user ? [{ user_id: user.id, name: 'Marisol', locale: 'en', time_zone: 'America/Bogota' }] : [])
+      case 'my_profile': return reply(user ? [{ user_id: user.id, name: 'Emily Carter', locale: 'en', time_zone: 'America/Bogota' }] : [])
       case 'link': case 'payment': return reply([])
       default: return reply(null)
     }
@@ -72,6 +72,12 @@ test('001 AC-25: the page renders in English and in es-CO with the email code fo
   await expect(page.getByRole('link', { name: 'Back to Constancia' })).toHaveAttribute('href', '/')
   const privacy = page.getByRole('link', { name: 'Read the privacy notice' })
   await expect(privacy).toHaveAttribute('href', '/privacy?lang=en')
+  for (const route of ['help', 'status', 'changes']) {
+    await expect(page.locator('footer a[href="/' + route + '?lang=en"]')).toBeVisible()
+  }
+  if (process.env.FRONT_SHOTS) {
+    await page.screenshot({ path: '/tmp/front-shots/sign-in-' + page.viewportSize()?.width + '.png', fullPage: true })
+  }
   await expect(page.getByText('Your payments, confirmed by the people who paid you.')).toBeVisible()
   await noHorizontalScroll(page)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
@@ -129,9 +135,11 @@ test('001 AC-26: the email link comes back to `/`', async ({ page }) => {
 test('001 AC-25/26: keyboard-only flow through the six boxes ends on the home screen', async ({ page }) => {
   await mock(page)
   await page.goto('/sign-in')
-  // Tab order: back link, language switch, then the form.
+  // Tab order: back link, theme, language switch, then the form.
   await expect(email(page)).toBeEnabled()
   await page.getByRole('link', { name: 'Back to Constancia' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.theme-button')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Español' })).toBeFocused()
   await page.keyboard.press('Tab')

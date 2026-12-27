@@ -19,9 +19,9 @@ language stays English for the whole video.
 
 ## Rules that apply to every scene
 
-1. **Only demo data is on screen.** Accounts: `Demo Worker`, `Demo Witness Alba`,
-   `Demo Witness Luz`. Certificate: the judge demo certificate from `docs/ops/demo.md`, plus one
-   certificate issued during the recording by `Demo Worker`. The signed-in app has no demo banner,
+1. **Only demo data is on screen.** Accounts: `Emily Carter`, `Susan Mitchell`,
+   `Margaret Collins`. Certificate: the judge demo certificate from `docs/ops/demo.md`, plus one
+   certificate issued during the recording by `Emily Carter`. The signed-in app has no demo banner,
    so every signed-in clip carries a fixed caption in the corner: **"Demo accounts · demo data"**.
 2. **No real people, no testimonials, no user numbers.** The caregiver in scenes S01 and S02 is an
    illustrative example drawn as a typographic card, with the caption "Illustrative example, not a
@@ -88,12 +88,12 @@ language stays English for the whole video.
 
 ## S04 · 0:28–0:39 · Record a payment
 
-- **Screen:** Live app, route `/`, signed in as **Demo Worker**, viewport 1280×720, tab "My
-  payments". Click "Record payment". Fill: Witness "Demo household Alba"; Amount `100000`;
-  Currency COP; Payment date today; Payment method "Cash". Click "Save payment". The message
+- **Screen:** Live app, route `/`, signed in as **Emily Carter**, viewport 1280×720, tab "My
+  payments". Click "Record payment". Fill: Witness "Susan Mitchell"; Amount `100`;
+  Currency USD; Payment date today; Payment method "Cash". Click "Save payment". The message
   "Payment recorded." appears and the payment shows the state "Declared". Click "Ask for
   confirmation" so the share link and the "Share on WhatsApp" button are visible for one second.
-- **VO:** She records one hundred thousand pesos, in cash, and picks who paid. Until that person
+- **VO:** She records one hundred dollars, in cash, and picks who paid. Until that person
   answers, the payment shows as declared.
 - **CAP:** "She records a payment." Then, when the state appears: "Declared: not yet confirmed."
   Corner caption: "Demo accounts · demo data".
@@ -106,8 +106,8 @@ language stays English for the whole video.
      Show the email and "6-digit code" fields (address blurred), then the signed-in payment screen
      titled "Review payment": "Version 1", "Recorded by Worker", amount, date. Hold on the two
      buttons "Confirm payment" and "Doesn't match". Tap "Confirm payment"; "Payment confirmed."
-     appears with the state "Confirmed by both parties". Account: **Demo Witness Alba**.
-  2. 0:49–0:53, viewport 1280×720, `Demo Worker` tab "My payments": the same payment now reads
+     appears with the state "Confirmed by both parties". Account: **Susan Mitchell**.
+  2. 0:49–0:53, viewport 1280×720, `Emily Carter` tab "My payments": the same payment now reads
      "Confirmed by both parties".
 - **VO:** The person who paid opens the link and signs in with their own email. They check the
   amount and date, and tap Confirm. Now it shows as confirmed by both parties.
@@ -116,9 +116,9 @@ language stays English for the whole video.
 
 ## S06 · 0:53–1:03 · A correction is a new version
 
-- **Screen:** Live app, route `/`, signed in as **Demo Worker**, viewport 1280×720, tab "My
-  payments". Open the demo payment from Demo Witness Alba dated Nov 14, 2026 (the seeded corrected
-  payment, COP 110,000 in its current version). Scroll to "Version history": Version 1 is labelled
+- **Screen:** Live app, route `/`, signed in as **Emily Carter**, viewport 1280×720, tab "My
+  payments". Open the demo payment from Susan Mitchell dated Nov 14, 2026 (the seeded corrected
+  payment, USD 110 in its current version). Scroll to "Version history": Version 1 is labelled
   "Replaced", Version 2 "Confirmed by both parties". Zoom on the two rows. No new data is created
   in this scene.
 - **VO:** If the amount is wrong, a correction becomes a new version. The old one stays visible but
@@ -128,15 +128,15 @@ language stays English for the whole video.
 
 ## S06D · 1:03–1:18 · Dispute (2026-12-20 edit)
 
-- **Screen:** Alba reports a separate COP 80,000 payment. Cut to the resulting certificate breakdown.
-- **VO:** The person who paid can also disagree. Here they report a payment of eighty thousand pesos they don’t recognise. The certificate lists the dispute and leaves that amount out of the monthly totals.
-- **CAP:** "A different payment: COP 80,000." Then "Disputed. Excluded from confirmed totals."
+- **Screen:** Susan Mitchell reports a separate USD 80 payment. Cut to the resulting certificate breakdown.
+- **VO:** The person who paid can also disagree. Here they report a payment of eighty dollars they don’t recognise. The certificate lists the dispute and leaves that amount out of the monthly totals.
+- **CAP:** "A different payment: USD 80." Then "Disputed. Excluded from confirmed totals."
 
 ## S07 · 1:18–1:32 · Issue a certificate
 
-- **Screen:** Live app, route `/`, signed in as **Demo Worker**, viewport 1280×720. Tab
+- **Screen:** Live app, route `/`, signed in as **Emily Carter**, viewport 1280×720. Tab
   "My certificates", click "Issue a certificate". Set From `Oct 10, 2026`, To today; tick both
-  witnesses ("Demo household Alba", "Demo household Luz"); "Valid for" 30 days. Click "Preview
+  witnesses ("Susan Mitchell", "Margaret Collins"); "Valid for" 30 days. Click "Preview
   certificate" ("Review before issuing"), then "Issue certificate". The "Certificate issued"
   screen shows the QR code, the link, "Share on WhatsApp" and "Print or save as PDF", and the line
   "this link is shown only once". Copy the link.
@@ -164,7 +164,7 @@ language stays English for the whole video.
 
 ## S09 · 1:50–2:05 · The reference letter
 
-- **Screen:** Live app, route `/`, signed in as **Demo Worker**, viewport 1280×720, tab "My
+- **Screen:** Live app, route `/`, signed in as **Emily Carter**, viewport 1280×720, tab "My
   certificates", on the certificate issued in S07. Click "Write a letter". Letter language
   "English"; purpose "Rent". Click "Write a letter". The draft appears under "Draft: review before
   sharing". Highlight, in order: the written paragraphs; the block "Facts from my certificate" with
@@ -226,13 +226,13 @@ S02: Now a landlord asks for pay slips, bank statements or a co-debtor. In Colom
 
 S03: Constancia is a payment record that two people agree on: the person who was paid and the person who paid.
 
-S04: She records one hundred thousand pesos, in cash, and picks who paid. Until that person answers, the payment shows as declared.
+S04: She records one hundred dollars, in cash, and picks who paid. Until that person answers, the payment shows as declared.
 
 S05: The person who paid opens the link and signs in with their own email. They check the amount and date, and tap Confirm. Now it shows as confirmed by both parties.
 
 S06: If the amount is wrong, a correction becomes a new version. The old one stays visible but stops counting, and both people confirm again.
 
-S06D: The person who paid can also disagree. Here they report a payment of eighty thousand pesos they don’t recognise. The certificate lists the dispute and leaves that amount out of the monthly totals.
+S06D: The person who paid can also disagree. Here they report a payment of eighty dollars they don’t recognise. The certificate lists the dispute and leaves that amount out of the monthly totals.
 
 S07: When a landlord asks, she picks a period and which witnesses to include, and issues a certificate that expires in thirty days. It shows monthly totals, and she can revoke it.
 

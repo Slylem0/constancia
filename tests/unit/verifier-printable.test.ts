@@ -10,7 +10,7 @@ const token = 'a'.repeat(42) + 'A'
 const digest = '44136fa355b3678a'.padEnd(64, '9')
 const origin = 'https://constancia.example'
 const certificate: Certificate = {
-  worker_name: 'Doña Patricia Núñez',
+  worker_name: 'Patricia Núñez',
   from_date: '2027-01-01', to_date: '2027-01-31', issued_on: '2027-01-01', expires_on: '2027-01-31',
   declared_count: '2', disputed_count: '1', witness_count: '1',
   witnesses: [{ display_name: 'Luis', signed_up_on: '2026-12-01', new_account: 'false' }],
@@ -150,8 +150,8 @@ test('013 AC-21/23: the section prints in the document language: count, source, 
     const lines = [
       `<h2 id="`, `>${t['verifier.references']}</h2>`,
       `<p>${t['verifier.referencesCount'].replace('{count}', '3').replace('{total}', '7')}</p>`,
-      `<p>${t['verifier.referencesSource'].replace('{worker}', 'Doña Patricia Núñez')}</p>`,
-      `<p>${t['verifier.referencesCheck'].replace('{worker}', 'Doña Patricia Núñez')}</p>`,
+      `<p>${t['verifier.referencesSource'].replace('{worker}', 'Patricia Núñez')}</p>`,
+      `<p>${t['verifier.referencesCheck'].replace('{worker}', 'Patricia Núñez')}</p>`,
       `<table aria-labelledby="`,
       `<th scope="col">${t['verifier.referenceDate']}</th><th scope="col">${t['verifier.referenceAmount']}</th><th scope="col">${t['verifier.referenceEnding']}</th>`,
     ]

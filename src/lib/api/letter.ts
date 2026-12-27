@@ -5,8 +5,29 @@ import type { Letter, LetterAction, LetterCertificate, LetterInput } from '../le
 type Client = ReturnType<typeof createClient>
 let browserClient: Client | undefined
 
+/** The client cannot cancel a sign-out: it sends it again after a busy database, and a late end clears whatever
+ *  session exists by then. So here it is sent once and answered in full, or fails, within a limit shorter than
+ *  the one in `signing-out.ts`, which keeps other tabs waiting meanwhile and tries again later. */
+export async function limitSignOut(input: RequestInfo | URL, init?: RequestInit) {
+  const url = input instanceof Request ? input.url : String(input)
+  if (!new URL(url).pathname.endsWith('/sign-out')) return fetch(input, init)
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), 6_000)
+  try {
+    const response = await fetch(input, { ...init, signal: stop.signal })
+    if (response.status >= 500) throw new TypeError('sign-out was not completed')
+    await response.clone().arrayBuffer()
+    return response
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export function connectLetterClient(config: BackendConfig, locale: 'en' | 'es-CO'): Client {
-  const client = createClient(config.url, config.key, { auth: { locale: locale === 'es-CO' ? 'es' : 'en' } })
+  const client = createClient(config.url, config.key, {
+    auth: { locale: locale === 'es-CO' ? 'es' : 'en' },
+    ...typeof window !== 'undefined' && { global: { fetch: limitSignOut } },
+  })
   if (typeof window !== 'undefined') browserClient = client
   return client
 }

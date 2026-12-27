@@ -4,21 +4,21 @@ import { correctedId, exercise, exerciseId, exerciseTimes, periodFrom, periodTo,
 // The tour's state (spec 012 AC-1 to AC-3, AC-6, AC-8): one pure reducer, no clock, no network, no store.
 // A reload, Reset or a second tab starts from `initialState()`, which is rebuilt from the sample every time.
 //
-// Whose screen it is decides who acts: on Marisol's screen the actor is Marisol, on Doña Luz's it is Doña
-// Luz. The ledger applies spec 003, so the worker alone can never make the exercise payment confirmed.
+// Whose screen it is decides who acts: on Emily's screen the actor is Emily, on Margaret's it is
+// Margaret. The ledger applies spec 003, so the worker alone can never make the exercise payment confirmed.
 
 export type View = 'home' | 'record' | 'payment' | 'letter' | 'mismatch'
 export type Notice = 'recorded' | 'requested' | 'confirmed' | 'corrected'
 
 /**
- * 012 AC-12: what Doña Luz says she actually paid when she chooses "Doesn't match" (fixed: the tour takes no
- * typed input). Her correction and Marisol's confirmation of it happen on the exercise's simulated clock.
+ * 012 AC-12: what Margaret says she actually paid when she chooses "Doesn't match" (fixed: the tour takes no
+ * typed input). Her correction and Emily's confirmation of it happen on the exercise's simulated clock.
  */
 export const disputeAmountMinor = 9000000
 const disputeTimes = { corrected: exerciseTimes.confirmed, reconfirmed: '2026-12-05T15:10:00Z' }
 
 export type TourState = {
-  /** Whose screen this is: the worker (Marisol) or the client (Doña Luz). */
+  /** Whose screen this is: the worker (Emily) or the client (Margaret). */
   role: Role
   view: View
   /** The payment on screen in the `payment` view. */
@@ -26,7 +26,7 @@ export type TourState = {
   /** Where "Back" leaves the letter. */
   from: 'home' | 'payment'
   payments: Payment[]
-  /** Marisol has asked Doña Luz to confirm (simulated: nothing is sent). */
+  /** Emily has asked Margaret to confirm (simulated: nothing is sent). */
   requested: boolean
   notice?: Notice
   error?: Failure
@@ -64,7 +64,7 @@ const pendingFor = (state: TourState, role: Role) => {
   return Boolean(payment && statusOf(payment) === 'declared'
     && !currentVersion(payment)!.confirmations.some(entry => entry.role === role))
 }
-/** 003 AC-5: Doña Luz may say "Doesn't match" only on a payment Marisol asked her about and she has not answered. */
+/** 003 AC-5: Margaret may say "Doesn't match" only on a payment Emily asked her about and she has not answered. */
 const canMismatch = (state: TourState) => state.role === 'witness' && state.requested && pendingFor(state, 'witness')
 
 export function tourReducer(state: TourState, action: Action): TourState {
@@ -98,7 +98,7 @@ export function tourReducer(state: TourState, action: Action): TourState {
     }
     case 'confirm': {
       const payment = exercisePayment(state)
-      // Doña Luz sees the payment only after Marisol asked her. Marisol's own confirmation is already there.
+      // Margaret sees the payment only after Emily asked her. Emily's own confirmation is already there.
       if (!payment || (!worker && !state.requested)) return fail(state, 'unknown')
       const version = currentVersion(payment)!.number
       const at = version > 1 ? disputeTimes.reconfirmed : exerciseTimes.confirmed
@@ -112,8 +112,8 @@ export function tourReducer(state: TourState, action: Action): TourState {
     case 'mismatch': {
       const payment = exercisePayment(state)
       if (!payment || !canMismatch(state)) return state
-      // 003 AC-5: a new version authored by Doña Luz, counting as her confirmation. Version 1's confirmations
-      // stay as history only, so the payment is declared again until Marisol confirms version 2 (AC-6, AC-7).
+      // 003 AC-5: a new version authored by Margaret, counting as her confirmation. Version 1's confirmations
+      // stay as history only, so the payment is declared again until Emily confirms version 2 (AC-6, AC-7).
       const outcome = correct(state.payments, { id: payment.id, version: currentVersion(payment)!.number, actor: 'luz',
         amount_minor: disputeAmountMinor, at: disputeTimes.corrected })
       if (!outcome.ok) return fail(state, outcome.reason)

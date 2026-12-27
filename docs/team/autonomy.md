@@ -12,7 +12,7 @@ publish**. Follow the table and escalate when in doubt.
 | UI details within `DESIGN.md` | Changes in scope, including adding, removing, or changing features |
 | Tests, refactors, bug fixes, and development dependencies | Any spending or AWS service outside the free plan |
 | Assigning, retrying, and reassigning agent work | Irreversible creation, deletion, or modification of resources in the AWS account |
-| Merging to `main` when all gates pass (authorized by Pablo on 2026-12-07) | Publishing outside the repository, including Builder Center, the video, the article, social media, or a public repository |
+| Merging to `main` when all gates pass (authorized by Pablo on 2026-12-07; for the December 25 expansion, Pablo tries each branch and says yes first) | Publishing outside the repository, including Builder Center, the video, the article, social media, or a public repository |
 | Research, drafts, and disposable prototypes | Anything involving real pilot participants (his mother, employers, landlords) and their data |
 | Copy and documentation corrections | Changes to the idea, category, or video story |
 | | Disagreements between two roles when specs and ADRs give no way to resolve them |

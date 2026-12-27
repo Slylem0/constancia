@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 import type { Locale } from '../i18n/catalogs'
-import { PrivacyLink, type Messages } from './core-controls'
+import { PublicLinks, PrivacyLink, type Messages } from './core-controls'
 import { HeroIllustration } from './hero-illustration'
-import { money, paymentDate } from './payment-values'
+import { sampleMoney, paymentDate } from './payment-values'
+import { LandingTry } from './landing-try'
 import { StoryScroll } from './story-scroll'
 
 // Spec 011: the public landing for signed-out visitors on `/`. Everything on it is static (no backend
@@ -21,7 +22,7 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
   locale: Locale
   demoUrl?: string
 }) {
-  const amount = money(exampleAmount, 'COP', locale)
+  const amount = sampleMoney(exampleAmount, locale)
   const date = paymentDate(exampleDate, locale)
 
   // Old links point at the form that used to sit at the bottom of this page (spec 011 AC-15).
@@ -52,9 +53,11 @@ export function Landing({ t, locale, demoUrl = process.env.NEXT_PUBLIC_DEMO_CERT
     </section>
 
     <StoryScroll t={t} locale={locale} demoUrl={demoUrl} />
+    <LandingTry t={t} locale={locale} />
   </main>
   <footer className="landing-foot" aria-label={t['landing.footer.label']}>
     <PrivacyLink t={t} locale={locale} />
+    <PublicLinks locale={locale} />
     <a className="page-link" href={sourceUrl}>{t['landing.footer.source']}</a>
   </footer>
   </>

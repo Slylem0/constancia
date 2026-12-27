@@ -38,12 +38,12 @@ worthless (critique A1 in `r3-pm.md`). Each witness needs their own account and 
 with the worker.
 
 ## User and moment of use
-- **Worker** (Marisol, a caregiver in Bogota paid per shift by three households; the same applies
+- **Worker** (Emily Carter, a caregiver in Bogota paid per shift by three households; the same applies
   to any trade with recurring clients): creates her account on day one and sends a WhatsApp
   invitation to each household that pays her.
-- **Witness** (Mrs. Patricia, who pays Marisol's Tuesday shifts): opens the invitation in
+- **Witness** (Karen Hughes, who pays Emily Carter's Tuesday shifts): opens the invitation in
   WhatsApp's in-app browser, signs in with the 6-digit code sent to her email, with no password,
-  and accepts being Marisol's witness.
+  and accepts being Emily's witness.
 
 ## Scope
 - Includes:
@@ -83,9 +83,9 @@ with the worker.
   (AC-20). A test asserts that neither box is pre-ticked and that the profile cannot be saved
   with either one unticked.
 - **AC-4 (changed in rev. 4):** Given a worker with a session, when she creates an invitation with
-  a display name for the witness ("Mrs. Patricia"), then the display-name field shows the helper
-  "Use a short name you both recognise, like 'Mrs. Patricia'. No surnames, phone numbers or ID
-  numbers." (es-CO: "Usa un nombre corto que ambas partes reconozcan, como 'Doña Patricia'. Sin
+  a display name for the witness ("Karen"), then the display-name field shows the helper
+  "Use a short name you both recognise, like 'Karen'. No surnames, phone numbers or ID
+  numbers." (es-CO: "Usa un nombre corto que ambas partes reconozcan, como 'Patricia'. Sin
   apellidos, teléfonos ni números de cédula."), and she gets a link with an unpredictable token
   (≥ 128 bits of entropy) that expires after 7 days, and a "Share on WhatsApp" button.
 - **AC-5:** Given a valid invitation link opened without a session, when the visitor tries to
@@ -98,7 +98,7 @@ with the worker.
   system rejects it and does not create the link.
 - **AC-8 (changed in rev. 4):** Given a signed-in account with a verified email, other than the
   worker, when it opens a valid invitation, then it sees, before any button, the display name it
-  will have on certificates ("Mrs. Patricia") and this notice verbatim (EN source; es-CO
+  will have on certificates ("Karen") and this notice verbatim (EN source; es-CO
   translated and reviewed):
   > **{worker} asks you to confirm the payments you make to her.**
   > Each time she records a payment, you check the amount and date and tap Confirm, or tell her it
@@ -142,7 +142,7 @@ with the worker.
 - **AC-18 (new, rev. 4):** Given the invitation form, when the display name is empty, longer than
   40 characters, or contains any digit or the character `@`, then it is rejected with the AC-4
   helper text as the field message and no invitation is created. The es-CO examples
-  "Doña Patricia" and "Sr. Luis" are accepted.
+  "Patricia" and "Luis" are accepted.
 - **AC-19 (new, rev. 4):** Given an invitation that expired without being accepted, when 30 days
   have passed since its expiry, then a scheduled job deletes the invitation row, including the
   display name the worker typed, so no witness name typed without the witness's authorization is
@@ -234,6 +234,6 @@ with the worker.
   with `wa.me`/Web Share), the invitation acceptance page, and a language switch.
 
 ## How it is demonstrated
-In the video (0:20–0:50), Mrs. Patricia signs in on her own phone with the 6-digit code. At the
+In the video (0:20–0:50), Karen signs in on her own phone with the 6-digit code. At the
 public URL, judges can create two accounts, invite and accept, check that an account cannot be
 its own witness, and switch the app between English and Spanish.

@@ -8,6 +8,8 @@ date: 2026-12-25
 
 # Public landing with a sample certificate
 
+English screen amounts follow [025](025-sample-currency.md). Spanish examples and the public database certificate retain COP.
+
 > Rev. 2 (2026-12-20): Added AC-7 for the sample illustrations.
 
 > Rev. 3 (2026-12-20): below the hero, the three-step "How it works" list becomes a scroll story
@@ -58,7 +60,7 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 ## User and context
 - A **judge** opening the public URL for 2 minutes during Gates 1–3.
 - A **landlord or lender** who received a certificate link and wants to know what Constancia is.
-- A **worker** (Marisol) arriving from a shared link, who needs to know it is for her before
+- A **worker** (Emily Carter) arriving from a shared link, who needs to know it is for her before
   signing up.
 
 ## Scope
@@ -93,13 +95,13 @@ backend is paused or sign-in fails, the public URL shows an error and no product
   (vocabulary rules of `docs/legal/risks.md` §2: never "verified income").
 
 - **AC-7** — The hero and all three “How it works” illustrations show October’s single
-  confirmed payment of COP 100,000 in the selected locale. The hero certificate shows
+  confirmed payment of USD 100 in English or COP 100,000 in Spanish. The hero certificate shows
   16 illustrative hexadecimal characters in four hyphen-separated groups.
   (Amended in rev. 7: the share image `public/og.png` and its alt text, `meta.imageAlt`, also show
-  COP 100,000, never another amount.)
+  USD 100 in the English image.)
 - **AC-8** (story: scenes) — Given a signed-out visitor, when they scroll below the hero, then an
-  ordered list named by the story heading holds seven scenes in this order: who (Marisol looks
-  after Doña Luz and is paid in cash), the problem (the landlord asks for a payslip, and the
+  ordered list named by the story heading holds eight scenes in this order: who (Emily looks
+  after Margaret and is paid in cash), the problem (the landlord asks for a payslip, and the
   DANE figure; the cash leaves the week and the empty payslip field gets a dashed "missing"
   outline and a quiet "Nothing to attach" note, with no alarm color), she records, the payer confirms, months add up (a disputed payment is set
   aside, not counted), she shares one link or printout that a landlord checks by QR code, and
@@ -108,11 +110,11 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - **AC-9** (story: copy and facts) — Every scene string exists in `en` and in `es-CO` (natural
   Colombian Spanish, not literal), with no string in code. The story says it is a made-up
   example. Amounts and dates match the sample certificate (October: one confirmed payment of
-  COP 100,000, formatted by `Intl` for the locale). The only statistic is the README's 54.5% of
+  USD 100, formatted by `Intl` for the locale). The only statistic is the README's 54.5% of
   employed people in informal work (July to September 2026), with a link to DANE.
 - **AC-10** (story: motion) — On a wide screen (880 px and up) one sticky stage holds the story and
   the same objects travel between scenes, driven by scroll position through a spring: the slip is
-  written by Marisol (scene 3), moves across to Doña Luz's phone and is stamped, with its carbon
+  written by Emily (scene 3), moves across to Margaret's phone and is stamped, with its carbon
   copy sliding out (scene 4), flies down into a stack with the other months (scene 5), and the
   stack folds into the certificate (scene 6). The text and the drawing alternate sides (AC-22) and the
   active text shares one horizontal axis with the stage. Scrolling back up reverses every
@@ -148,8 +150,8 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 - **AC-17** (new, rev. 7: headings) — Given the landing, then the value proposition (`landing.title`)
   is the page's only `h1`; the wordmark in the header is a link to `/` and not a heading.
 - **AC-18** (new, rev. 7: names) — Given the hero, then its confirmed state names the story's people,
-  "Marisol and Doña Luz" (es-CO: "Marisol y doña Luz"), and the hero shows a visible "Made-up example"
-  tag. No hero string names "Demo Worker" or "Demo household Luz".
+  "Emily Carter and Margaret Collins" (es-CO: "Mariana Torres y Laura Restrepo"), and the hero shows a visible "Made-up example"
+  tag. Use full names for both signatures.
 - **AC-19** (new, rev. 7: footer) — Given the landing, then it ends with a footer holding the privacy
   notice link and a "Source code" link to `https://github.com/Slylem0/constancia` that names the MIT
   license, in the UI language.
@@ -174,12 +176,12 @@ backend is paused or sign-in fails, the public URL shows an error and no product
 
 - **AC-24** (new, rev. 10: the correction, focal scene) — Given the story, then between "the payer
   confirms" and "months add up" one scene acts out the rule with December's payment: it is confirmed at
-  COP 100,000 with its carbon copy; Doña Luz corrects it to COP 90,000; the old amount is struck but stays
-  legible, the copy withdraws, the edge turns dashed and December counts COP 0; Marisol confirms the new
-  amount; the copy returns and December counts COP 90,000, once. The rule sentence moves here from scene 4
+  USD 100 with its carbon copy; Margaret corrects it to USD 90; the old amount is struck but stays
+  legible, the copy withdraws, the edge turns dashed and December counts USD 0; Emily confirms the new
+  amount; the copy returns and December counts USD 90, once. The rule sentence moves here from scene 4
   (the hero keeps its own). Scroll drives it both ways, and it is the longest scene.
-- **AC-25** (new, rev. 10: facts) — October and November stay at COP 100,000 and December is COP 90,000
-  after the correction, so the stack, the certificate and the text equivalent total COP 290,000.
+- **AC-25** (new, rev. 10: facts) — October and November stay at USD 100 and December is USD 90
+  after the correction, so the stack, the certificate and the text equivalent total USD 290.
 - **AC-26** (new, rev. 10: scale) — Given 1280x800 and up with motion, when a scene is centered, then its
   drawing is at least 40% of the window's width or 60% of its height, and at no scroll position inside the
   pinned story is the window without both a drawing and a text. AC-21 (no overlap) still holds.

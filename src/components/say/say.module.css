@@ -1,0 +1,182 @@
+.frame header,
+.frame .paper {
+  width: min(calc(100% - 2 * var(--space-4)), 68rem);
+}
+.paper {
+  padding: clamp(var(--space-4), 4vw, var(--space-7));
+  margin-bottom: var(--space-6);
+  overflow-wrap: anywhere;
+}
+.columns,
+.stack,
+.samples,
+.voice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+}
+.columns {
+  margin-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+  padding-top: var(--space-5);
+  gap: var(--space-6);
+}
+.paper h2 {
+  margin: 0;
+  font: 600 var(--text-xl) var(--font-display);
+}
+.stack p,
+.voice p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.stack label,
+.editor label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stack textarea {
+  resize: vertical;
+  padding: var(--space-3);
+  border: 2px solid var(--ink-3);
+  border-radius: var(--radius-control);
+  font: 400 var(--text-m)/1.5 var(--font-text);
+  color: var(--ink);
+  background: var(--sheet);
+}
+.voice button {
+  gap: var(--space-2);
+}
+.voice [role='status'] {
+  grid-column: 1/-1;
+  background: var(--carbon-tint);
+  padding: var(--space-3);
+  color: var(--carbon);
+}
+.samples {
+  gap: 0;
+}
+.samples button,
+.mark,
+.blank {
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--carbon);
+  font: inherit;
+  cursor: pointer;
+  min-height: var(--tap-min);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.samples button {
+  border-bottom: 1px solid var(--rule);
+  padding: var(--space-3) 0;
+  color: var(--ink);
+}
+.samples strong {
+  display: block;
+  color: var(--carbon);
+  font-size: var(--text-s);
+}
+.samples strong span {
+  float: right;
+}
+.sentence {
+  font: 600 var(--text-xl)/1.8 var(--font-display);
+  white-space: pre-wrap;
+}
+.mark,
+.blank {
+  vertical-align: top;
+  padding: 0;
+  margin: 0 0 var(--space-3);
+  line-height: 1.8;
+}
+.mark > span {
+  display: block;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: var(--space-1);
+}
+.mark small {
+  display: block;
+  font: 700 var(--text-s)/1.35 var(--font-text);
+  color: var(--ink-2);
+}
+.blank {
+  border-bottom: 2px dashed currentColor;
+  font: 700 var(--text-m) var(--font-text);
+}
+.editor {
+  display: inline-grid;
+  vertical-align: middle;
+  background: var(--carbon-tint);
+  padding: var(--space-3);
+  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 20rem);
+  font: 400 var(--text-m) var(--font-text);
+}
+.editor label,
+.editor span {
+  grid-column: 1/-1;
+}
+.editor button {
+  padding-inline: var(--space-1);
+}
+.mark:hover,
+.blank:hover,
+.samples button:hover {
+  background: var(--carbon-tint);
+}
+.note {
+  padding: var(--space-4);
+  background: var(--carbon-tint);
+  border-inline-start: var(--space-1) solid var(--carbon);
+}
+.note p {
+  margin-top: var(--space-2);
+}
+.entry .stack article,
+.paper .stack article {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.stack article strong {
+  font-size: var(--text-2xl);
+  margin-block: var(--space-2);
+}
+@media (min-width: 52rem) {
+  .columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-7);
+  }
+  .samples {
+    padding-inline-start: var(--space-5);
+    border-inline-start: 1px solid var(--rule);
+  }
+  .voice {
+    grid-template-columns: 2fr 3fr;
+    align-items: center;
+  }
+  .sentence {
+    font-size: var(--text-2xl);
+  }
+  .stack textarea {
+    min-height: 9rem;
+    font-size: var(--text-l);
+  }
+}
+
+.entry {
+  display: grid;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.entry > button {
+  justify-self: start;
+}

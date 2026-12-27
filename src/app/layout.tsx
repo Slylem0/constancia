@@ -1,6 +1,7 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { catalogs, defaultLocale } from '../i18n/catalogs'
+import { barColors, headScript } from '../theme/theme'
 import './tokens.css'
 import './layout.css'
 
@@ -23,10 +24,20 @@ export const metadata: Metadata = {
   },
 }
 
+// Without a choice the browser bar follows the device; a choice adds its own tag (src/theme/theme.ts).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: barColors.light },
+    { media: '(prefers-color-scheme: dark)', color: barColors.dark },
+  ],
+}
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang={defaultLocale}>
+    // The script below may add `data-theme` before React starts.
+    <html lang={defaultLocale} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: headScript }} />
         <link rel="preload" href="/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/zilla-slab-600-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>

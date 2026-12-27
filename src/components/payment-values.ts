@@ -1,3 +1,4 @@
+import { sampleAmount } from '../lib/demo/currency.mjs'
 import type { Locale } from '../i18n/catalogs'
 import type { Currency, Method, Payment, Version } from '../lib/api'
 
@@ -60,6 +61,11 @@ export function money(minor: number, currency: Currency, locale: Locale) {
     style: 'currency', currency, currencyDisplay: locale === 'es-CO' && currency === 'COP' ? 'symbol' : 'code',
     maximumFractionDigits: wholeOnly ? 0 : 2, minimumFractionDigits: wholeOnly ? 0 : 2,
   }).format(majorAmount(minor, currency))
+}
+
+export function sampleMoney(copMinor: number, locale: Locale) {
+  const { amount_minor, currency } = sampleAmount(copMinor, locale)
+  return money(amount_minor, currency, locale)
 }
 
 export function paymentDate(date: string, locale: Locale) {

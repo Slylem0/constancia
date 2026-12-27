@@ -4,7 +4,7 @@ import { useMotionValue, useScroll, useSpring, useTransform } from 'motion/react
 import { useEffect, type CSSProperties, type RefObject } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
-import { money } from '../payment-values'
+import { sampleMoney } from '../payment-values'
 import { sample } from './sample'
 import { Counter, DecemberFace, useCorrection } from './sheet'
 import { spring } from './story-stage'
@@ -30,13 +30,13 @@ export function FocalVisual({ scene, t, locale }: { scene: RefObject<HTMLElement
     return () => query.removeEventListener('change', sync)
   }, [live])
 
-  const amount = money(sample.amount, 'COP', locale)
-  const corrected = money(sample.corrected, 'COP', locale)
+  const amount = sampleMoney(sample.amount, locale)
+  const corrected = sampleMoney(sample.corrected, locale)
   const date = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long', day: 'numeric' })
     .format(Date.UTC(sample.year, sample.firstMonth + 2, sample.payDay))
 
   return <div className="sv sv-fix" data-scene={5} style={{ '--s': 5, '--n': 5 } as CSSProperties}>
     <div className="cs-slip cs-december"><DecemberFace t={t} date={date} amount={amount} corrected={corrected} now={now} /></div>
-    <div className="cs-counter"><Counter t={t} count={now.count} amounts={[amount, money(0, 'COP', locale), corrected]} /></div>
+    <div className="cs-counter"><Counter t={t} count={now.count} amounts={[amount, sampleMoney(0, locale), corrected]} /></div>
   </div>
 }

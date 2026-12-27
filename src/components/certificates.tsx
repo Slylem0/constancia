@@ -1,5 +1,6 @@
 'use client'
 
+import { words } from '../lib/speech/words'
 import { useState } from 'react'
 import { LetterPanel } from './letter-panel'
 import { catalogs, type Locale } from '../i18n/catalogs'
@@ -11,6 +12,7 @@ import { PrintableCertificate, defaultValidityDays, verificationQr } from '../li
 import { PageHeader, useWide } from './app-shell'
 import { Button, Field, interpolate, Notice, ScreenTitle, type MessageKey, type Messages, type Task } from './core-controls'
 import { formerWitnessLabel } from './data-rights'
+import { ProofExport } from './proof-export'
 import '../app/v/verifier.css'
 
 const validities: Validity[] = [7, 30, 90]
@@ -40,7 +42,7 @@ export function selectionError(selection: CertificateSelection, today: string): 
   if (links.length === 0) return 'certificate.witnessRequired'
 }
 
-export function CertificateForm({ t, links, id, today, busy, run, prepare, initial }: {
+export function CertificateForm({ t, locale, links, id, today, busy, run, prepare, initial }: {
   t: Messages; locale: Locale; links: WitnessLink[]; id: string; today: string; busy: boolean; run: Task
   prepare: (selection: CertificateSelection) => Promise<void>; initial?: CertificateSelection
 }) {
@@ -53,14 +55,20 @@ export function CertificateForm({ t, links, id, today, busy, run, prepare, initi
   const [references, setReferences] = useState(initial?.references ?? false)
   const [invalid, setInvalid] = useState<MessageKey>()
 
+  const speech = words(locale)
+  const names = choices.filter(link => chosen.includes(link.id)).map(link => formerWitnessLabel(t, link, choices))
   if (choices.length === 0) return <div className="form-screen">
     <ScreenTitle>{t['certificate.issueNew']}</ScreenTitle>
-    <p>{t['certificate.noWitnesses']}</p>
+    <p data-speech={t['certificate.noWitnesses']}>{t['certificate.noWitnesses']}</p>
   </div>
 
   return <div className="form-screen">
     <ScreenTitle>{t['certificate.issueNew']}</ScreenTitle>
-    <p>{t['certificate.formIntro']}</p>
+    <p data-speech={[t['certificate.formIntro'], interpolate(t['listen.period'], {
+      from: speech.date(from), to: speech.date(to),
+    }), names.length && interpolate(t['listen.payers'], { names: names.join(', ') }),
+    references && t['certificate.includeReferencesHint'],
+    interpolate(t['listen.prepare'], { days: speech.number(validity) })].filter(Boolean).join(' ')}>{t['certificate.formIntro']}</p>
     <form noValidate onSubmit={event => {
       event.preventDefault()
       const selection = { from, to, links: chosen, validity, references }
@@ -110,9 +118,17 @@ export function CertificatePreview({ t, locale, certificate, references = false,
   t: Messages; locale: Locale; certificate: Certificate; references?: boolean; busy: boolean; run: Task
   issue: () => Promise<void>; edit: () => void
 }) {
+  const speech = words(locale)
+  const names = certificate.witnesses.map(witness => displayWitnessLabel(witness, locale))
   return <>
     <ScreenTitle>{t['certificate.previewTitle']}</ScreenTitle>
-    <p>{t['certificate.previewIntro']}</p>
+    <p data-speech={[t['certificate.previewIntro'], certificate.worker_name + '.',
+      names.length && interpolate(t['listen.payers'], { names: names.join(', ') }),
+      interpolate(t['listen.period'], { from: speech.date(certificate.from_date), to: speech.date(certificate.to_date) }),
+      ...certificate.months.flatMap(row => Object.entries(row.totals_minor).map(([currency, value]) =>
+        speech.date(row.month) + '. ' + interpolate(t['listen.confirmed'], { sum: speech.amount(Number(value), currency) }))),
+      certificate.references && t['certificate.includeReferencesHint'],
+      interpolate(t['listen.issue'], { date: speech.date(certificate.expires_on) })].filter(Boolean).join(' ')}>{t['certificate.previewIntro']}</p>
     {/* She asked for the list and the server found nothing to put in it (spec 013 AC-19). */}
     {references && !certificate.references && <Notice>{t['certificate.noReferences']}</Notice>}
     <article className="certificate-sheet" lang={locale}>
@@ -136,7 +152,7 @@ export function IssuedCertificate({ t, locale, documentLocale, certificate, toke
   const text = interpolate(t['certificate.shareText'], { url, date: displayDate(certificate.expires_on, locale) })
   return <>
     <ScreenTitle>{t['certificate.issuedTitle']}</ScreenTitle>
-    <p className="notice">{t['certificate.onlyOnce']}</p>
+    <p className="notice" data-speech={t['certificate.onlyOnce']}>{t['certificate.onlyOnce']}</p>
     <div className="certificate-actions no-print">
       <a className="action" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
         {t['certificate.shareWhatsApp']}
@@ -161,6 +177,7 @@ export function IssuedCertificate({ t, locale, documentLocale, certificate, toke
       <PrintableCertificate certificate={certificate} locale={language} token={token} origin={origin} digest={digest} />
     </div>
     {certificateId && <LetterPanel id={certificateId} locale={locale} />}
+    {certificateId && <ProofExport id={certificateId} locale={locale} expires={certificate.expires_on} />}
     {done && <Button secondary className="no-print" onClick={done}>{t['certificate.done']}</Button>}
   </>
 }
@@ -215,6 +232,7 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
     <PageHeader title={<ScreenTitle>{t['certificate.title']}</ScreenTitle>} action={<Button onClick={issue}>{t['certificate.issueNew']}</Button>} />
     {certificates.some(row => row.witness_withdrawal) && <Notice>{t['verifier.withdrawalNotice']}</Notice>}
     <p className="intro">{t['certificate.intro']}</p>
+    <p className="intro">{t['one.request']} <a className="page-link" href="/ask">{t['one.requestLink']}</a></p>
     {certificates.length === 0 ? <p className="empty-sheet">{t['certificate.empty']}</p> : <table className="data-table certificates-table">
       <caption className="sr-only">{t['certificate.title']}</caption>
       <thead><tr>
@@ -234,6 +252,7 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
         </tr>
         {row.status !== 'withdrawn' && (row.witnesses !== null || row.status === 'active') && <tr className="row-tools"><td colSpan={5}>
           {row.witnesses !== null && <LetterPanel id={row.id} locale={locale} inactive={row.status !== 'active'} />}
+          {row.status === 'active' && <ProofExport id={row.id} locale={locale} expires={row.expires_at} />}
           {row.status === 'active' && revocation(row)}
         </td></tr>}
       </tbody>)}
@@ -243,6 +262,7 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
     <ScreenTitle>{t['certificate.title']}</ScreenTitle>
     {certificates.some(row => row.witness_withdrawal) && <Notice>{t['verifier.withdrawalNotice']}</Notice>}
     <p>{t['certificate.intro']}</p>
+    <p>{t['one.request']} <a className="page-link" href="/ask">{t['one.requestLink']}</a></p>
     <Button onClick={issue}>{t['certificate.issueNew']}</Button>
     {certificates.length === 0 ? <p>{t['certificate.empty']}</p> : <ul className="receipt-list">
       {certificates.map(row => <li key={row.id} className={`receipt certificate-row ${row.status}`}>
@@ -254,6 +274,7 @@ export function CertificateList({ t, locale, certificates, busy, run, issue, rev
           <div><dt>{t['certificate.expires']}</dt><dd>{date(row.expires_at)}</dd></div>
         </dl>
         {row.status !== 'withdrawn' && row.witnesses !== null && <LetterPanel id={row.id} locale={locale} inactive={row.status !== 'active'} />}
+        {row.status === 'active' && <ProofExport id={row.id} locale={locale} expires={row.expires_at} />}
         {row.status === 'active' && (revoking === row.id ? <>
           <p>{t['certificate.revokeNotice']}</p>
           <Button disabled={busy} onClick={() => void run(async () => { await revoke(row.id); setRevoking(undefined) })}>

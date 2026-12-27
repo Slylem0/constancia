@@ -100,8 +100,8 @@ MP4 go to `out/stills/`. Both media folders are ignored.
 
 The takes share deterministic fixtures, including the same certificate content
 and fingerprint across issue, verification and letter. Each take resets state.
-The exclusion shot uses a fixture with one dispute and COP 305,000 confirmed
-in December, excluding the separate COP 80,000. It demonstrates the UI and does
+The exclusion shot uses a fixture with one dispute and USD 305 confirmed
+in December, excluding the separate USD 80. It demonstrates the UI and does
 not exercise database aggregation. The final sample uses the judge period and
 totals with a local fingerprint. The QR and links point to local demo data.
 The letter shows fallback and approval. No live model output is represented.

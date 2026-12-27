@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { defaultZone, ProfileForm, SignIn, zoneOptions } from '../../src/components/account'
 import { money, paymentDate, todayIn } from '../../src/components/payment-values'
-import { PaymentDetail, PaymentForm, PaymentList } from '../../src/components/payments'
+import { MonthPage } from '../../src/components/app/month-page'
+import { PaymentDetail, PaymentForm } from '../../src/components/payments'
 import { InvitationScreen } from '../../src/components/witnesses'
 import { catalogs } from '../../src/i18n/catalogs'
 import type { Payment, Profile, Version } from '../../src/lib/api'
@@ -33,11 +34,11 @@ test('001 AC-3/17: profile starts with two unchecked consent controls', () => {
 
 test('001 AC-8: invitation displays the witness name and disclosure before acceptance', () => {
   const markup = renderToStaticMarkup(createElement(InvitationScreen, {
-    t, run, locale: 'en', busy: false, invitation: { display_name: 'Patricia', worker_name: 'Marisol', expires_at: '2099-01-01T00:00:00Z' },
+    t, run, locale: 'en', busy: false, invitation: { display_name: 'Karen Hughes', worker_name: 'Emily Carter', expires_at: '2099-01-01T00:00:00Z' },
     accept: vi.fn(),
   }))
-  expect(markup).toContain('Marisol asks you to confirm')
-  expect(markup).toContain('<dd>Patricia</dd>')
+  expect(markup).toContain('Emily Carter asks you to confirm')
+  expect(markup).toContain('<dd>Karen Hughes</dd>')
   expect(markup.indexOf(t.inviteNoticeLeave)).toBeLessThan(markup.indexOf(t.accept))
 })
 
@@ -71,34 +72,38 @@ test('001 AC-14: the default zone is the browser zone when listed, else Bogotá'
 })
 
 test('001 AC-14: a saved profile shows its own zone selected', () => {
-  const profile = { user_id: 'u', name: 'Marisol', locale: 'es-CO' as const, time_zone: 'America/Lima' }
+  const profile = { user_id: 'u', name: 'Emily Carter', locale: 'es-CO' as const, time_zone: 'America/Lima' }
   const markup = renderToStaticMarkup(createElement(ProfileForm, {
     t: catalogs['es-CO'], run, locale: 'es-CO', busy: false, profile, save: vi.fn(),
   }))
   expect(markup).toContain('<option value="America/Lima" selected="">Perú</option>')
 })
 
-const link = { id: 'l', worker_id: 'w', witness_id: 'p', display_name: 'Doña Luz', status: 'active' as const,
+const link = { id: 'l', worker_id: 'w', witness_id: 'p', display_name: 'Margaret Collins', status: 'active' as const,
   created_at: '2026-12-01T12:00:00Z', accepted_at: '2026-12-01T12:00:00Z' }
 
 test('walkthrough: a payer who only confirms is not told to find a witness first', () => {
-  const props = { t: catalogs['es-CO'], locale: 'es-CO' as const, payments: [], record: vi.fn(), detail: vi.fn(), invite: vi.fn() }
-  const payer = renderToStaticMarkup(createElement(PaymentList, {
-    ...props, profile: { user_id: 'p', name: 'Luz', locale: 'es-CO', time_zone: 'America/Bogota' }, links: [link], active: false,
+  const props = { t: catalogs['es-CO'], locale: 'es-CO' as const, payments: [], paid: [], side: 'worker' as const, chooseSide: vi.fn(),
+    chooseMonth: vi.fn(), record: vi.fn(), invite: vi.fn(), clients: vi.fn(), review: vi.fn(), open: vi.fn(), closePane: vi.fn(),
+    certificateIssued: false, issueCertificate: vi.fn() }
+  const payer = renderToStaticMarkup(createElement(MonthPage, {
+    ...props, profile: { user_id: 'p', name: 'Margaret Collins', locale: 'es-CO', time_zone: 'America/Bogota' },
+    links: [{ ...link, worker: { name: 'Emily Carter' } }],
   }))
-  expect(payer).toContain(catalogs['es-CO'].witnessOnly)
-  expect(payer).not.toContain(catalogs['es-CO'].needWitness)
-  const newWorker = renderToStaticMarkup(createElement(PaymentList, {
-    ...props, profile: { user_id: 'w', name: 'Marisol', locale: 'es-CO', time_zone: 'America/Bogota' }, links: [], active: false,
+  // Spec 017 AC-7, AC-16: the payer's empty page says what will be here, and no step asks them to find a client.
+  expect(payer).toContain('Cuando Emily Carter registre un pago')
+  expect(payer).not.toContain(catalogs['es-CO']['step.inviteHelp'])
+  const newWorker = renderToStaticMarkup(createElement(MonthPage, {
+    ...props, profile: { user_id: 'w', name: 'Emily Carter', locale: 'es-CO', time_zone: 'America/Bogota' }, links: [],
   }))
-  expect(newWorker).toContain(catalogs['es-CO'].needWitness)
+  expect(newWorker).toContain(catalogs['es-CO']['step.inviteHelp'])
   expect(newWorker).not.toContain(catalogs['es-CO'].emptyPayments)
 })
 
 test('walkthrough: the amount field says how to type a whole-peso value', () => {
   const markup = renderToStaticMarkup(createElement(PaymentForm, {
     t: catalogs['es-CO'], links: [link], payments: [], run, busy: false, save: vi.fn(),
-    profile: { user_id: 'w', name: 'Marisol', locale: 'es-CO', time_zone: 'America/Bogota' },
+    profile: { user_id: 'w', name: 'Emily Carter', locale: 'es-CO', time_zone: 'America/Bogota' },
   }))
   expect(markup).toContain(catalogs['es-CO'].amountHintWhole)
   expect(markup).toContain('aria-describedby="amount-hint"')
@@ -107,8 +112,8 @@ test('walkthrough: the amount field says how to type a whole-peso value', () => 
 // Spec 013. Text as a reader gets it: tags removed, entities and narrow spaces decoded.
 const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").replace(/&quot;/g, '"')
   .replace(/&amp;/g, '&').replace(/[\u00a0\u202f]/g, ' ')
-const worker = { user_id: 'w', name: 'Marisol', locale: 'en' as const, time_zone: 'America/Bogota' }
-const client = { user_id: 'p', name: 'Luz', locale: 'en' as const, time_zone: 'America/Bogota' }
+const worker = { user_id: 'w', name: 'Emily Carter', locale: 'en' as const, time_zone: 'America/Bogota' }
+const client = { user_id: 'p', name: 'Margaret Collins', locale: 'en' as const, time_zone: 'America/Bogota' }
 const confirmation = (role: 'worker' | 'witness') =>
   ({ signer_id: role === 'worker' ? 'w' : 'p', role, decision: 'confirm' as const, created_at: '2027-01-09T23:00:00Z' })
 const version = (number: number, values: Partial<Version> = {}): Version => ({

@@ -37,12 +37,12 @@ it('013 AC-18: the browser serializes the certificate vector byte for byte, with
   const certificate = JSON.parse(vector) as Certificate
   const canonical = canonicalize(certificate)
   expect(canonical).toBe(vector)
-  expect(new TextEncoder().encode(canonical)).toHaveLength(631)
+  expect(new TextEncoder().encode(canonical)).toHaveLength(643)
   const digest = await fingerprint(canonical)
-  expect(digest).toBe('8436d92ecf7cf26cf1c05d6f3f4276e681b212b6c9ccc5351e799fe3667eee71')
-  expect(shortCode(digest)).toBe('8436-D92E-CF7C-F26C')
+  expect(digest).toBe('361a65b4f2de23430098a112c11b19dbb0912ba176ad511fc60d0097a8b8ad13')
+  expect(shortCode(digest)).toBe('361A-65B4-F2DE-2343')
   expect(certificate.references).toHaveLength(2)
-  expect(await fingerprint(canonicalize(withoutReferences()))).toBe('8a362e300a59a5a646ef23ddb5ac8832efd21b6f64dd5737ec4279f753d45e2b')
+  expect(await fingerprint(canonicalize(withoutReferences()))).toBe('0a6cac77e68176bf5a250b6f16b19c851ee42d062cc15685072c57e5ac713d99')
 })
 
 it('013 AC-21/22: the summary comes from verified content: list length, monthly confirmed counts, repeated endings', () => {

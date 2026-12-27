@@ -151,7 +151,7 @@
   content: "";
   width: var(--space-6);
   height: var(--space-6);
-  background: center / contain no-repeat url("../../../design/brand/constancia-symbol.svg");
+  background: center / contain no-repeat var(--symbol, url("../../../design/brand/constancia-symbol.svg"));
 }
 
 .verifier > a {

@@ -4,7 +4,7 @@ import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useT
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import type { Locale } from '../../i18n/catalogs'
 import type { Messages } from '../core-controls'
-import { money } from '../payment-values'
+import { sampleMoney } from '../payment-values'
 import { beatAt, fitFrames, keyed, poseAt, sceneAt, WORLD, type Composition, type Fit, type Key, type Placement, type Stop, type Track } from './choreography'
 import { Banknote, ConfirmPhone, ScanPhone } from './device'
 import { CertificateFace, confirmedMarks, Counter, DecemberFace, SlipFace, useCorrection } from './sheet'
@@ -17,7 +17,7 @@ import { plainSpaces, sample, upper } from './sample'
 //   scene 1  a week of cash (right)          scene 5  December is corrected, full size (right)
 //   scene 2  the empty payslip (left)        scene 6  the slips add up (left)
 //   scene 3  the slip is written (right)     scene 7  the landlord scans the certificate (right)
-//   scene 4  Doña Luz confirms (left)        scene 8  the certificate, full height (left)
+//   scene 4  Margaret confirms (left)        scene 8  the certificate, full height (left)
 //
 // Each scene's drawing sits on a frame fastened to the page beside its text (choreography.ts): it parks
 // while the text is centered and otherwise scrolls with the page, so it keeps its distance from the
@@ -127,7 +127,7 @@ const inner = {
   written: ramp(2.62, 2.88, 0, 1), // she writes the amount
   marisol: ramp(2.84, 2.92, 0, 1),
   declared: [[2.88, 0], [2.96, 1], [3.1, 1], [3.16, 0]] as Key[],
-  touch: [[3.68, 0], [3.75, 1], [3.82, 1], [3.88, 0]] as Key[], // Doña Luz's finger
+  touch: [[3.68, 0], [3.75, 1], [3.82, 1], [3.88, 0]] as Key[], // Margaret's finger
   press: [[3.75, 0], [3.79, 1], [3.82, 1], [3.86, 0]] as Key[], // the button goes down and up
   pressed: ramp(3.8, 3.86, 0, 1), // the app answers
   luz: ramp(3.86, 3.91, 0, 1),
@@ -307,10 +307,10 @@ export function StoryStage({ t, locale, steps }: { t: Messages; locale: Locale; 
 
   const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options })
   const at = (month: number, day = 1) => Date.UTC(sample.year, month, day)
-  const amount = money(sample.amount, 'COP', locale)
-  const corrected = money(sample.corrected, 'COP', locale)
-  const none = money(0, 'COP', locale)
-  const total = money(sample.total, 'COP', locale)
+  const amount = sampleMoney(sample.amount, locale)
+  const corrected = sampleMoney(sample.corrected, locale)
+  const none = sampleMoney(0, locale)
+  const total = sampleMoney(sample.total, locale)
   const amounts = [amount, amount, corrected]
   const dates = [0, 1, 2].map(n => utc({ month: 'long', day: 'numeric' }).format(at(sample.firstMonth + n, sample.payDay)))
   const months = [0, 1, 2].map(n => upper(utc({ month: 'long' }).format(at(sample.firstMonth + n)), locale))

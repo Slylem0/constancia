@@ -32,7 +32,7 @@ understand what the certificate backs and, above all, **what it doesn't**, and b
 that the paper he was given matches what the system says.
 
 ## User and moment of use
-Mr. Ramirez scans the QR with his phone camera while Marisol waits at the apartment door.
+Daniel Morgan scans the QR with his phone camera while Emily waits at the apartment door.
 
 ## Scope
 - Includes:

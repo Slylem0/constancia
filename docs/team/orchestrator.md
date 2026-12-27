@@ -12,7 +12,7 @@ through delivery.
 
 Repeat this cycle until submission.
 
-1. **Get oriented.** Read `docs/team/roadmap.md` (current phase and week), `agenda.md`,
+1. **Get oriented.** Read `docs/team/handoff.md` (update it when a branch changes state), `docs/team/roadmap.md` (current phase and week), `agenda.md`,
    `pending-decisions.md`, the latest report, and `workmux status --json`. Check quota
    (`ia-cockpit bar`).
 2. **Choose the highest-value work.** First unblock others, then reduce the risk of missing

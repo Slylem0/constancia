@@ -48,7 +48,7 @@ test('002 AC-1/11/15 and 003 AC-2/5/8/9/13: RPC payloads bind to the reviewed ve
   await api.respond('version', 'hash', 'unrecognized')
   const { date, ...fields } = values
   expect(rpc.mock.calls).toEqual([
-    ['record_payment', { link_id: 'link', ...fields, paid_on: date, origin: 'manual' }],
+    ['record_payment', { request_id: expect.stringMatching(/^[a-f0-9-]{36}$/), link_id: 'link', ...fields, paid_on: date, origin: 'manual' }],
     ['correct_payment', { payment_id: 'payment', current_hash: 'hash', ...fields, paid_on: date }],
     ['respond_to_version', { version_id: 'version', seen_hash: 'hash', decision: 'unrecognized' }],
   ])
@@ -68,10 +68,10 @@ test('013 AC-11: record and correct always send a reference key, and the referen
   const recorded = { link_id: 'link', amount_minor: 10000000, currency: 'COP', method: 'wallet', paid_on: '2027-01-09', origin: 'manual' }
   const corrected = { payment_id: 'payment', current_hash: 'hash', amount_minor: 10000000, currency: 'COP', method: 'wallet', paid_on: '2027-01-09' }
   expect(rpc.mock.calls).toEqual([
-    ['record_payment', { ...recorded, reference: '4821' }],
+    ['record_payment', { request_id: expect.stringMatching(/^[a-f0-9-]{36}$/), ...recorded, reference: '4821' }],
     ['correct_payment', { ...corrected, reference: '4812' }],
     ['correct_payment', { ...corrected, reference: null }],
-    ['record_payment', { ...recorded, reference: null }],
+    ['record_payment', { request_id: expect.stringMatching(/^[a-f0-9-]{36}$/), ...recorded, reference: null }],
   ])
   for (const [message, key] of [['invalid_reference', 'invalidReference'], ['reference_not_allowed', 'referenceNotAllowed']] as const) {
     rpc.mockResolvedValueOnce({ data: null, error: { message, code: '22023' } })
@@ -124,8 +124,8 @@ const reviewed = (id: string, display_name: string, versions: Partial<Version>[]
 
 test('013 AC-5: the repeated-ending check uses the newest loaded payment whose current version has that ending', () => {
   const payments = [
-    reviewed('older', 'Mrs. Patricia', [{ reference: '4821', payment_date: '2026-11-03' }]),
-    reviewed('newer', 'Doña Luz', [{ reference: '4821', payment_date: '2026-12-20', created_at: '2026-12-20T15:00:00Z' }]),
+    reviewed('older', 'Karen Hughes', [{ reference: '4821', payment_date: '2026-11-03' }]),
+    reviewed('newer', 'Margaret Collins', [{ reference: '4821', payment_date: '2026-12-20', created_at: '2026-12-20T15:00:00Z' }]),
     // Same payment date: the one recorded later is the most recent.
     reviewed('same-day', 'Mr. Luis', [{ reference: '4821', payment_date: '2026-12-20', created_at: '2026-12-20T09:00:00Z' }]),
     // Only the current version counts: this payment's ending was corrected away from 4821.

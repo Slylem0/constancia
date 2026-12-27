@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useSyncExternalStore } from 'react'
 import { catalogs, defaultLocale, type Locale } from '../i18n/catalogs'
 import { LanguageSwitch } from '../i18n/language-switch'
+import { ThemeSwitch } from '../theme/theme-switch'
 
 const localeKey = 'constancia.locale'
 const localeChanged = 'constancia:locale'
@@ -51,7 +52,10 @@ export function Placeholder({ page }: { page: 'home' | 'verifier' }) {
     <>
       <header className="site-header">
         {isHome ? <span /> : <Link href="/" className="wordmark">{messages.brand}</Link>}
-        <LanguageSwitch locale={locale} onChange={changeLocale} />
+        <span className="prefs">
+          <ThemeSwitch locale={locale} />
+          <LanguageSwitch locale={locale} onChange={changeLocale} />
+        </span>
       </header>
       <main className="sheet">
         <h1>{title}</h1>

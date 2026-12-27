@@ -1,3 +1,4 @@
+import { sampleAmount } from './currency.mjs'
 import { catalogs, type Locale } from '../../i18n/catalogs'
 import { letterFacts, letterText, template } from '../letter/render'
 import type { Origin, Prose } from '../letter/types'
@@ -31,14 +32,12 @@ export const frozenSample: FrozenSample | null = null
 /** Reviewed AI letters, one per locale and digest (spec 012 AC-9). Empty until two have passed review. */
 export const reviewedLetters: readonly ReviewedLetter[] = []
 
-const worker = 'Marisol'
-const clientNames = ['Alba', 'Doña Luz']
-
 const fillIn = (text: string, values: Record<string, string>) =>
   text.replace(/(?<!\{)\{(\w+)\}(?!\})/g, (match, field: string) => values[field] ?? match)
 
 /** The sample as certificate content. The two dates the template never prints are the end of the period. */
-function sampleCertificate(): Certificate {
+function sampleCertificate(worker: string, locale: Locale): Certificate {
+  const amount = sampleAmount(amountMinor, locale)
   const perMonth = new Map<string, number>()
   for (const date of sampleDates) perMonth.set(date.slice(0, 7), (perMonth.get(date.slice(0, 7)) ?? 0) + 1)
   return {
@@ -48,13 +47,15 @@ function sampleCertificate(): Certificate {
     // The sample has no account sign-up dates until the seed exists, so no client is listed here.
     witnesses: [],
     months: [...perMonth].map(([month, count]) => ({ month, confirmed_count: String(count),
-      totals_minor: { COP: String(count * amountMinor) } })),
+      totals_minor: { [amount.currency]: String(count * amount.amount_minor) } })),
   }
 }
 
 function standardText(locale: Locale) {
   const t = catalogs[locale]
-  const certificate = sampleCertificate()
+  const worker = t['demo.name.marisol']
+  const clientNames = [t['demo.name.alba'], t['demo.name.luz']]
+  const certificate = sampleCertificate(worker, locale)
   const facts = letterFacts(certificate, '', locale)
   const count = new Intl.NumberFormat(locale).format(sampleSummary.count)
   const proseFacts = { ...facts, confirmed_payments: fillIn(t['letter.confirmedPaymentMany'], { value: count }) }

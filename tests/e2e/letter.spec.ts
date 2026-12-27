@@ -42,7 +42,7 @@ for (const unavailable of [false, true]) {
           const claims = Buffer.from(JSON.stringify({ sub: worker.id, email: worker.email, exp: 4102444800 })).toString('base64url')
           return reply({ token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` })
         }
-        case 'my_profile': return reply([{ user_id: worker.id, name: 'Marisol', locale: 'en', time_zone: 'America/Bogota' }])
+        case 'my_profile': return reply([{ user_id: worker.id, name: 'Emily Carter', locale: 'en', time_zone: 'America/Bogota' }])
         case 'list_certificates': return reply([row()])
         case 'link': return reply([])
         case 'payment': return reply([])
@@ -116,7 +116,7 @@ test('the daily letter row limit is localized and does not open the device fallb
     const claims = Buffer.from(JSON.stringify({ sub: worker.id, exp: 4102444800 })).toString('base64url')
     const replies = {
       'get-session': session, token: { token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` },
-      my_profile: [{ user_id: worker.id, name: 'Marisol', locale: 'en', time_zone: 'America/Bogota' }],
+      my_profile: [{ user_id: worker.id, name: 'Emily Carter', locale: 'en', time_zone: 'America/Bogota' }],
       list_certificates: [{ id, status: 'active', short_code: 'C321-C321-C321-C321', from_date: snapshot.from_date,
         to_date: snapshot.to_date, witnesses: snapshot.witnesses, expires_at: '2099-01-01T00:00:00Z',
         witness_withdrawal: false }],

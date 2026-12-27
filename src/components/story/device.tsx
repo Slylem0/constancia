@@ -8,7 +8,7 @@ import { qrPath } from './qr'
 import { sample } from './sample'
 import { CheckMark, Copy, shown, Signer, type Value } from './sheet'
 
-// The phone of the scroll story (spec 011 AC-28, AC-29): one device, drawn once, in Doña Luz's hand in
+// The phone of the scroll story (spec 011 AC-28, AC-29): one device, drawn once, in Margaret's hand in
 // scene 4 and in the landlord's in scene 7. It shows the app's own words. Sizes are multiples of `--p`,
 // so the same device fits the wide stage and a phone's column (src/app/layout.css, "The phone").
 
@@ -49,7 +49,7 @@ function Device({ locale, hour, children }: { locale: Locale; hour: number; chil
   </span>
 }
 
-// Doña Luz's screen: the app asks her to review the payment. `touch` is her finger, `press` the button
+// Margaret's screen: the app asks her to review the payment. `touch` is her finger, `press` the button
 // going down, `done` the app's answer.
 export function ConfirmPhone({ t, locale, date, amount, marks }: {
   t: Messages; locale: Locale; date: string; amount: string
@@ -66,8 +66,8 @@ export function ConfirmPhone({ t, locale, date, amount, marks }: {
           <b className="pc-amount">{amount}</b>
           <span className="pc-row">{date}</span>
           <span className="pc-signers">
-            <Signer name={t['demo.name.marisol']} on={1} />
-            <Signer name={t['demo.name.luz']} on={marks.done} />
+            <Signer name={t['landing.example.worker']} on={1} />
+            <Signer name={t['landing.example.client']} on={marks.done} />
           </span>
           <motion.span {...shown(marks.edge, 'cs-edge')} />
         </span>
@@ -104,7 +104,7 @@ export function ScanPhone({ t, locale, period, total, marks }: {
       </motion.span>
       <Moves by={marks.result} css="sv-sheet" className="sc-result" place={value => `translateY(${(104 * (1 - settle(value))).toFixed(2)}%)`}>
         <span className="sc-verdict"><i><CheckMark /></i>{t['landing.step3.state']}</span>
-        <span className="sc-who">{t['landing.example.worker']}<span>{period}</span></span>
+        <span className="sc-who">{t['demo.name.marisol']}<span>{period}</span></span>
         <span className="sc-total"><span>{t['landing.story.v.total']}</span><b>{total}</b></span>
       </Moves>
     </span>

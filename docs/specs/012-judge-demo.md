@@ -8,18 +8,20 @@ date: 2026-12-20
 
 # Try both sides of a payment
 
+English screen amounts follow [025](025-sample-currency.md). Spanish examples and the public database certificate retain COP.
+
 Revision 2026-12-21 — AC-7 deferred. Preserve actual account dates and computed flags.
 
 Revision 2026-12-22 — AC-12 added (Pablo approved, pending-decisions 2026-12-21 item 1): a local
-"Doesn't match" replay on the exercise payment. It follows 003 AC-5–7 as they are: Doña Luz's corrected
-amount is version 2, counting as her confirmation, and only Marisol's confirmation of version 2 makes it
+"Doesn't match" replay on the exercise payment. It follows 003 AC-5–7 as they are: Margaret's corrected
+amount is version 2, counting as her confirmation, and only Emily's confirmation of version 2 makes it
 count. AC-3 and AC-4 still hold.
 
 Revision 2026-12-22 b — AC-13 to AC-16 added from the [December 22 mock review](../team/judging/2026-12-22.md)
 (ranks 1, 3, 5 and 8). They change wording, emphasis and one derived panel; no new behaviour in the ledger,
 no request and no storage. AC-8's ending is refined by AC-14.
 
-Revision 2026-12-22 c — [spec 013](013-payment-reference.md), effective once 013 is approved: one static line on Doña Luz's review screen mentions payment references (013 AC-30); no fixture, reducer, seed or sample change.
+Revision 2026-12-22 c — [spec 013](013-payment-reference.md), effective once 013 is approved: one static line on Margaret's review screen mentions payment references (013 AC-30); no fixture, reducer, seed or sample change.
 
 Revision 2026-12-23 — AC-17 and AC-18 approved by the orchestrator 2026-12-23 from judging 2026-12-22b
 (ranks 4 and 9). The optional local replay makes the version rule testable and keeps the landlord story
@@ -28,13 +30,13 @@ separate from December without adding backend work.
 ## Problem
 
 In the December 20 live walkthrough, a signed-out judge could inspect five payments over
-two months for “Demo Worker”. Both clients had new accounts. Seeing how two people agree
+two months for “Emily Carter”. Both clients had new accounts. Seeing how two people agree
 on a payment or how a letter gets its figures required signing up. The [mock review](../team/judging/2026-12-20.md)
 also found little public evidence of the authenticated workflow.
 
 ## User and context
 
-A judge arriving from the submission wants to try Marisol's side, respond as Doña Luz,
+A judge arriving from the submission wants to try Emily's side, respond as Margaret,
 then see what a landlord can check. This illustrates a use case. Only real participants
 can supply pilot evidence about usefulness or acceptance.
 
@@ -83,13 +85,13 @@ outputs where available. If generation would add spend, use the template pending
 ## Acceptance criteria
 
 - **AC-1** — Given a signed-out visitor at /, when they select “Try the demo” once,
-  then Marisol's worker home opens without login. Every tour screen identifies the
+  then Emily's worker home opens without login. Every tour screen identifies the
   role, fictional data and local simulation and offers Exit. Given a signed-in user,
   when they open /, then their normal home remains unchanged.
-- **AC-2** — Given Marisol's fixed COP 100,000 payment to record with Doña Luz,
+- **AC-2** — Given Emily's fixed USD 100 payment to record with Margaret,
   when the judge records it and requests confirmation, then it is pending with only
-  Marisol's confirmation. When they switch to Doña Luz, review the same date, method
-  and amount, confirm twice and return to Marisol, then exactly one payment changes
+  Emily's confirmation. When they switch to Margaret, review the same date, method
+  and amount, confirm twice and return to Emily, then exactly one payment changes
   to confirmed with two distinct roles. The worker alone cannot complete it.
 - **AC-3** — Given two tabs, when one completes AC-2, then the other stays at its
   initial state. Reset, reload or exit and re-entry restore the initial state.
@@ -101,19 +103,19 @@ outputs where available. If generation would add spend, use the template pending
   confirmation writes or letter generation are attempted directly, then existing
   access checks still deny them. No demo credentials ship to the browser.
 - **AC-5** — Given an isolated test seed, when issued for six consecutive complete
-  months, then Marisol has 20 confirmed COP payments distributed 3/4/3/3/4/3,
-  ten each with Alba and Doña Luz. Each final amount is COP 100,000, for COP 2,000,000
+  months, then Emily has 20 confirmed COP payments distributed 3/4/3/3/4/3,
+  ten each with Susan Mitchell and Margaret Collins. Each final amount is COP 100,000, for COP 2,000,000
   total. The signed-out verifier shows matching monthly counts and sums, two clients,
   zero pending and zero unresolved disputes. Verifier and print carry the 010 AC-12
   banner and digest-bound demo marker. The paper code matches under 006.
 - **AC-6** — Given one of those 20 payments, when the judge opens its tour history,
-  then they see Marisol's COP 110,000 entry, Doña Luz's “Doesn't match” correction
-  to COP 100,000 and Marisol's confirmation of v2 in order. Assert the same sequence
-  in the seeded ledger. Only v2 counts once (003 AC-5–7). This is a resolved amount
+  then they see Emily's USD 110 entry, Margaret's “Doesn't match” correction
+  to USD 100 and Emily's confirmation of v2 in order. Assert the same sequence
+  in the seeded ledger at COP 110,000 and COP 100,000. Only v2 counts once (003 AC-5–7). This is a resolved amount
   disagreement, distinct from the unrecognized-payment action in 003 AC-8.
-- **AC-7** (deferred 2026-12-21: would need synthetic account dates) — Given synthetic account creation dates 30 days (Alba) and 29 days
-  (Doña Luz) before each first confirmation on the link, when issued and verified,
-  then only Doña Luz has the new-account flag (005 AC-16). Compute it normally from
+- **AC-7** (deferred 2026-12-21: would need synthetic account dates) — Given synthetic account creation dates 30 days (Susan) and 29 days
+  (Margaret) before each first confirmation on the link, when issued and verified,
+  then only Margaret has the new-account flag (005 AC-16). Compute it normally from
   demo-only dates. Never override the flag or alter real account timestamps.
 - **AC-8** — Given the active demo snapshot, when a judge opens “View sample letter”
   from either end of the exercise, then they see the same stored landlord draft for
@@ -144,15 +146,15 @@ outputs where available. If generation would add spend, use the template pending
   revoked or unreachable sample, when opening the direct link, then retain 006
   failure behavior and never present the simulation as successful live verification.
 - **AC-12** (new 2026-12-22) — Given the AC-2 exercise recorded and requested, when the judge on
-  Doña Luz's phone chooses “Doesn't match” instead of Confirm, then the tour shows the fixed amount
-  she actually paid (COP 90,000) and takes no typed input. When she sends it, then version 2 exists,
-  authored by Doña Luz and counting as her confirmation; version 1 is marked replaced; the payment is
-  declared and the phone states it does not count yet. When the judge switches to Marisol, then her
-  December list counts no confirmed payment, the payment says Doña Luz's amount does not match and
-  that it counts only once she confirms version 2, and she is offered Confirm. When Marisol confirms,
+  Margaret's phone chooses “Doesn't match” instead of Confirm, then the tour shows the fixed amount
+  she actually paid (USD 90) and takes no typed input. When she sends it, then version 2 exists,
+  authored by Margaret and counting as her confirmation; version 1 is marked replaced; the payment is
+  declared and the phone states it does not count yet. When the judge switches to Emily, then her
+  December list counts no confirmed payment, the payment says Margaret's amount does not match and
+  that it counts only once she confirms version 2, and she is offered Confirm. When Emily confirms,
   then the payment is confirmed with version 2 only: December shows one confirmed payment of
-  COP 90,000 and the history lists, in order, Marisol recorded COP 100,000, Doña Luz chose
-  “Doesn't match” and corrected it to COP 90,000, Marisol confirmed version 2. Confirming again
+  USD 90 and the history lists, in order, Emily recorded USD 100, Margaret chose
+  “Doesn't match” and corrected it to USD 90, Emily confirmed version 2. Confirming again
   changes nothing. The guide leads through this path one step at a time and the AC-2 path (Confirm)
   stays available. The 20 sample payments, the letter and the live sample never change; Reset, reload
   or a second tab start from the initial state (AC-3); no request or storage is added (AC-4).
@@ -167,23 +169,23 @@ outputs where available. If generation would add spend, use the template pending
   and no “Back to Constancia” action is shown; Exit stays in the bar as a secondary action. The letter
   screen keeps the December exclusion above the letter and does not repeat the same link beside the guide's.
   Given no sample URL, the last step keeps the offline text and the home action (reset or exit).
-- **AC-15** (new 2026-12-22 b) — Given Doña Luz asked to confirm the exercise payment, when her review
+- **AC-15** (new 2026-12-22 b) — Given Margaret asked to confirm the exercise payment, when her review
   screen is shown, then the guide offers two labelled peer choices together, above the phone: “Confirm ·
-  you paid COP 100,000” and “Try a correction · you paid COP 90,000”. The first confirms (AC-2); the second
+  you paid USD 100” and “Try a correction · you paid USD 90”. The first confirms (AC-2); the second
   opens the “Doesn't match” screen (AC-12). The phone's own Confirm and “Doesn't match” buttons stay.
 - **AC-16** (new 2026-12-22 b) — Given the dispute path (the exercise payment has a version 2), when the
   payment is shown on either phone, then a panel shows “December 2026 confirmed total” with the confirmed
-  sum of that month computed from the tour state — COP 0 while version 2 is pending, COP 90,000 once
-  Marisol confirms it — and beneath it “June–November certificate unchanged: 20 payments, COP 2,000,000”,
+  sum of that month computed from the tour state — USD 0 while version 2 is pending, USD 90 once
+  Emily confirms it — and beneath it “June–November certificate unchanged: 20 payments, USD 2,000”,
   also computed from the tour state (the confirmed payments inside the sample period). No figure in this
   panel is written into the view.
 
 - **AC-17** — The counted guide ends with “December is outside the sample. See what a landlord receives.”
   Use natural es-CO and keep the sample history guide distinct.
-- **AC-18** — Once Marisol confirms version 2, offer “Try confirming the old amount” as a secondary
+- **AC-18** — Once Emily confirms version 2, offer “Try confirming the old amount” as a secondary
   action beside the December total. Simulate the server rule locally, label the simulation, and focus
-  a status explaining why version 1 (COP 100,000) is rejected. Only the agreed version counts.
-  Keep December at COP 90,000 and link to the [server test](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232)
+  a status explaining why version 1 (USD 100) is rejected. Only the agreed version counts.
+  Keep December at USD 90 and link to the [server test](https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232)
   in a new tab with noopener. Back and Reset clear the result. The tour can finish without the attempt.
   Check both locales by keyboard at 390 and 1280 px with AC-4 and AC-10 intact.
 
@@ -192,22 +194,22 @@ outputs where available. If generation would add spend, use the template pending
 These clarify wording. They add no behavior. The tour is `/demo` (`src/app/demo/`, `src/components/demo/`,
 `src/lib/demo/`).
 
-- **Shared sample.** The tour and the database seed use the same figures: worker Marisol, clients Alba and
-  Doña Luz, June 1 to November 30, 2026, 20 confirmed COP 100,000 payments on the dates in
-  `src/lib/demo/sample.ts`, clients alternating from Alba. Payment 2 (June 15, Doña Luz) was recorded at
-  COP 110,000, corrected by Doña Luz to COP 100,000 (v2) and confirmed by Marisol. The exercise is a separate
-  COP 100,000 payment dated December 5, 2026, outside the period. It is never part of the sample or letter.
+- **Shared sample.** The tour follows the seed dates and counts. English uses the fictional USD scale from 025. The public database certificate keeps COP 2,000,000. The tour features worker Emily Carter, clients Susan Mitchell and
+  Margaret Collins, June 1 to November 30, 2026, 20 confirmed USD 100 payments on the dates in
+  `src/lib/demo/sample.ts`, clients alternating from Susan. Payment 2 (June 15, Margaret) was recorded at
+  USD 110, corrected by Margaret to USD 100 (v2) and confirmed by Emily. The exercise is a separate
+  USD 100 payment dated December 5, 2026, outside the period. It is never part of the sample or letter.
 - **AC-2, "confirm twice".** Read as the idempotency rule of 003 AC-4. The tour shows one confirm button.
   The reducer tests dispatch the confirmation twice and assert one confirmation and one changed payment.
-  Doña Luz sees the payment only after Marisol has recorded it and asked her; before that her phone says
+  Margaret sees the payment only after Emily has recorded it and asked her; before that her phone says
   there is nothing to review.
 - **AC-3, storage.** The tour keeps its state in memory only. The one thing it reads or writes is the
   language the app already remembers (`constancia.locale`), written only when the visitor switches language
   here, so Exit returns to the landing in the same language. No cookie, session storage or database.
 - **AC-4, requests.** The tour page is static. Its exit links are not prefetched. The optional live sample
   link opens in a new tab.
-- **AC-6, history.** The tour opens June 15 and lists three entries in order: Marisol recorded COP 110,000,
-  Doña Luz chose "Doesn't match" and corrected it to COP 100,000, Marisol confirmed version 2. A line says
+- **AC-6, history.** The tour opens June 15 and lists three entries in order: Emily recorded USD 110,
+  Margaret chose "Doesn't match" and corrected it to USD 100, Emily confirmed version 2. A line says
   only version 2 counts, because both parties confirmed it (AC-13). The product's version history is also there.
 - **AC-8 and AC-9, letter slot.** Until the seed has a digest and a reviewed AI letter exists, the tour
   shows the validated standard template from the sample figures, labelled "Standard text", with no AI
@@ -217,7 +219,7 @@ These clarify wording. They add no behavior. The tour is `/demo` (`src/app/demo/
   letters per locale to `reviewedLetters`. A reviewed letter is used only when its locale and digest match
   and it passes the 008 validator. Otherwise the template from the same snapshot is shown.
 - **Live sample certificate.** Since the production run of December 21, 2026 it holds the same six months
-  as the tour. The letter screen says so, and says the December exercise payment is not in it.
+  as the tour, with COP 2,000,000 in the public certificate. The letter screen says so, and says the December exercise payment is not in it.
 
 ## Release and demo
 

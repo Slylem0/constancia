@@ -18,8 +18,8 @@ Source material for the article, including "aha" moments, mistakes, lessons, and
 
 - **What changed live.** The landing hero now states the correction rule ("If anyone changes the
   amount, both of you confirm again. Until then, it doesn't count.", spec 011 rev. 7). The guided
-  demo gained a "Doesn't match" path (spec 012 AC-12): Doña Luz sends COP 90,000, December counts
-  zero while version 2 waits, and the payment counts once after Marisol confirms. The verifier shows
+  demo gained a "Doesn't match" path (spec 012 AC-12): Margaret sends USD 90, December counts
+  zero while version 2 waits, and the payment counts once after Emily confirms. The verifier shows
   confirmed totals by currency (spec 006 AC-18) and a recovery action on every error (rev. 7).
   Security headers, a branded 404 and robots/sitemap shipped under ADR-005, and the repo is MIT.
 - **Mock judging: 7.0 → 7.5.** Communication gained the most (+1.0), because a judge can now make

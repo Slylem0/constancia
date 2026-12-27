@@ -32,14 +32,14 @@ test('20 confirmed payments of COP 100,000 between June 1 and November 30, 2026,
   }
 })
 
-test('clients alternate in date order, starting with Alba: ten payments each', () => {
+test('clients alternate in date order, starting with Susan Mitchell: ten payments each', () => {
   const clients = samplePayments().map(payment => payment.client)
   expect(clients).toEqual(Array.from({ length: 20 }, (_, index) => index % 2 === 0 ? 'alba' : 'luz'))
   expect(clients.filter(client => client === 'alba')).toHaveLength(10)
   expect(clients.filter(client => client === 'luz')).toHaveLength(10)
 })
 
-test('012 AC-6: June 15 is the corrected payment: 110,000 by Marisol, Doña Luz corrects to 100,000, Marisol confirms v2', () => {
+test('012 AC-6: June 15 is the corrected payment: 110,000 by Emily Carter, Margaret Collins corrects to 100,000, Emily Carter confirms v2', () => {
   const payments = samplePayments()
   const corrected = payments[1]
   expect(corrected.id).toBe(correctedId)

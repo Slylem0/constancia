@@ -17,9 +17,9 @@ const link = (id: string, name: string, status: Link['status'] = 'active'): Link
   id, worker_id: worker.id, witness_id: status === 'invited' ? null : `w-${id}`, display_name: name, status,
   created_at: '2026-10-01T12:00:00Z', accepted_at: status === 'invited' ? null : '2026-10-01T12:00:00Z',
 })
-const luz = link('luz', 'Doña Luz')
-const patricia = link('patricia', 'Sra. Patricia')
-const hernandez = link('hernandez', 'Sr. Hernández')
+const luz = link('luz', 'Margaret Collins')
+const patricia = link('patricia', 'Karen Hughes')
+const hernandez = link('hernandez', 'Robert Hayes')
 
 type Decision = 'confirm' | 'unrecognized'
 function payment(id: string, owner: Link, date: string, amount: number, state: 'confirmed' | 'declared' | 'disputed') {
@@ -48,10 +48,10 @@ const sixPayments = () => [
 ]
 const certificateRows = [
   { id: 'c1', status: 'active', short_code: '4413-6FA3-55B3-678A', from_date: '2026-10-01', to_date: '2026-12-09',
-    witnesses: [{ display_name: 'Doña Luz', signed_up_on: '2026-10-01', new_account: 'false' }],
+    witnesses: [{ display_name: 'Margaret Collins', signed_up_on: '2026-10-01', new_account: 'false' }],
     expires_at: '2027-01-08T15:00:00Z', witness_withdrawal: false },
   { id: 'c2', status: 'expired', short_code: '0F2A-91CC-7B10-2E4D', from_date: '2026-07-01', to_date: '2026-09-30',
-    witnesses: [{ display_name: 'Doña Luz', signed_up_on: '2026-07-01', new_account: 'false' }],
+    witnesses: [{ display_name: 'Margaret Collins', signed_up_on: '2026-07-01', new_account: 'false' }],
     expires_at: '2026-10-30T15:00:00Z', witness_withdrawal: false },
 ]
 
@@ -74,7 +74,7 @@ async function mock(page: Page, options: {
         const claims = Buffer.from(JSON.stringify({ sub: worker.id, email: worker.email, exp: 4102444800 })).toString('base64url')
         return reply({ token: `eyJhbGciOiJIUzI1NiJ9.${claims}.mock` })
       }
-      case 'my_profile': return reply([{ user_id: worker.id, name: 'Marisol', locale, time_zone: 'America/Bogota' }])
+      case 'my_profile': return reply([{ user_id: worker.id, name: 'Emily Carter', locale, time_zone: 'America/Bogota' }])
       case 'link': return reply(links)
       case 'payment': {
         const id = url.searchParams.get('id')?.replace('eq.', '')
@@ -109,6 +109,9 @@ test.describe('desktop-ux screens', () => {
       await mock(page, { signedIn: false })
       await page.goto('/')
       await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
+      for (const route of ['help', 'status', 'changes']) {
+        await expect(page.locator('a[href="/' + route + '?lang=en"]')).toBeVisible()
+      }
       await shoot(page, size, '01-landing')
       await noSideScroll(page)
       await page.unroute(/\/(auth|rest)\//)
@@ -130,7 +133,7 @@ test.describe('desktop-ux screens', () => {
       await mock(page, { payments: sixPayments(), certificates: certificateRows })
       await page.goto('/')
       await expect(page.getByRole('heading', { name: 'My payments' })).toBeVisible()
-      await expect(page.getByText('Sra. Patricia').first()).toBeVisible()
+      await expect(page.getByText('Karen Hughes').first()).toBeVisible()
       await shoot(page, size, '04-payments')
       await noSideScroll(page)
 
@@ -141,7 +144,7 @@ test.describe('desktop-ux screens', () => {
 
       await page.goto('/')
       await page.getByRole('button', { name: 'My clients', exact: true }).click()
-      await expect(page.getByText('Sr. Hernández').first()).toBeVisible()
+      await expect(page.getByText('Robert Hayes').first()).toBeVisible()
       await shoot(page, size, '06-clients')
       await noSideScroll(page)
 
@@ -157,6 +160,9 @@ test.describe('desktop-ux screens', () => {
 
       await page.getByRole('button', { name: 'Profile', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+      for (const route of ['help', 'status', 'changes']) {
+        await expect(page.locator('a[href="/' + route + '?lang=en"]')).toBeVisible()
+      }
       await shoot(page, size, '09-profile')
       await noSideScroll(page)
 
@@ -189,14 +195,14 @@ test.describe('desktop-ux widths', () => {
       await page.setViewportSize({ width, height: 900 })
       await mock(page, { payments: sixPayments(), certificates: certificateRows })
       await page.goto('/')
-      await expect(page.getByText('Sra. Patricia').first()).toBeVisible()
+      await expect(page.getByText('Karen Hughes').first()).toBeVisible()
       await noSideScroll(page)
       await page.getByRole('button', { name: /120,000/ }).click()
       await expect(page.getByRole('link', { name: 'Ask for confirmation', exact: true })).toBeVisible()
       await noSideScroll(page)
       await page.goto('/')
       await page.getByRole('button', { name: 'My clients', exact: true }).click()
-      await expect(page.getByText('Sr. Hernández').first()).toBeVisible()
+      await expect(page.getByText('Robert Hayes').first()).toBeVisible()
       await noSideScroll(page)
       await page.getByRole('button', { name: 'My certificates', exact: true }).click()
       await expect(page.getByText('4413-6FA3-55B3-678A')).toBeVisible()
@@ -209,7 +215,7 @@ test.describe('desktop shell', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'desktop only') })
   test.use({ locale: 'en-US', timezoneId: 'America/Bogota', viewport: { width: 1440, height: 900 } })
 
-  test('sidebar, summary filters, list with detail panel and next-step guidance', async ({ page }) => {
+  test('sidebar, the month in two totals, list with detail panel and next-step guidance', async ({ page }) => {
     await page.clock.setFixedTime(now)
     await mock(page, { payments: sixPayments(), certificates: [] })
     await page.goto('/')
@@ -219,56 +225,47 @@ test.describe('desktop shell', () => {
       await expect(sidebar.getByRole('button', { name, exact: true })).toBeVisible()
     }
     await expect(sidebar.getByRole('button', { name: 'My payments', exact: true })).toHaveAttribute('aria-current', 'page')
-    await expect(sidebar.getByText('Marisol')).toBeVisible()
+    await expect(sidebar.getByText('Emily Carter')).toBeVisible()
     await expect(sidebar.getByRole('button', { name: 'Sign out' })).toBeVisible()
     await expect(sidebar.getByRole('button', { name: 'Español' })).toBeVisible()
     await expect(page.getByRole('main').getByRole('button', { name: 'Record payment', exact: true })).toBeVisible()
 
-    const rows = page.getByRole('table').getByRole('row')
-    await expect(rows).toHaveCount(7)
-    await expect(rows.nth(1)).toContainText('Dec 9, 2026')
-    await expect(rows.nth(1)).toContainText('Doña Luz')
-
-    const filters = page.getByRole('group', { name: 'Filter payments' })
-    await filters.getByRole('button', { name: /Waiting for confirmation/ }).click()
-    await expect(rows).toHaveCount(3)
-    await filters.getByRole('button', { name: /Waiting for confirmation/ }).click()
-    await expect(rows).toHaveCount(7)
-    await filters.getByRole('button', { name: /Disputed/ }).click()
-    await expect(rows).toHaveCount(2)
-    await filters.getByRole('button', { name: /Disputed/ }).click()
-    await filters.getByRole('button', { name: /Confirmed this month/ }).click()
-    await expect(rows).toHaveCount(3)
-    await filters.getByRole('button', { name: /Confirmed this month/ }).click()
+    // Spec 017 AC-1 to AC-4: the month, its two totals and its sections replace the table and its filters.
+    const lines = page.locator('.month-sheet .line')
+    await expect(lines).toHaveCount(4)
+    await expect(page.locator('.total.confirmed')).toContainText(/900,000\s*2 payments/)
+    await expect(page.locator('.total.declared')).toContainText(/420,000\s*2 payments/)
+    await expect(page.locator('.turn.theirs .line')).toHaveCount(2)
+    await page.getByRole('navigation', { name: 'Months' }).getByRole('button', { name: 'Nov' }).click()
+    await expect(lines).toHaveCount(2)
+    await expect(page.locator('.turn.mine')).toContainText('Karen Hughes doesn’t recognise it')
+    await page.getByRole('navigation', { name: 'Months' }).getByRole('button', { name: 'Dec' }).click()
 
     // Waiting payments carry their own action.
-    const ask = page.getByRole('table').getByRole('link', { name: /Ask for confirmation/ })
+    const ask = page.getByRole('main').getByRole('link', { name: /Ask for confirmation/ })
     await expect(ask).toHaveCount(2)
     await expect(ask.first()).toHaveAttribute('href', /^https:\/\/wa\.me\//)
 
-    // Checklist: client invited and payments recorded, certificate not issued yet.
-    const steps = page.getByRole('list', { name: 'Next steps' })
-    await expect(steps.getByRole('listitem')).toHaveCount(3)
-    await expect(steps.getByRole('listitem').nth(0)).toContainText('Done')
-    await expect(steps.getByRole('listitem').nth(1)).toContainText('Done')
-    await expect(steps.getByRole('listitem').nth(2)).not.toContainText('Done')
+    // The first steps end with the first confirmed payment; what follows is the certificate (017 AC-15, AC-17).
+    await expect(page.getByRole('list', { name: 'Next steps' })).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('button', { name: 'Issue a certificate' })).toBeVisible()
 
     // Selecting a payment keeps the list and opens the detail beside it.
-    await page.getByRole('button', { name: /120,000/ }).click()
-    await expect(rows).toHaveCount(7)
+    await page.locator('.line', { hasText: '120,000' }).click()
+    await expect(lines).toHaveCount(4)
     const panel = page.getByRole('region', { name: 'Payment details' })
-    await expect(panel).toContainText('Sra. Patricia')
+    await expect(panel).toContainText('Karen Hughes')
     await expect(panel.getByRole('link', { name: 'Ask for confirmation', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: /120,000/ })).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('.line-open', { hasText: '120,000' })).toHaveAttribute('aria-current', 'true')
     await page.getByRole('button', { name: 'Close details' }).click()
     await expect(panel).toHaveCount(0)
   })
 
-  test('keyboard reaches the list, the filters and the sidebar; no accessibility violations', async ({ page }) => {
+  test('keyboard reaches the list and the sidebar; no accessibility violations', async ({ page }) => {
     await page.clock.setFixedTime(now)
     await mock(page, { payments: sixPayments() })
     await page.goto('/')
-    await expect(page.getByRole('table')).toBeVisible()
+    await expect(page.locator('.month-sheet .line').first()).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('button', { name: /120,000/ }).click()
     await expect(page.getByRole('region', { name: 'Payment details' })).toBeVisible()
@@ -302,14 +299,13 @@ test.describe('desktop shell', () => {
     }
   })
 
-  test('a new user sees the three steps and no empty table', async ({ page }) => {
+  test('a new user sees the four steps and no empty month', async ({ page }) => {
     await page.clock.setFixedTime(now)
     await mock(page, { links: [] })
     await page.goto('/')
     const steps = page.getByRole('list', { name: 'Next steps' })
-    await expect(steps.getByRole('listitem')).toHaveCount(3)
-    await expect(page.getByRole('table')).toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Filter payments' })).toHaveCount(0)
+    await expect(steps.getByRole('listitem')).toHaveCount(4)
+    await expect(page.locator('.month-sheet .line')).toHaveCount(0)
     await expect(page.getByRole('main').getByRole('button', { name: 'Invite a client' }).first()).toBeVisible()
   })
 })

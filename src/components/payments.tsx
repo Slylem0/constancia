@@ -1,10 +1,14 @@
 'use client'
 
+import { words } from '../lib/speech/words'
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/catalogs'
 import { PilotBackend, recordConfirmationOpened, requestScreenshot, screenshotEnabled } from '../lib/api'
 import type { Currency, Decision, Method, Payment, PaymentValues, Profile, Version, WitnessLink } from '../lib/api'
 import { Button, Field, interpolate, Notice, ScreenTitle, ShareLink, type MessageKey, type Messages, type Task } from './core-controls'
+import { ledger } from './app/month'
+import { SentenceEntry } from './say/entry'
+import type { EntryDraft } from './app/slots'
 import { useSplit } from './app-shell'
 import { formerWitnessLabel } from './data-rights'
 import { StatusStamp } from './payment-status'
@@ -17,60 +21,34 @@ export function Status({ version, t, short = false }: { version: Version; t: Mes
   return <StatusStamp status={paymentStatus(version)} t={t} short={short} />
 }
 
-export function PaymentList({ t, locale, profile, payments, links, active, record, detail, invite }: {
-  t: Messages; locale: Locale; profile: Profile; payments: Payment[]; links: WitnessLink[]; active: boolean
-  record: () => void; detail: (id: string) => void; invite: () => void
-}) {
-  // A payer who only confirms other people's payments has no witnesses of their own to invite first.
-  const witnessOnly = !links.some(link => link.worker_id === profile.user_id)
-    && links.some(link => link.witness_id === profile.user_id)
-  const entries = payments.flatMap(payment => {
-    const version = currentVersion(payment)
-    return version ? [{ payment, version }] : []
-  }).sort((a, b) => b.version.payment_date.localeCompare(a.version.payment_date)
-    || b.version.created_at.localeCompare(a.version.created_at))
-  return <>
-    <ScreenTitle>{t.myPayments}</ScreenTitle>
-    <p>{interpolate(t.greeting, { name: profile.name })}</p>
-    {active
-      ? <Button onClick={record}>{t.recordPayment}</Button>
-      : <>
-        <p>{witnessOnly ? t.witnessOnly : t.needWitness}</p>
-        <Button secondary={witnessOnly} onClick={invite}>{t.inviteWitness}</Button>
-      </>}
-    {active && entries.length === 0 && <p>{t.emptyPayments}</p>}
-    {entries.length > 0 && <ul className="receipt-list">
-      {entries.map(({ payment, version }) => <li key={payment.id} className={`receipt ${paymentStatus(version)}`}>
-        <button className="receipt-link" onClick={() => detail(payment.id)}>
-          <strong className="amount">{money(version.amount_minor, version.currency, locale)}</strong>
-          <span>{formerWitnessLabel(t, payment.link, links)}</span>
-          <time dateTime={version.payment_date}>{paymentDate(version.payment_date, locale)}</time>
-          <Status version={version} t={t} />
-        </button>
-      </li>)}
-    </ul>}
-  </>
-}
-
-export function PaymentForm({ t, links, profile, payments, version, save, run, busy, headingLevel }: {
+export function PaymentForm({ t, links, profile, payments, version, save, run, busy, headingLevel, initialDate, draft, offline, cancel }: {
   t: Messages; links: WitnessLink[]; profile: Profile; payments: Payment[]; version?: Version; headingLevel?: 2 | 3
+  /** The day tapped on the calendar (spec 017). */
+  draft?: { link: string; values: PaymentValues }; offline?: boolean
+  initialDate?: string; cancel?: () => void
   save: (link: string, values: PaymentValues) => Promise<void>; run: Task; busy: boolean
 }) {
   const active = links.filter(link => link.status === 'active' && link.worker_id === profile.user_id)
-  const [link, setLink] = useState(active[0]?.id ?? '')
-  const [amount, setAmount] = useState(version ? String(majorAmount(version.amount_minor, version.currency)) : '')
-  const [currency, setCurrency] = useState<Currency>(version?.currency ?? 'COP')
-  const [method, setMethod] = useState<Method>(version?.method ?? 'cash')
-  const [reference, setReference] = useState(version?.reference ?? '')
+  const initial = version ?? draft?.values
+  const [link, setLink] = useState(draft ? active.find(row => row.id === draft.link)?.id ?? '' : active[0]?.id ?? '')
+  const [amount, setAmount] = useState(initial ? String(majorAmount(initial.amount_minor, initial.currency)) : '')
+  const [currency, setCurrency] = useState<Currency>(initial?.currency ?? 'COP')
+  const [method, setMethod] = useState<Method>(initial?.method ?? 'cash')
+  const [reference, setReference] = useState(initial?.reference ?? '')
   const today = todayIn(profile.time_zone)
-  const [date, setDate] = useState(version?.payment_date ?? today)
+  const [date, setDate] = useState(version?.payment_date ?? draft?.values.date ?? initialDate ?? today)
   const [error, setError] = useState<MessageKey>()
   const [duplicate, setDuplicate] = useState<PaymentValues>()
   const [repeated, setRepeated] = useState<{ values: PaymentValues; payment: Payment; version: Version }>()
   const referenceField = hasReference(method)
+  const locale = profile.locale
+  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+  // Most people are paid the same way each time. This fills the fields; it never saves (spec 017).
+  const last = version ? undefined : ledger(payments).find(entry => entry.payment.link.id === link)?.version
 
+  const [sentence, setSentence] = useState(false)
   const [picker, setPicker] = useState(false)
-  const [suggested, setSuggested] = useState(false)
+  const [suggested, setSuggested] = useState(draft?.values.origin === 'ai_suggested')
   const [reading, setReading] = useState(false)
   const [screenshotNotice, setScreenshotNotice] = useState<MessageKey>()
   const screenshotRequest = useRef<AbortController>(null)
@@ -90,6 +68,17 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
       setReference('')
       setError(current => current === 'invalidReference' ? undefined : current)
     }
+  }
+
+  function fill(draft: EntryDraft) {
+    cancelReading()
+    if (draft.link && active.some(entry => entry.id === draft.link)) setLink(draft.link)
+    if (draft.amount_minor) setAmount(String(majorAmount(draft.amount_minor, draft.currency ?? currency)))
+    if (draft.currency) setCurrency(draft.currency)
+    if (draft.date && draft.date <= today) setDate(draft.date)
+    if (draft.method) chooseMethod(draft.method)
+    if (draft.origin === 'ai_suggested') setSuggested(true)
+    setError(undefined)
   }
 
   async function handleScreenshot(file?: File) {
@@ -152,7 +141,24 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
     void run(() => save(link, values))
   }
 
-  return <div className="form-screen">
+  if (sentence && active.length) return <SentenceEntry locale={locale} timeZone={profile.time_zone}
+    payers={active.map(row => ({ id: row.id, name: row.display_name }))}
+    currency={currency} cancel={() => setSentence(false)}
+    apply={values => {
+      fill(values)
+      if (!values.amount_minor) setAmount('')
+      setSuggested(false)
+      setReference('')
+      setSentence(false)
+    }} />
+
+  const spoken = words(locale)
+  const minor = amountMinor(amount.trim(), currency)
+  return <div className="form-screen" data-speech={version || draft ? [
+    version && t['listen.edit'], minor && date && interpolate(t['listen.values'], {
+      amount: spoken.amount(minor, currency), date: spoken.date(date),
+    }), t[method],
+  ].filter(Boolean).join(' ') : undefined}>
     <ScreenTitle level={headingLevel}>{version ? t.correctionTitle : t.recordPayment}</ScreenTitle>
     {version && <p>{referenceField ? t.correctionHelpReference : t.correctionHelp}</p>}
     {duplicate ? <div>
@@ -170,10 +176,11 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
     </div> : <form noValidate onSubmit={event => { event.preventDefault(); submit() }}>
       {!version && <label className="field">{t.witness}
         <select value={link} onChange={event => { cancelReading(); setLink(event.target.value) }} required>
+          {!link && <option value="">{t.inactiveLink}</option>}
           {active.map(entry => <option key={entry.id} value={entry.id}>{entry.display_name}</option>)}
         </select>
       </label>}
-      {!version && link && <>
+      {!version && !offline && link && <>
         <Button secondary disabled={busy || reading} aria-expanded={picker}
           onClick={() => picker ? setPicker(false) : void handleScreenshot()}>
           {t['screenshot.use']}
@@ -193,6 +200,16 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
         {screenshotNotice && <Notice>{t[screenshotNotice]}</Notice>}
         {suggested && <Notice>{t['screenshot.review']}</Notice>}
       </>}
+      {!version && active.length > 0 && <Button secondary disabled={busy || reading} onClick={() => {
+        setPicker(false)
+        setScreenshotNotice(undefined)
+        setSentence(true)
+      }}>{t['say.entry']}</Button>}
+      {last && !amount && <Button secondary disabled={busy || reading} onClick={() => fill({
+        amount_minor: last.amount_minor, currency: last.currency, method: last.method,
+      })}>{interpolate(t['app.sameAsLast'], {
+        amount: money(last.amount_minor, last.currency, locale), method: t[last.method],
+      })}</Button>}
       <Field label={t.amount} value={amount} onChange={event => { cancelReading(); setAmount(event.target.value) }}
         inputMode={currency === 'COP' || currency === 'CLP' ? 'numeric' : 'decimal'} required
         aria-invalid={error === 'invalidAmount'} aria-describedby={error === 'invalidAmount' ? 'amount-hint amount-error' : 'amount-hint'} />
@@ -206,6 +223,10 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
       <Field label={t.date} type="date" value={date} max={today} onChange={event => { cancelReading(); setDate(event.target.value) }} required
         aria-invalid={error === 'invalidDate'} aria-describedby={error === 'invalidDate' ? 'date-error' : undefined} />
       {error === 'invalidDate' && <div id="date-error"><Notice error>{t.invalidDate}</Notice></div>}
+      {!version && <div className="quick-dates" role="group" aria-label={t['app.quickDate']}>
+        {([['app.today', today], ['app.yesterday', yesterday]] as const).map(([key, value]) => <button key={key} type="button"
+          aria-pressed={date === value} disabled={busy} onClick={() => { cancelReading(); setDate(value) }}>{t[key]}</button>)}
+      </div>}
       {!version && <label className="field">{t.method}
         <select value={method} onChange={event => { cancelReading(); chooseMethod(event.target.value as Method) }}>
           {methods.map(value => <option key={value} value={value}>{t[value]}</option>)}
@@ -221,7 +242,8 @@ export function PaymentForm({ t, links, profile, payments, version, save, run, b
         {error === 'invalidReference' && <div id="reference-error"><Notice error>{t.invalidReference}</Notice></div>}
       </>}
       {error && error !== 'invalidAmount' && error !== 'invalidDate' && error !== 'invalidReference' && <Notice error>{t[error]}</Notice>}
-      <Button type="submit" disabled={busy}>{busy ? t.working : version ? t.saveCorrection : t.savePayment}</Button>
+      <Button type="submit" disabled={busy}>{busy ? t.working : version ? t.saveCorrection : offline ? t['out.queue'] : t.savePayment}</Button>
+      {cancel && <Button secondary disabled={busy} onClick={cancel}>{t.cancel}</Button>}
     </form>}
   </div>
 }
@@ -246,6 +268,8 @@ function VersionHistory({ payment, version, t, locale, id, zone, links }: {
   const versions = [...payment.payment_version].sort((a, b) => a.version_number - b.version_number)
   return <details className="version-history">
     <summary>{t.history}</summary>
+    {/* Lists carry only the latest version. Until the rest arrives, say so instead of showing a short history. */}
+    {versions.length < version.version_number && <p role="status">{t['app.historyLoading']}</p>}
     <ol className="receipt-list">{versions.map((past, index) => {
       const previous = versions[index - 1]
       const changes = previous && [
@@ -304,12 +328,17 @@ export function PaymentDetail({ payment, profile, t, locale, links, run, busy, r
   if (!(shared ? witness : worker || witness)) return <Notice error>{t.accessDenied}</Notice>
   const canCorrect = active && (canRespond || status === 'confirmed' || status === 'disputed')
   // The button this party taps to fix the version. The reference hint names it (spec 013 AC-6).
-  const correctLabel = witness && canRespond ? t.doesntMatch : t.correctPayment
+  const correctLabel = witness && canRespond ? t.doesntMatch : worker && status === 'disputed' ? t['app.fix'] : t.correctPayment
   return <>
     {panel
       ? <ScreenTitle level={3} id="payment-panel-title" focus={!split}>{t.paymentDetails}</ScreenTitle>
       : <ScreenTitle>{shared ? t.reviewPayment : t.paymentDetails}</ScreenTitle>}
-    <article className={`receipt featured ${status} ${animate && status === 'confirmed' ? 'just-confirmed' : ''}`}>
+    <article data-speech={[words(locale).payment({ payment, version, status: paymentStatus(version) }, id, links),
+      worker && active && ownVersion && status === 'declared' && t['listen.share'],
+      mode === 'dispute' ? t.disputePrompt : mode ? '' : canRespond
+        ? interpolate(t['listen.answer'], { action: correctLabel })
+        : canCorrect && interpolate(t['listen.change'], { action: correctLabel })].filter(Boolean).join(' ')}
+      className={`receipt featured ${status} ${animate && status === 'confirmed' ? 'just-confirmed' : ''}`}>
       <strong className="amount">{money(version.amount_minor, version.currency, locale)}</strong>
       <Status version={version} t={t} />
       <dl className="facts">
@@ -321,7 +350,10 @@ export function PaymentDetail({ payment, profile, t, locale, links, run, busy, r
       </dl>
       <p className="metadata">{interpolate(t.version, { number: version.version_number })}</p>
     </article>
-    {!active && <Notice>{t.inactiveLink}</Notice>}
+    {status === 'disputed' && active && <Notice>{interpolate(t[worker ? 'app.disputeWorker' : 'app.disputePayer'], {
+      name: worker ? formerWitnessLabel(t, payment.link, links) : payment.link.worker?.name ?? t.workerRole,
+    })}</Notice>}
+    {!active && <Notice>{status === 'confirmed' ? t.inactiveLink : `${t.inactiveLink} ${t[worker ? 'app.stuckOne' : 'app.stuckOnePayer']}`}</Notice>}
     {active && status === 'declared' && !canRespond && <Notice>{worker && ownVersion ? t.waitingShare : t.waiting}</Notice>}
     {mode === 'correction' && canCorrect ? <>
       <PaymentForm key={version.id} t={t} links={[]} payments={[]} profile={profile} headingLevel={panel ? 3 : 2}

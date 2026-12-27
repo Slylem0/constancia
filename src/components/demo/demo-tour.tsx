@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useReducer, useRef } from 'react'
 import { catalogs } from '../../i18n/catalogs'
 import { LanguageSwitch } from '../../i18n/language-switch'
+import { ThemeSwitch } from '../../theme/theme-switch'
 import { guide, initialState } from '../../lib/demo/tour'
 import { currentVersion } from '../../lib/demo/ledger'
 import { interpolate } from '../core-controls'
@@ -36,12 +37,16 @@ export function DemoTour({ demoUrl = process.env.NEXT_PUBLIC_DEMO_CERTIFICATE_UR
     <a className="skip-link" href="#main">{t.skipToContent}</a>
     <header className="site-header core-header demo-header">
       <h1 className="wordmark"><Link href="/" prefetch={false}>{t.brand}</Link></h1>
-      <LanguageSwitch locale={locale} onChange={chooseLocale} />
+      <span className="prefs">
+        <ThemeSwitch locale={locale} />
+        <LanguageSwitch locale={locale} onChange={chooseLocale} />
+      </span>
     </header>
     <DemoBar t={t} role={state.role} reset={() => dispatch({ type: 'reset' })} />
     <div className="demo-layout">
       <div className="demo-side">
         <Guide {...props} demoUrl={demoUrl} />
+        {step === 'done' && <nav aria-label={t['one.nav']}><p>{t['one.afterDemo']} <a className="page-link" href="/live">{t['one.liveLink']}</a></p></nav>}
         <RoleSwitch t={t} role={state.role} dispatch={dispatch} />
       </div>
       <main id="main" className="demo-phone core" aria-label={interpolate(t['demo.phone'], { name: roleName(t, state.role) })}>

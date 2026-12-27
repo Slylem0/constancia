@@ -26,7 +26,7 @@ fields, but it is **never the source of truth**: the worker reviews and submits,
 confirms.
 
 ## User and moment of use
-Marisol receives a Nequi transfer of $110,000 for a shift, taps "Use screenshot", picks the image
+Emily receives a Nequi transfer of $110,000 for a shift, taps "Use screenshot", picks the image
 and sees the form pre-filled for review.
 
 ## Scope
@@ -98,5 +98,5 @@ and sees the form pre-filled for review.
 
 ## How it is demonstrated
 If built, a 5-second shot inside scene 0:20–0:50: the Nequi screenshot becomes the pre-filled form
-and Marisol fixes a field before submitting. Message for judges: "AI proposes, two people
+and Emily fixes a field before submitting. Message for judges: "AI proposes, two people
 confirm."

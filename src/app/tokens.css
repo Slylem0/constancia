@@ -21,6 +21,8 @@
 }
 
 :root {
+  color-scheme: light;
+
   /* Color: base */
   --paper: #fbfbf8;          /* page background */
   --sheet: #ffffff;          /* surfaces: receipt, document */
@@ -48,6 +50,30 @@
 
   --focus: #3634a8;
 
+  /* Color: surfaces and fields that are not paper */
+  --panel: #f4f4ee;          /* the signed-in sidebar */
+  --raised: #ffffff;         /* a panel that floats over the page */
+  --hover: rgba(27, 33, 64, 0.06);
+  --field: #1b2140;          /* an ink field: calendar header, offline strip */
+  --stage: #1b2140;          /* the story's focal scene, from edge to edge */
+  --on-field: #ffffff;       /* text on either one */
+  --on-field-2: #c9cbf2;
+
+  /* Printed things keep their ink in both themes: a QR and the certificate seen by the camera. */
+  --print-ink: #1b2140;
+  --print-carbon: #3634a8;
+  --qr-paper: transparent;   /* light: the sheet under it is already white */
+
+  /* Google's own button colors, light and dark */
+  --google-bg: #fff;
+  --google-hover: #f8f9fa;
+  --google-border: #747775;
+  --google-text: #1f1f1f;
+
+  /* Images. `initial` leaves the symbol to the file named where it is used. */
+  --symbol: initial;
+  --ruled-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='32'%3E%3Crect y='31' width='8' height='1' fill='%23d9dbe5'/%3E%3C/svg%3E");
+
   /* Type */
   --font-display: "Zilla Slab", "Roboto Slab", Georgia, serif;
   --font-text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -71,9 +97,101 @@
 
   /* Shadows: only one, paper resting on a table. The carbon copy is not a shadow, it is a second sheet. */
   --shadow-paper: 0 1px 0 rgba(27, 33, 64, 0.06), 0 2px 6px rgba(27, 33, 64, 0.06);
+  /* Drawn objects of the landing only (DESIGN.md, Motion): one light at the top left, a tight contact and a soft cast. */
+  --shadow-lift: 0 1px 1px rgba(27, 33, 64, 0.1), 2px 4px 8px -2px rgba(27, 33, 64, 0.12), 8px 18px 32px -14px rgba(27, 33, 64, 0.26);
+  --shadow-note: rgba(27, 33, 64, 0.22);
+  --cast-near: rgba(27, 33, 64, 0.34);
+  --cast-far: rgba(27, 33, 64, 0.42);
   --copy-offset: 5px;
 
   --tap-min: 48px;
+}
+
+/* Dark (spec 024): the same paper on a dark table. The values are written twice, for the device and for the
+   choice; tests/unit/theme.test.ts keeps them equal. Screens only, so anything printed is light. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #14172a;
+    --sheet: #242944;
+    --panel: #1a1e34;
+    --raised: #30365a;
+    --ink: #ecebe4;
+    --ink-2: #bcc0d6;
+    --ink-3: #a3a8c4;
+    --rule: #3a4060;
+    --rule-strong: #7a81a6;
+    --carbon: #b3b6f7;
+    --carbon-hover: #cccefb;
+    --carbon-copy: #5654b4;
+    --carbon-tint: #2a2d55;
+    --confirmed: #86d3a8;
+    --confirmed-bg: #1d3b30;
+    --declared: #efbd6a;
+    --declared-bg: #40321a;
+    --disputed: #f2ab88;
+    --disputed-bg: #47291d;
+    --mismatch: #ffa299;
+    --mismatch-bg: #4b2226;
+    --focus: #cccefb;
+    --hover: rgba(236, 235, 228, 0.08);
+    --field: #3b3f7d;
+    --stage: #0c0e1b;
+    --qr-paper: #ffffff;
+    --google-bg: #131314;
+    --google-hover: #28292b;
+    --google-border: #8e918f;
+    --google-text: #e3e3e3;
+    --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M606.2 282.2A230 230 0 1 0 606.2 577.8' stroke='%238a89e6' stroke-width='120'/%3E%3Cpath d='M576.2 252.2A230 230 0 1 0 576.2 547.8' stroke='%2314172a' stroke-width='144'/%3E%3Cpath d='M576.2 252.2A230 230 0 1 0 576.2 547.8' stroke='%23ecebe4' stroke-width='120'/%3E%3C/g%3E%3C/svg%3E");
+    --ruled-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='32'%3E%3Crect y='31' width='8' height='1' fill='%233a4060'/%3E%3C/svg%3E");
+    --shadow-paper: inset 1px 1px 0 rgba(236, 235, 228, 0.07), 0 1px 0 rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-lift: inset 1px 1px 0 rgba(236, 235, 228, 0.1), 0 1px 1px rgba(0, 0, 0, 0.4), 2px 4px 8px -2px rgba(0, 0, 0, 0.45), 8px 18px 32px -14px rgba(0, 0, 0, 0.8);
+    --shadow-note: rgba(0, 0, 0, 0.5);
+    --cast-near: rgba(0, 0, 0, 0.55);
+    --cast-far: rgba(0, 0, 0, 0.8);
+  }
+}
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #14172a;
+    --sheet: #242944;
+    --panel: #1a1e34;
+    --raised: #30365a;
+    --ink: #ecebe4;
+    --ink-2: #bcc0d6;
+    --ink-3: #a3a8c4;
+    --rule: #3a4060;
+    --rule-strong: #7a81a6;
+    --carbon: #b3b6f7;
+    --carbon-hover: #cccefb;
+    --carbon-copy: #5654b4;
+    --carbon-tint: #2a2d55;
+    --confirmed: #86d3a8;
+    --confirmed-bg: #1d3b30;
+    --declared: #efbd6a;
+    --declared-bg: #40321a;
+    --disputed: #f2ab88;
+    --disputed-bg: #47291d;
+    --mismatch: #ffa299;
+    --mismatch-bg: #4b2226;
+    --focus: #cccefb;
+    --hover: rgba(236, 235, 228, 0.08);
+    --field: #3b3f7d;
+    --stage: #0c0e1b;
+    --qr-paper: #ffffff;
+    --google-bg: #131314;
+    --google-hover: #28292b;
+    --google-border: #8e918f;
+    --google-text: #e3e3e3;
+    --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M606.2 282.2A230 230 0 1 0 606.2 577.8' stroke='%238a89e6' stroke-width='120'/%3E%3Cpath d='M576.2 252.2A230 230 0 1 0 576.2 547.8' stroke='%2314172a' stroke-width='144'/%3E%3Cpath d='M576.2 252.2A230 230 0 1 0 576.2 547.8' stroke='%23ecebe4' stroke-width='120'/%3E%3C/g%3E%3C/svg%3E");
+    --ruled-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='32'%3E%3Crect y='31' width='8' height='1' fill='%233a4060'/%3E%3C/svg%3E");
+    --shadow-paper: inset 1px 1px 0 rgba(236, 235, 228, 0.07), 0 1px 0 rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-lift: inset 1px 1px 0 rgba(236, 235, 228, 0.1), 0 1px 1px rgba(0, 0, 0, 0.4), 2px 4px 8px -2px rgba(0, 0, 0, 0.45), 8px 18px 32px -14px rgba(0, 0, 0, 0.8);
+    --shadow-note: rgba(0, 0, 0, 0.5);
+    --cast-near: rgba(0, 0, 0, 0.55);
+    --cast-far: rgba(0, 0, 0, 0.8);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -114,3 +232,20 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .lang { font: inherit; font-size: var(--text-s); color: var(--carbon); background: none; border: 0;
   min-height: var(--tap-min); padding: 0 var(--space-2); cursor: pointer; text-decoration: underline;
   text-underline-offset: 3px; }
+
+/* The theme and the language, side by side (spec 024) */
+.prefs { display: inline-flex; align-items: center; }
+.theme { position: relative; display: inline-flex; }
+.theme-button { display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0;
+  border: 0; border-radius: var(--radius-control); background: none; color: var(--carbon); cursor: pointer; }
+.theme-button:hover { background: var(--hover); }
+.theme-panel { position: absolute; z-index: 20; inset-block-start: calc(100% + var(--space-1)); inset-inline-end: 0;
+  display: grid; min-width: 11rem; padding: var(--space-1); border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-paper);
+  color: var(--ink); font: 400 var(--text-s) / 1.2 var(--font-text); }
+.theme-panel label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-min);
+  margin: 0; padding-inline: var(--space-3); border-radius: 6px; font-weight: 400; cursor: pointer; }
+.theme-panel label:hover { background: var(--hover); }
+.theme-panel input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--carbon); }
+/* At the foot of the signed-in sidebar there is only room above. */
+.app-account .theme-panel { inset-block: auto calc(100% + var(--space-1)); inset-inline: 0 auto; }

@@ -8,7 +8,7 @@ import { actorFor, consequence, disputeAmountMinor, exercisePayment, type TourSt
 import { displayDate } from '../../lib/verifier/certificate'
 import { Button, interpolate, Notice, ScreenTitle, type Messages } from '../core-controls'
 import { StatusStamp } from '../payment-status'
-import { money, paymentDate } from '../payment-values'
+import { sampleMoney, paymentDate } from '../payment-values'
 import { canTryOldAmount, type ReplayAction } from './replay'
 import { nameOf, roleName } from './demo-parts'
 
@@ -20,7 +20,6 @@ type Dispatch = (action: ReplayAction) => void
 type Props = { t: Messages; locale: Locale; state: TourState; dispatch: Dispatch }
 
 const zone = 'America/Bogota'
-const cop = (minor: number, locale: Locale) => money(minor, 'COP', locale)
 const sentenceCase = (text: string, locale: Locale) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)
 
 const monthName = (month: string, locale: Locale, year = true) =>
@@ -44,7 +43,7 @@ function Receipt({ payment, t, locale, open }: { payment: Payment; t: Messages; 
   const status = statusOf(payment)
   return <li className={`receipt ${status}`}>
     <button className="receipt-link" onClick={open}>
-      <strong className="amount">{cop(version.amount_minor, locale)}</strong>
+      <strong className="amount">{sampleMoney(version.amount_minor, locale)}</strong>
       <span>{nameOf(t, payment.client)}</span>
       <time dateTime={version.date}>{paymentDate(version.date, locale)}</time>
       <StatusStamp status={status} t={t} />
@@ -56,7 +55,7 @@ function Receipt({ payment, t, locale, open }: { payment: Payment; t: Messages; 
 function MonthGroup({ group, open, t, locale, dispatch }: { group: Month; open: boolean } & Omit<Props, 'state'>) {
   const summary = group.confirmed === 0 ? t['demo.month.none']
     : interpolate(t[group.confirmed === 1 ? 'demo.month.one' : 'demo.month.many'],
-      { count: group.confirmed, total: cop(group.confirmed_minor, locale) })
+      { count: group.confirmed, total: sampleMoney(group.confirmed_minor, locale) })
   return <details className="demo-month" open={open}>
     <summary><h3>{monthLabel(group.month, locale)}</h3> <span className="metadata">{summary}</span></summary>
     <ul className="receipt-list">
@@ -66,7 +65,7 @@ function MonthGroup({ group, open, t, locale, dispatch }: { group: Month; open: 
   </details>
 }
 
-/** Marisol's "My payments": the list, month by month, with the one payment this tour records. */
+/** Emily's "My payments": the list, month by month, with the one payment this tour records. */
 export function WorkerHome({ t, locale, state, dispatch }: Props) {
   const recorded = Boolean(exercisePayment(state))
   return <>
@@ -90,7 +89,7 @@ export function RecordScreen({ t, locale, dispatch }: Omit<Props, 'state'>) {
     <p>{t['demo.record.fixed']}</p>
     <dl className="facts">
       <div><dt>{t.witness}</dt><dd>{nameOf(t, exercise.client)}</dd></div>
-      <div><dt>{t.amount}</dt><dd>{cop(exercise.amount_minor, locale)}</dd></div>
+      <div><dt>{t.amount}</dt><dd>{sampleMoney(exercise.amount_minor, locale)}</dd></div>
       <div><dt>{t.date}</dt><dd><time dateTime={exercise.date}>{displayDate(exercise.date, locale)}</time></dd></div>
       <div><dt>{t.method}</dt><dd>{t[exercise.method]}</dd></div>
     </dl>
@@ -107,7 +106,7 @@ function History({ payment, t, locale }: { payment: Payment; t: Messages; locale
   const current = currentVersion(payment)!
   const text = (event: (typeof events)[number]) => {
     const name = nameOf(t, event.actor)
-    const amount = cop(event.amount_minor, locale)
+    const amount = sampleMoney(event.amount_minor, locale)
     switch (event.kind) {
       case 'recorded': return interpolate(t['demo.event.recorded'], { name, amount })
       case 'corrected': return roleOf(event.actor) === 'witness'
@@ -148,7 +147,7 @@ function VersionHistory({ payment, viewer, t, locale }: { payment: Payment; view
       return <li key={past.number} className="receipt">
         <h3>{interpolate(t.version, { number: past.number })}</h3>
         {past.number !== current.number && <strong className="replaced">{t.replaced}</strong>}
-        <p>{cop(past.amount_minor, locale)} · {paymentDate(past.date, locale)} · {t[past.method]}</p>
+        <p>{sampleMoney(past.amount_minor, locale)} · {paymentDate(past.date, locale)} · {t[past.method]}</p>
         <dl className="facts">
           <div><dt>{t.author}</dt><dd>{who(past.author)}</dd></div>
           <div><dt>{t.recordedAt}</dt><dd>{stamp.format(new Date(past.at))}</dd></div>
@@ -163,7 +162,7 @@ function VersionHistory({ payment, viewer, t, locale }: { payment: Payment; view
   </details>
 }
 
-/** Whether a payment counts in Marisol's record yet (003 status rule): once both confirmed its current version. */
+/** Whether a payment counts in Emily's record yet (003 status rule): once both confirmed its current version. */
 function Counts({ payment, viewer, t }: { payment: Payment; viewer: TourState['role']; t: Messages }) {
   const version = currentVersion(payment)!
   const missing = missingParty(payment)
@@ -187,7 +186,7 @@ function OldAmount({ t, locale, state, dispatch }: Props) {
       {t['demo.stale.action']}
     </Button>}
     <p role="status" ref={result} tabIndex={-1}>
-      {rejected && <><strong>{interpolate(t['demo.stale.result'], { amount: cop(exercise.amount_minor, locale) })}</strong> {t['demo.stale.reason']}</>}
+      {rejected && <><strong>{interpolate(t['demo.stale.result'], { amount: sampleMoney(exercise.amount_minor, locale) })}</strong> {t['demo.stale.reason']}</>}
     </p>
     {rejected && <a target="_blank" rel="noopener"
       href="https://github.com/Slylem0/constancia/blob/d16a75c0f15eb27bef2ab9c29e7c4e6bbdab090c/tests/db/core.test.ts#L232">
@@ -201,9 +200,9 @@ function MonthTotal({ minor, locale }: { minor: number; locale: Locale }) {
   const [previous, setPrevious] = useState(minor)
   const changed = previous !== minor
   return <div className="demo-roll">
-    {changed && <span aria-hidden="true">{cop(previous, locale)}</span>}
+    {changed && <span aria-hidden="true">{sampleMoney(previous, locale)}</span>}
     <p className="demo-tally-total" aria-live="polite"
-      onAnimationEnd={() => setPrevious(minor)}>{cop(minor, locale)}</p>
+      onAnimationEnd={() => setPrevious(minor)}>{sampleMoney(minor, locale)}</p>
   </div>
 }
 
@@ -223,17 +222,17 @@ function Tally(props: Props) {
     <MonthTotal minor={shown.confirmed_minor} locale={locale} />
     <p className="help">{interpolate(t['demo.consequence.unchanged'], {
       from: monthName(period.from, locale, false), to: monthName(period.to, locale, false),
-      count: period.count, total: cop(period.total_minor, locale) })}</p>
+      count: period.count, total: sampleMoney(period.total_minor, locale) })}</p>
     {canTryOldAmount(state) && <OldAmount {...props} />}
   </section>
 }
 
-/** 012 AC-12: Doña Luz's "Doesn't match". Like the record form, every value is fixed: nothing is typed. */
+/** 012 AC-12: Margaret's "Doesn't match". Like the record form, every value is fixed: nothing is typed. */
 export function MismatchScreen({ t, locale, state, dispatch }: Props) {
   const payment = exercisePayment(state)!
   const version = currentVersion(payment)!
-  const amount = cop(version.amount_minor, locale)
-  const paid = cop(disputeAmountMinor, locale)
+  const amount = sampleMoney(version.amount_minor, locale)
+  const paid = sampleMoney(disputeAmountMinor, locale)
   return <div className="form-screen">
     <ScreenTitle>{t.doesntMatch}</ScreenTitle>
     <p>{interpolate(t['demo.mismatch.intro'], { amount, paid })}</p>
@@ -258,8 +257,8 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
   const worker = state.role === 'worker'
   const tour = payment.id === exerciseId
   const role = roleOf(actorFor(state.role))
-  // Each role answers the current version once. Doña Luz answers only after Marisol asked her; Marisol answers
-  // again only when Doña Luz authored a new version (012 AC-12, 003 AC-7).
+  // Each role answers the current version once. Margaret answers only after Emily asked her; Emily answers
+  // again only when Margaret authored a new version (012 AC-12, 003 AC-7).
   const canConfirm = tour && status === 'declared' && (worker || state.requested)
     && !version.confirmations.some(entry => entry.role === role)
   const canAsk = worker && tour && status === 'declared' && !state.requested
@@ -273,7 +272,7 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
     <ScreenTitle>{worker ? t.paymentDetails : t.reviewPayment}</ScreenTitle>
     {tour && <Tally dispatch={dispatch} t={t} locale={locale} state={state} />}
     <article className={`receipt featured ${status}${motion}`}>
-      <strong className="amount">{cop(version.amount_minor, locale)}</strong>
+      <strong className="amount">{sampleMoney(version.amount_minor, locale)}</strong>
       <StatusStamp status={status} t={t} />
       <dl className="facts">
         <div><dt>{t.witness}</dt><dd>{nameOf(t, payment.client)}</dd></div>
@@ -285,7 +284,7 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
       <p className="metadata">{interpolate(t.version, { number: version.number })}</p>
     </article>
     {notice && <Notice>{notice}</Notice>}
-    {mismatched && <Notice>{interpolate(t['demo.notice.mismatch'], { doesntMatch: t.doesntMatch, paid: cop(version.amount_minor, locale) })}</Notice>}
+    {mismatched && <Notice>{interpolate(t['demo.notice.mismatch'], { doesntMatch: t.doesntMatch, paid: sampleMoney(version.amount_minor, locale) })}</Notice>}
     {worker && tour && status === 'declared' && !mismatched && (state.requested
       ? <Notice>{t['demo.notice.requested']}</Notice>
       : <Notice>{t.waitingShare}</Notice>)}
@@ -302,7 +301,7 @@ export function PaymentScreen({ t, locale, state, dispatch, payment }: Props & {
   </>
 }
 
-/** Doña Luz's phone: the payment Marisol asked her to confirm, or nothing yet. */
+/** Margaret's phone: the payment Emily asked her to confirm, or nothing yet. */
 export function ClientScreen(props: Props) {
   const { t, state } = props
   const payment = exercisePayment(state)
@@ -329,6 +328,7 @@ export function LetterScreen({ t, locale, dispatch, demoUrl, linkInGuide = false
     <section className="certificate-sheet" lang={locale} aria-label={t['demo.letter.title']}>
       <div className="demo-letter">{letter.text}</div>
     </section>
+    <p>{t['one.demoCheck']} <a className="page-link" href="/check">{t['one.checkLink']}</a></p>
     <div className="payment-actions">
       <Button secondary onClick={() => dispatch({ type: 'back' })}>{t.back}</Button>
     </div>

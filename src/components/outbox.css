@@ -1,0 +1,9 @@
+.outbox {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: var(--space-6);
+  overflow-wrap: anywhere;
+}
+.outbox .core-footer { margin-top: 0; }
+.outbox .notice, .outbox > p { margin-block: 0; }
+.offline-strip.book-strip { position: sticky; }

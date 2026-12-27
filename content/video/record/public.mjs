@@ -89,7 +89,7 @@ for (const key of process.argv.slice(2)) {
         'Record payment',
         'Save payment',
         'Ask for confirmation',
-        'Doña Luz',
+        'Margaret Collins',
         'Confirm payment',
       ]) {
         await wait(4)

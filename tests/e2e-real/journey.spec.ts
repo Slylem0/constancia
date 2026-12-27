@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { devices, expect, test, type BrowserContext, type Page } from '@playwright/test'
 
-const workerName = 'Marisol'
-const payerName = 'Luz'
-const displayName = 'Doña Luz'
+const workerName = 'Mariana Torres'
+const payerName = 'Laura Restrepo'
+const displayName = 'Laura Restrepo'
 const formerClient = /^(Former (?:witness|client)|(?:Testigo anterior|Cliente anterior)) \((?:account deleted|cuenta eliminada)\)$/i
 const paperCode = /\b[A-F0-9]{4}(?:-[A-F0-9]{4}){3}\b/
 const mailpit = process.env.REAL_E2E_MAILPIT_URL ?? 'http://localhost:8425'
@@ -193,7 +193,7 @@ test('real Amplify journey from signup to an anonymous certificate after payer d
       await expect(work.getByText('Versión 1', { exact: true })).toBeVisible()
       await expect(work.getByText(/^\$\s+120\.000\s+·/)).toBeVisible()
       await expect(work.getByText('Reemplazada', { exact: true })).toBeVisible()
-      await expect(work.getByText(/Doña Luz · No reconoció el pago/)).toBeVisible()
+      await expect(work.getByText(/Laura Restrepo · No reconoció el pago/)).toBeVisible()
     })
 
     const original = await test.step('004 AC-5, 005 AC-1/3/5/6 and 006 AC-1/3/4: share, verify and print', async () => {

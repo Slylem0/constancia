@@ -23,7 +23,7 @@ be able to confirm, say it doesn't match (and propose the right value), or say t
 recognise it. A correction **must not inherit** earlier confirmations (Codex's critique).
 
 ## User and moment of use
-Mrs. Patricia gets Marisol's link on WhatsApp after Tuesday's shift, opens it on her phone and,
+Karen gets Emily's link on WhatsApp after Tuesday's shift, opens it on her phone and,
 in under 30 seconds, taps "Confirm" or "Doesn't match".
 
 ## Scope

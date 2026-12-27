@@ -1,3 +1,4 @@
+import { sampleAmount } from '../../../src/lib/demo/currency.mjs'
 import { chromium } from 'playwright'
 import { createHash } from 'node:crypto'
 import { canonicalize } from '../../../src/lib/verifier/integrity.ts'
@@ -22,7 +23,7 @@ const durations = {
 const token = 'a'.repeat(42) + 'A'
 const date = '2026-12-20',
   iso = date + 'T18:00:00Z'
-const links = ['Alba', 'Doña Luz'].map((name, i) => ({
+const links = ['Susan Mitchell', 'Margaret Collins'].map((name, i) => ({
   id: 'link' + i,
   worker_id: 'worker',
   witness_id: 'payer' + i,
@@ -30,12 +31,12 @@ const links = ['Alba', 'Doña Luz'].map((name, i) => ({
   status: 'active',
   created_at: iso,
   accepted_at: iso,
-  worker: { name: 'Marisol' },
+  worker: { name: 'Emily Carter' },
 }))
 function snapshot(sample) {
   return {
     demo: 'true',
-    worker_name: 'Marisol',
+    worker_name: 'Emily Carter',
     from_date: '2026-10-10',
     to_date: sample ? '2026-12-09' : date,
     issued_on: sample ? '2026-12-09' : date,
@@ -51,7 +52,7 @@ function snapshot(sample) {
     months: [100000, 215000, sample ? 205000 : 305000].map((n, i) => ({
       month: '2026-' + (10 + i),
       confirmed_count: String(i === 0 ? 1 : i === 2 && !sample ? 3 : 2),
-      totals_minor: { COP: String(n * 100) },
+      totals_minor: { USD: String(sampleAmount(n * 100, 'en').amount_minor) },
     })),
   }
 }
@@ -99,9 +100,7 @@ async function shot(key) {
       payment_version: (history ? [2, 1] : [1]).map((n) => ({
         id: 'v' + n,
         version_number: n,
-        amount_minor:
-          key === 'dispute' ? 8000000 : 10000000 + (n - 1) * 1000000,
-        currency: 'COP',
+        ...sampleAmount(key === 'dispute' ? 8000000 : 10000000 + (n - 1) * 1000000, 'en'),
         payment_date: history ? '2026-11-14' : date,
         method: 'cash',
         author_id: 'worker',
@@ -167,7 +166,7 @@ async function shot(key) {
       my_profile: [
         {
           user_id: id,
-          name: id === 'worker' ? 'Marisol' : 'Alba',
+          name: id === 'worker' ? 'Emily Carter' : 'Susan Mitchell',
           locale: 'en',
           time_zone: 'America/Bogota',
         },
@@ -259,7 +258,8 @@ async function shot(key) {
       case 'record':
         await click('Record payment', 1.6)
         await at(3)
-        await p.getByLabel('Amount').pressSequentially('100000', { delay: 110 })
+        await p.getByLabel('Currency').selectOption('USD')
+        await p.getByLabel('Amount').pressSequentially('100', { delay: 110 })
         await click('Save payment', 6)
         await at(8)
         await center(p.getByRole('link', { name: 'Ask for confirmation' }))
@@ -280,7 +280,7 @@ async function shot(key) {
       case 'history':
         await at(2)
         await p
-          .getByText(/110,000/)
+          .getByText(/USD\s110\.00/)
           .first()
           .click()
         await at(4)

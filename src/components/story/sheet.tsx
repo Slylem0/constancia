@@ -7,7 +7,7 @@ import { keyed, type Key } from './choreography'
 import { correction } from './paper'
 import { qrPath } from './qr'
 
-// The sheet of paper the scroll story follows: one receipt slip, the same object from "Marisol writes it
+// The sheet of paper the scroll story follows: one receipt slip, the same object from "Emily writes it
 // down" to the certificate. It carries its own proof: a line for each person, a dashed edge until both
 // have confirmed, and a carbon copy once they have. Sizes are multiples of `--u`, so the wide stage and the
 // phone each set their own scale (src/app/layout.css, "The sheet").

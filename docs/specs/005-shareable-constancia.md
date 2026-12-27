@@ -28,8 +28,7 @@ everything**. What the third party receives must also be frozen and carry a code
 lets them check later that nobody changed it: the external anchor Codex asks for.
 
 ## User and moment of use
-Marisol, in front of the landlord or the day before, picks "last 3 months, Mrs. Patricia and Mr.
-Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certificate.
+Emily, in front of the landlord or the day before, picks "last 3 months, Karen Hughes and James Wilson, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certificate.
 
 ## Scope
 - Includes:
@@ -130,7 +129,7 @@ Luis, valid 30 days", and shares a QR or a link on WhatsApp, or prints the certi
 - ADR-002: issuing without SSR via `preparar_constancia` and `emitir_constancia` (RPC); the
   database recomputes aggregates and digest (AC-12). Details in `docs/architecture.md` §3.5.
 - Expiry is evaluated **on read**, with server time. No scheduled job is needed.
-- Accepted product consequence: since the token is shown only at issue time, if Marisol loses the
+- Accepted product consequence: since the token is shown only at issue time, if Emily loses the
   link she issues a new certificate (and can revoke the old one). Issuing is cheap and fast.
 - The issued certificate is the only input of the AI reference letter (spec 008): the letter
   never sees individual payments.

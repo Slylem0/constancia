@@ -21,22 +21,27 @@ const config: NextConfig = {
           { key: 'Content-Security-Policy', value: policy },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          // Dictation (spec 016) needs the page's own microphone; the browser still asks the person.
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
         ],
       },
-      { source: '/v', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+      { source: '/v', headers: [
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      ] },
       {
-        source: '/((?!_next/static|_next/image).*)',
+        source: '/((?!api/|_next/static|_next/image).*)',
         headers: [{ key: 'Cache-Control', value: 'no-cache' }],
       },
       {
         source: '/(.*\\.woff2|og\\.png|icon\\.svg|apple-icon\\.png|favicon\\.ico|google-g\\.png)',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
       },
+      { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
     ]
   },
   async rewrites() {
-    return [{ source: '/favicon.ico', destination: '/icon.svg' }]
+    return [{ source: '/book', destination: '/' }, { source: '/favicon.ico', destination: '/icon.svg' }]
   },
   agentRules: false,
   experimental: { agentUpgrade: false },

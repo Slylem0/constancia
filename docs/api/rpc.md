@@ -315,3 +315,10 @@ latency, token counts and a fixed validation reason.
 - The flag is the only fact kept about the deleted witness. It carries no id, email, name
   or date, and the AC-24 residue scan still finds none. In the AC-25 join test the two
   boolean values are listed as constants.
+
+### 019 — Payment retries
+
+`record_payment` accepts a trailing optional `request_id uuid`. Generate one UUID per submission,
+including online, and reuse it after an uncertain response. For the authenticated author, matching
+fields return the original UUID without another version or quota charge. A changed field returns
+`PT409 request_mismatch`. Keys are independent across authors. Omitting the key retains legacy behavior.

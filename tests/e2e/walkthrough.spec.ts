@@ -4,7 +4,7 @@ import { devices, expect, test, type Browser, type Page } from '@playwright/test
 import { canonicalize } from '../../src/lib/verifier/integrity'
 
 // First-user walkthrough (docs/product/research/walkthrough-2026-12-10.md).
-// One stateful mock backend shared by three browser contexts: Marisol (worker), Doña Luz (payer, the
+// One stateful mock backend shared by three browser contexts: Mariana Torres (worker), Laura Restrepo (payer, the
 // witness) and a landlord who only opens the certificate link. Every step is captured at 360 px in es-CO.
 
 const marisol = { id: 'worker', email: 'marisol@example.test', emailVerified: true }
@@ -137,7 +137,7 @@ async function shot(page: Page, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name} overflows 360 px`).toBeLessThanOrEqual(360)
 }
 
-test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async ({ browser, baseURL }, info) => {
+test('walkthrough: Mariana Torres, Laura Restrepo and a landlord at 360 px in es-CO', async ({ browser, baseURL }, info) => {
   test.skip(info.project.name !== 'mobile', 'The walkthrough is a 360 px phone journey')
   test.setTimeout(120_000)
   const mock = backend()
@@ -147,7 +147,7 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   await Promise.all([mock.attach(worker.page), mock.attach(payer.page), mock.attach(landlord.page)])
   const { page } = worker
 
-  // 1. Landing and sign-in (Marisol).
+  // 1. Landing and sign-in (Mariana Torres).
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CO')
   await shot(page, 'landing')
@@ -164,7 +164,7 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   // 2. Profile setup.
   await expect(page.getByRole('heading', { name: 'Completa tu perfil' })).toBeVisible()
   await shot(page, 'profile-setup-empty')
-  await page.getByLabel('Tu nombre').fill('Marisol')
+  await page.getByLabel('Tu nombre').fill('Mariana Torres')
   await expect(page.getByLabel('País')).toHaveValue('America/Bogota')
   await page.getByRole('button', { name: 'Guardar perfil' }).click()
   await shot(page, 'profile-setup-consent-error')
@@ -177,14 +177,14 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   await shot(page, 'home-empty')
   await page.getByRole('button', { name: 'Invitar a un cliente' }).click()
   await shot(page, 'invite-form')
-  await page.getByLabel('Nombre visible del cliente').fill('Doña Luz')
+  await page.getByLabel('Nombre visible del cliente').fill('Laura Restrepo')
   await page.getByRole('button', { name: 'Crear invitación' }).click()
   await expect(page.getByRole('heading', { name: 'Invitación lista' })).toBeVisible()
   await shot(page, 'invite-ready')
   const whatsapp = await page.getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href')
   const invitation = new URL(decodeURIComponent(new URL(whatsapp!).searchParams.get('text')!).match(/https?:\/\/\S+/)![0])
 
-  // 4. Doña Luz opens the invitation link from WhatsApp.
+  // 4. Laura Restrepo opens the invitation link from WhatsApp.
   await payer.page.goto(invitation.pathname + invitation.hash)
   await shot(payer.page, 'witness-opens-invitation')
   await payer.page.getByLabel('Correo electrónico').fill(luz.email)
@@ -192,7 +192,7 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   await payer.page.getByLabel('Código de 6 dígitos').fill('123456')
   await payer.page.getByRole('button', { name: 'Inicia sesión', exact: true }).click()
   await expect(payer.page.getByRole('heading', { name: 'Completa tu perfil' })).toBeVisible()
-  await payer.page.getByLabel('Tu nombre').fill('Luz')
+  await payer.page.getByLabel('Tu nombre').fill('Laura Restrepo')
   await payer.page.getByRole('checkbox').first().check()
   await payer.page.getByRole('checkbox').last().check()
   await shot(payer.page, 'witness-profile-setup')
@@ -202,11 +202,11 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   await payer.page.getByRole('button', { name: 'Aceptar y continuar' }).click()
   await expect(payer.page.getByText('Aceptaste la invitación.')).toBeVisible()
   await shot(payer.page, 'witness-accepted')
-  await payer.page.getByRole('link', { name: 'Volver a Constancia' }).click()
-  await expect(payer.page.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()
+  await payer.page.getByRole('link', { name: 'Ir a mi página' }).click()
+  await expect(payer.page.getByRole('heading', { name: 'Lo que pagaste' })).toBeVisible()
   await shot(payer.page, 'witness-home')
 
-  // 5. Marisol records a payment.
+  // 5. Mariana Torres records a payment.
   await page.getByRole('button', { name: 'Mis pagos', exact: true }).click()
   await page.getByRole('button', { name: 'Registrar pago' }).click()
   await shot(page, 'record-payment-empty')
@@ -219,7 +219,7 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   const ask = await page.getByRole('link', { name: 'Pedir confirmación' }).getAttribute('href')
   const confirmation = new URL(decodeURIComponent(new URL(ask!).searchParams.get('text')!).match(/https?:\/\/\S+/)![0])
 
-  // 6. Doña Luz confirms from the link.
+  // 6. Laura Restrepo confirms from the link.
   await payer.page.goto(confirmation.pathname + confirmation.hash)
   await expect(payer.page.getByRole('heading', { name: 'Revisa el pago' })).toBeVisible()
   await shot(payer.page, 'witness-review-payment')
@@ -227,9 +227,10 @@ test('walkthrough: Marisol, Doña Luz and a landlord at 360 px in es-CO', async 
   await expect(payer.page.getByText('Pago confirmado.', { exact: true })).toBeVisible()
   await shot(payer.page, 'witness-confirmed')
 
-  // 7. Marisol sees it confirmed, then issues a certificate.
+  // 7. Mariana Torres sees it confirmed, then issues a certificate.
   await page.getByRole('button', { name: 'Mis pagos', exact: true }).click()
-  await expect(page.getByText('Confirmado por las dos partes')).toBeVisible()
+  // The heading of the total is always there, so the amount is what proves it (017 AC-2).
+  await expect(page.locator('.total.confirmed')).toContainText('450.000')
   await shot(page, 'payments-confirmed')
   await page.getByRole('button', { name: 'Mis constancias' }).click()
   await shot(page, 'certificates-empty')

@@ -7,7 +7,7 @@ import { referenceVector } from '../unit/reference-fixture'
 const token = 'a'.repeat(42) + 'A'
 const path = '/v#t=' + token
 const rpc = '**/rest/rpc/verify_certificate'
-const content = '{"declared_count":"2","disputed_count":"1","expires_on":"2027-01-31","from_date":"2027-01-01","issued_on":"2027-01-01","months":[{"confirmed_count":"7","month":"2027-01","totals_minor":{"COP":"77000000"}}],"to_date":"2027-01-31","witness_count":"2","witnesses":[{"display_name":"Patricia","new_account":"true","signed_up_on":"2026-12-31"},{"closed_on":"2027-01-01"}],"worker_name":"Marisol"}'
+const content = '{"declared_count":"2","disputed_count":"1","expires_on":"2027-01-31","from_date":"2027-01-01","issued_on":"2027-01-01","months":[{"confirmed_count":"7","month":"2027-01","totals_minor":{"COP":"77000000"}}],"to_date":"2027-01-31","witness_count":"2","witnesses":[{"display_name":"Karen Hughes","new_account":"true","signed_up_on":"2026-12-31"},{"closed_on":"2027-01-01"}],"worker_name":"Emily Carter"}'
 const digest = createHash('sha256').update(content).digest('hex')
 const active = { status: 'active', content, digest, chain_intact: true }
 
@@ -38,8 +38,8 @@ test('005 AC-19 and 006 AC-1/2/3/4/9/12/14/19: active view, paper comparison and
   await expect(summary).toBeVisible()
   await expect(summary).toHaveText('The code matches this record. Identity and source of funds are not checked.')
   await expect(page.locator('.verifier-total')).toHaveText('7 confirmed payments · COP 770,000')
-  await expect(page.getByText('Marisol', { exact: true })).toBeVisible()
-  await expect(page.getByText("Every payment counted here was recorded by Marisol and confirmed, with the same amount and date, by their client's account.")).toBeVisible()
+  await expect(page.getByText('Emily Carter', { exact: true })).toBeVisible()
+  await expect(page.getByText("Every payment counted here was recorded by Emily Carter and confirmed, with the same amount and date, by their client's account.")).toBeVisible()
   await expect(page.getByText('New account: created less than 30 days before its first confirmation')).toBeVisible()
   await expect(page.getByText('Former client (account closed on January 1, 2027)')).toBeVisible()
   await expect(page.getByText('What it doesn’t mean', { exact: true })).toBeVisible()
@@ -104,7 +104,7 @@ for (const [status, label] of [
     await expect(page.getByText(/Ask the sender/)).toBeVisible()
     if (status === 'withdrawn') await expect(page.locator('main')).not.toContainText(/revoked/i)
     await expect(page.getByLabel('Code on the paper')).toHaveCount(0)
-    await expect(page.getByText('Marisol')).toHaveCount(0)
+    await expect(page.getByText('Emily Carter')).toHaveCount(0)
   })
 }
 
@@ -148,7 +148,7 @@ test('006 AC-17: certificate precedes keyboard comparison', async ({ page }) => 
   await page.goto(path)
   const compare = page.getByRole('heading', { name: 'Compare a printed copy' })
   await expect(compare).toBeVisible()
-  for (const text of ['Marisol', 'Period', 'COP 770,000', '1 payment is disputed and is not counted.']) {
+  for (const text of ['Emily Carter', 'Period', 'COP 770,000', '1 payment is disputed and is not counted.']) {
     const items = page.getByText(text, { exact: true })
     await expect(items).toHaveCount(text === 'COP 770,000' ? 2 : 1)
     for (const item of await items.all()) {
@@ -288,7 +288,7 @@ for (const locale of ['en', 'es-CO'] as const) {
     await page.route(rpc, route => route.fulfill({ json: listed }))
     await page.goto(path)
     if (locale === 'es-CO') await page.getByRole('button', { name: 'Español' }).click()
-    await expect(page.getByText(locale === 'en' ? 'The content matches code 8436-D92E-CF7C-F26C' : 'El contenido coincide con el código 8436-D92E-CF7C-F26C')).toBeVisible()
+    await expect(page.getByText(locale === 'en' ? 'The content matches code 361A-65B4-F2DE-2343' : 'El contenido coincide con el código 361A-65B4-F2DE-2343')).toBeVisible()
     const section = page.locator('section.verifier-references')
     await expect(section.getByRole('heading', { name: t['verifier.references'] })).toBeVisible()
     const clients = page.locator('section.verifier-witnesses')
@@ -298,8 +298,8 @@ for (const locale of ['en', 'es-CO'] as const) {
       .toEqual(['H2', 'P', 'P', 'P', 'TABLE'])
     await expect(section.locator(':scope > p')).toHaveText([
       expected[locale].count,
-      t['verifier.referencesSource'].replace('{worker}', 'Marisol'),
-      t['verifier.referencesCheck'].replace('{worker}', 'Marisol'),
+      t['verifier.referencesSource'].replace('{worker}', 'Emily Carter'),
+      t['verifier.referencesCheck'].replace('{worker}', 'Emily Carter'),
     ])
     const table = section.getByRole('table', { name: t['verifier.references'] })
     await expect(table.locator('thead th')).toHaveText([t['verifier.referenceDate'], t['verifier.referenceAmount'], t['verifier.referenceEnding']])

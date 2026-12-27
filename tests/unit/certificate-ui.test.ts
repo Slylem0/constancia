@@ -18,7 +18,7 @@ const link = (id: string, status: WitnessLink['status'], worker_id = 'worker'): 
 })
 const links = [link('a', 'active'), link('b', 'inactive'), link('c', 'invited'), link('d', 'active', 'someone-else')]
 const certificate: Certificate = {
-  worker_name: 'Marisol', from_date: '2026-10-01', to_date: '2026-12-09', issued_on: '2026-12-09',
+  worker_name: 'Emily Carter', from_date: '2026-10-01', to_date: '2026-12-09', issued_on: '2026-12-09',
   expires_on: '2027-01-08', declared_count: '1', disputed_count: '0', witness_count: '1',
   witnesses: [{ display_name: 'Witness a', signed_up_on: '2026-10-01', new_account: 'false' }],
   months: [{ month: '2026-12', confirmed_count: '7', totals_minor: { COP: '77000000' } }],
